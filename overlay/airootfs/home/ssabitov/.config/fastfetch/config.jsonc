@@ -1,0 +1,4 @@
+{
+  "logo": { "type": "small", "color": { "1": "blue" } },
+  "modules": ["title", "separator", "os", "kernel", "uptime", "shell", "cpu", "gpu", "memory"]
+}

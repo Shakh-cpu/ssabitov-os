@@ -1,0 +1,23 @@
+# Ssabitov OS — пакеты поверх releng
+hyprland
+quickshell
+swaybg
+wofi
+kitty
+thunar
+firefox
+fastfetch
+zsh
+qt6-declarative
+qt6-wayland
+mesa
+vulkan-virtio
+vulkan-radeon
+vulkan-intel
+xorg-xwayland
+papirus-icon-theme
+ttf-jetbrains-mono-nerd
+noto-fonts
+wine
+winetricks
+bubblewrap

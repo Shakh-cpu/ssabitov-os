@@ -1,0 +1,8 @@
+NAME="Ssabitov OS"
+PRETTY_NAME="Ssabitov OS"
+ID=ssabitov
+ID_LIKE=arch
+BUILD_ID=rolling
+ANSI_COLOR="38;2;120;160;255"
+HOME_URL="https://example.com/ssabitov"
+LOGO=ssabitov
