@@ -19,6 +19,8 @@ cp -r /usr/share/archiso/configs/releng/. "$PROFILE/"
 cp -r overlay/airootfs/. "$ROOT/"
 grep -v '^#' overlay/packages.extra | grep -v '^$' >> "$PROFILE/packages.x86_64"
 sort -u -o "$PROFILE/packages.x86_64" "$PROFILE/packages.x86_64"
+# grml-zsh-config кладёт свой /etc/skel/.zshrc и конфликтует с нашим
+sed -i '/^grml-zsh-config$/d' "$PROFILE/packages.x86_64"
 
 # ---------- 2. название ----------
 sed -i 's/^iso_name=.*/iso_name="ssabitov"/; s/^iso_label=.*/iso_label="SSABITOV_$(date +%Y%m)"/; s/^iso_publisher=.*/iso_publisher="Ssabitov OS"/; s/^iso_application=.*/iso_application="Ssabitov OS Live"/' "$PROFILE/profiledef.sh"
