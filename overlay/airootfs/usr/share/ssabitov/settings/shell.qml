@@ -10,13 +10,12 @@ ShellRoot {
         target: "settings"
         function page(id: string): void { Sys.page = id }
     }
-    FloatingWindow {
+    AppWindow {
         id: win
-        title: "Настройки"
-        implicitWidth: 1040
-        implicitHeight: 700
-        color: Theme.light ? "#ececf0" : "#17181e"
-        onVisibleChanged: if (!visible) Qt.quit()
+        appTitle: "Настройки"
+        w0: 1040
+        h0: 700
+        bgColor: Theme.light ? "#ececf0" : "#17181e"
 
         readonly property var pages: [
             { group: "Подключения" },
@@ -179,13 +178,13 @@ ShellRoot {
             property int cur: -1
             property var cb: null
             function open(anchor, model, current, callback) {
-                const p = anchor.mapToItem(win.contentItem, 0, anchor.height + 4)
+                const p = anchor.mapToItem(picker, 0, anchor.height + 4)
                 items = model; cur = current; cb = callback
                 list.width = Math.max(anchor.width, 200)
-                list.x = Math.min(p.x, win.width - list.width - 10)
+                list.x = Math.max(10, Math.min(p.x, picker.width - list.width - 10))
                 const h = Math.min(320, model.length * 30 + 10)
                 list.height = h
-                list.y = p.y + h > win.height - 10 ? p.y - anchor.height - 8 - h : p.y
+                list.y = p.y + h > picker.height - 10 ? p.y - anchor.height - 8 - h : p.y
                 visible = true
                 lv.positionViewAtIndex(Math.max(0, current), ListView.Center)
             }

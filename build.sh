@@ -47,12 +47,18 @@ find "$PROFILE" -path "*/loader/loader.conf" -exec sed -i 's/^timeout.*/timeout 
 find "$PROFILE" -name "*.cfg" -path "*syslinux*" -exec sed -i 's/^TIMEOUT .*/TIMEOUT 10/' {} \; 2>/dev/null || true
 find "$PROFILE" \( -path "*/efiboot/loader/entries/*.conf" -o -path "*/syslinux/*.cfg" -o -path "*/grub/*.cfg" \) -exec sed -i 's/Arch Linux install medium/Ssabitov OS/g' {} \; 2>/dev/null || true
 
+# экран не гасится сам и в консоли (live-режим)
+find "$PROFILE" -path "*/efiboot/loader/entries/*.conf" -exec sed -i -E 's/^(options .*)$/\1 consoleblank=0/' {} \; 2>/dev/null || true
+find "$PROFILE" -path "*/syslinux/*.cfg" -exec sed -i -E 's/^([[:space:]]*APPEND .*)$/\1 consoleblank=0/' {} \; 2>/dev/null || true
+find "$PROFILE" -path "*/grub/*.cfg" -exec sed -i -E 's/^([[:space:]]*linux[[:space:]].*)$/\1 consoleblank=0/' {} \; 2>/dev/null || true
+
 # ---------- 3. общие файлы оболочки ----------
 cp "$ROOT/usr/share/ssabitov/qml/LockView.qml" "$ROOT/home/ssabitov/.config/quickshell/ssabitov/LockView.qml"
 cp "$ROOT/usr/share/ssabitov/qml/LockView.qml" "$ROOT/etc/ssabitov/greeter/LockView.qml"
 # «Настройки» и встроенные приложения используют те же компоненты, что и оболочка
 SH="$ROOT/home/ssabitov/.config/quickshell/ssabitov"
 for c in Theme AppIcon Toggle SSlider; do cp "$SH/$c.qml" "$ROOT/usr/share/ssabitov/settings/$c.qml"; done
+cp "$ROOT/usr/share/ssabitov/kit/AppWindow.qml" "$ROOT/usr/share/ssabitov/settings/AppWindow.qml"
 for a in "$ROOT"/usr/share/ssabitov/app/*/; do
   cp "$ROOT"/usr/share/ssabitov/kit/*.qml "$a"
   for c in Theme AppIcon Toggle SSlider; do cp "$SH/$c.qml" "$a"; done

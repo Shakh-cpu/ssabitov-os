@@ -151,7 +151,7 @@ step 88 "Сборка загрузочного образа…"
 arch-chroot "$MNT" mkinitcpio -P >>"$LOG" 2>&1
 
 step 94 "Установка загрузчика…"
-PARAMS="rw quiet loglevel=3 splash zswap.enabled=0 nowatchdog"
+PARAMS="rw quiet loglevel=3 splash zswap.enabled=0 nowatchdog consoleblank=0"
 if [ $ENCRYPT = yes ]; then
   LUKS_UUID=$(blkid -s UUID -o value "$ROOTP")
   ROOTARG="cryptdevice=UUID=$LUKS_UUID:sroot root=/dev/mapper/sroot"

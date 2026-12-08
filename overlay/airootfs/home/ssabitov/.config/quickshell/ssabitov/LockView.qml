@@ -13,7 +13,8 @@ Item {
     property string wallpaper: "/usr/share/backgrounds/ssabitov/lock.png"
     property string displayName: "Ssabitov"
     property bool busy: false
-    property string errorText: ""
+    property string errorText: ""          // приходит от родителя, здесь НЕ присваивается (иначе ломается привязка)
+    property string shownError: ""         // то, что реально показано под полем
     property bool startInLogin: false      // экран входа сразу показывает поле пароля
     signal submit(string password)
 
@@ -32,8 +33,11 @@ Item {
     function showLogin() { if (!login) { login = true; idle.restart() } pw.forceActiveFocus() }
     function trySubmit() { if (pw.text.length > 0 && !busy) lv.submit(pw.text) }
 
-    onErrorTextChanged: if (errorText !== "") { shake.restart(); pw.selectAll() }
-    onBusyChanged: if (!busy && errorText === "") pw.text = ""
+    onErrorTextChanged: { shownError = errorText; if (errorText !== "") { shake.restart(); pw.text = ""; pw.forceActiveFocus() } }
+    onBusyChanged: {
+        if (busy) { shownError = "" }
+        else { pw.text = ""; pw.forceActiveFocus() }
+    }
 
     FontLoader { id: display; source: "file:///usr/share/fonts/ssabitov/SsabitovDisplay-Regular.ttf" }
     SystemClock { id: clock }
@@ -200,7 +204,7 @@ Item {
                     height: Math.max(38, 50 * lv.u); radius: height / 2
                     color: "#40000000"
                     border.width: 1
-                    border.color: lv.errorText !== "" ? "#ff5a5a" : (pw.activeFocus ? "#b3ffffff" : "#66ffffff")
+                    border.color: lv.shownError !== "" ? "#ff5a5a" : (pw.activeFocus ? "#b3ffffff" : "#66ffffff")
                     Behavior on border.color { ColorAnimation { duration: 200 } }
 
                     TextInput {
@@ -216,7 +220,7 @@ Item {
                         clip: true
                         enabled: !lv.busy
                         focus: lv.login
-                        onTextChanged: { idle.restart(); if (lv.errorText !== "") lv.errorText = "" }
+                        onTextChanged: { idle.restart(); if (lv.shownError !== "") lv.shownError = "" }
                         Keys.onReturnPressed: lv.trySubmit()
                         Keys.onEnterPressed: lv.trySubmit()
                         Keys.onEscapePressed: { text = ""; if (!lv.startInLogin) lv.login = false }
@@ -293,10 +297,10 @@ Item {
 
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: lv.errorText
+                text: lv.shownError
                 color: "#ff7b7b"
                 font.family: "Inter"; font.pixelSize: Math.max(12, 15 * lv.u)
-                opacity: lv.errorText !== "" ? 1 : 0
+                opacity: lv.shownError !== "" ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: 200 } }
             }
         }

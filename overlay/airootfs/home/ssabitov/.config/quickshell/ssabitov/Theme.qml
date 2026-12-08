@@ -28,8 +28,8 @@ Singleton {
     readonly property bool nightLight: opt("nightLight", false)
     readonly property string nightMode: opt("nightMode", "auto")      // auto — по закату, always — всегда
     readonly property int nightTemp: opt("nightTemp", 4200)
-    readonly property int lockMin: opt("lockMin", 5)                   // 0 — никогда
-    readonly property int offMin: opt("offMin", 7)
+    readonly property int lockMin: opt("lockMin", 0)                   // 0 — никогда
+    readonly property int offMin: opt("offMin", 0)
     readonly property bool lockOnLid: opt("lockOnLid", true)
 
     FileView {

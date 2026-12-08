@@ -36,8 +36,8 @@ ShellRoot {
             if (responseRequired) Greetd.respond(root.pending)
             else Greetd.respond("")
         }
-        function onAuthFailure(message) { root.busy = false; root.errorText = "Неверный пароль"; Greetd.cancelSession() }
-        function onError(error) { root.busy = false; root.errorText = "Ошибка входа" }
+        function onAuthFailure(message) { root.pending = ""; root.busy = false; root.errorText = "Неверный пароль" }   // сессию greetd закрывает сам
+        function onError(error) { root.pending = ""; root.busy = false; root.errorText = "Ошибка входа: " + error }
         function onReadyToLaunch() { Greetd.launch(["/usr/local/bin/ssabitov-session"], ["SSABITOV_FROM_GREETER=1"]) }
     }
 

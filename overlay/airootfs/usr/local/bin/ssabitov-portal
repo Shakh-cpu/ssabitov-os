@@ -16,6 +16,7 @@ U=$(id -un)
 
 allowed() {   # приложение действие
   case "$1:$2" in
+    *:window) return 0 ;;
     files:open|files:trash|files:exe|files:terminal|files:wallpaper|files:notify) return 0 ;;
     viewer:open|viewer:trash|viewer:wallpaper|viewer:reveal) return 0 ;;
     music:reveal|music:notify) return 0 ;;
@@ -45,6 +46,10 @@ handle() {   # приложение файл
     terminal)  p=$(safe_path "$data") && [ -d "$p" ] && foot -D "$p" & ;;
     wallpaper) p=$(safe_path "$data") && case "$(file -b --mime-type -- "$p")" in image/*) ssabitov-wallpaper "$p" ;; esac ;;
     url)       printf '%s' "$data" | grep -qE '^https://[A-Za-z0-9.-]+(/[A-Za-z0-9._~:/?#@!$&()*+,;=%-]*)?$' && ssabitov-browser "$data" & ;;
+    window)    case "$data" in min|max|restore)
+                 case "$app" in files) n="Файлы" ;; viewer) n="Просмотр" ;; music) n="Музыка" ;; monitor) n="Мониторинг системы" ;;
+                                notes) n="Заметки" ;; calc) n="Калькулятор" ;; clock) n="Часы" ;; weather) n="Погода" ;; *) n="" ;; esac
+                 [ -n "$n" ] && ssabitov-winctl "$data" "$n" ;; esac ;;
     notify)    t=$(printf '%s' "$data" | cut -f1 | cut -c1-120); b=$(printf '%s' "$data" | cut -f2 | cut -c1-300)
                case "$app" in clock) n="Часы" ;; notes) n="Заметки" ;; music) n="Музыка" ;; files) n="Файлы" ;; *) n="$app" ;; esac
                notify-send -a "$n" -- "$t" "$b" ;;

@@ -40,7 +40,13 @@ fi
 # одно окно на приложение (кроме просмотра и файлов с аргументом)
 if [ "$app" != viewer ] && { [ "$app" != files ] || [ -z "$arg" ]; }; then
   if swaymsg -t get_tree 2>/dev/null | jq -e --arg t "$title" '[.. | objects | select(((.app_id? // "") | test("quickshell")) and .name? == $t)] | length > 0' >/dev/null 2>&1; then
-    swaymsg "[app_id=\"quickshell\" title=\"^$title\$\"] focus" >/dev/null
+    crit="[app_id=\".*quickshell.*\" title=\"^$title\$\"]"
+    # окно свёрнуто (лежит в «скретчпаде») — вернуть; иначе просто выдвинуть вперёд
+    if swaymsg -t get_tree 2>/dev/null | jq -e --arg t "$title" '[.nodes[] | select(.name == "__i3") | .. | objects | select(((.app_id? // "") | test("quickshell")) and .name? == $t)] | length > 0' >/dev/null 2>&1; then
+      swaymsg "$crit scratchpad show" >/dev/null
+    else
+      swaymsg "$crit focus" >/dev/null
+    fi
     exit 0
   fi
 fi

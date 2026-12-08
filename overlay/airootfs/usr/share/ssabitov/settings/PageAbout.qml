@@ -12,7 +12,7 @@ Page {
             Image { anchors.horizontalCenter: parent.horizontalCenter; source: Theme.assets + "logo-app.svg"; sourceSize: Qt.size(240, 240); width: 110; height: 110
                 NumberAnimation on rotation { from: -20; to: 0; duration: 700; easing.type: Easing.OutBack } }
             Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Ssabitov OS"; color: Theme.fg; font.family: Theme.font; font.pixelSize: 28; font.weight: Font.Bold }
-            Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Версия 0.7 «Sunset»" + (Sys.isLive ? " · live" : ""); color: Theme.dim; font.family: Theme.font; font.pixelSize: 13 }
+            Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Версия 0.8 «Sunset»" + (Sys.isLive ? " · live" : ""); color: Theme.dim; font.family: Theme.font; font.pixelSize: 13 }
         }
     }
     Group {
@@ -33,7 +33,7 @@ Page {
     }
     Row {
         spacing: 8
-        Btn { text: "Скопировать сведения"; onClicked: { Sys.run(["sh", "-c", 'printf "%s" "$1" | wl-copy', "sh", "Ssabitov OS 0.7\n" + pg.info.join("\n")]); Sys.toast("Сведения скопированы") } }
+        Btn { text: "Скопировать сведения"; onClicked: { Sys.run(["sh", "-c", 'printf "%s" "$1" | wl-copy', "sh", "Ssabitov OS 0.8\n" + pg.info.join("\n")]); Sys.toast("Сведения скопированы") } }
         Btn { text: "Монитор системы"; onClicked: Sys.run(["foot", "-T", "Монитор", "top"]) }
     }
 }

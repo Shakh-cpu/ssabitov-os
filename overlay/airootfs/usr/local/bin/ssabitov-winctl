@@ -1,0 +1,40 @@
+#!/bin/sh
+# =====================================================================
+#  ssabitov-winctl <min|max|restore> <заголовок окна>
+#  ssabitov-winctl toggle-id <номер окна sway>
+#  Сворачивает / разворачивает / возвращает окно. Окно ищется среди
+#  окон с ТОЧНО таким заголовком и только если оно в фокусе (то есть
+#  на него только что нажали) — поэтому просьба от приложения не может
+#  подействовать на чужое окно.
+# =====================================================================
+set -u
+act=${1:-}; arg=${2:-}
+RT=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
+S="$RT/ssabitov-win"; mkdir -p "$S"; chmod 700 "$S"
+command -v swaymsg >/dev/null && command -v jq >/dev/null || exit 0
+tree=$(swaymsg -t get_tree 2>/dev/null) || exit 0
+
+case "$act" in
+  toggle-id) id=$arg; case "$id" in ''|*[!0-9]*) exit 0 ;; esac
+             [ -f "$S/$id" ] && act=restore || act=max ;;
+  min|max|restore)
+             id=$(printf '%s' "$tree" | jq -r --arg t "$arg" '[.. | objects | select(.focused == true and .name? == $t and .pid? != null)][0].id // empty')
+             [ -n "$id" ] || exit 0 ;;
+  *) exit 0 ;;
+esac
+
+case "$act" in
+  min) swaymsg "[con_id=$id] move scratchpad" >/dev/null ;;
+  max)
+    # рабочая область (без панелей), на которой лежит окно
+    ws=$(printf '%s' "$tree" | jq -r --argjson id "$id" '[.nodes[] | select(.type=="output") | .nodes[]? | select(.type=="workspace") | select([.. | objects | select(.id? == $id)] | length > 0)][0].rect | "\(.x) \(.y) \(.width) \(.height)"' 2>/dev/null)
+    cur=$(printf '%s' "$tree" | jq -r --argjson id "$id" '[.. | objects | select(.id? == $id)][0].rect | "\(.x) \(.y) \(.width) \(.height)"' 2>/dev/null)
+    [ -n "$ws" ] && [ "$ws" != "null" ] || exit 0
+    [ -f "$S/$id" ] || printf '%s\n' "$cur" > "$S/$id"
+    set -- $ws
+    swaymsg "[con_id=$id] floating enable, resize set width $3 px height $4 px, move absolute position $1 px $2 px" >/dev/null ;;
+  restore)
+    [ -f "$S/$id" ] || exit 0
+    set -- $(cat "$S/$id"); rm -f "$S/$id"
+    swaymsg "[con_id=$id] resize set width $3 px height $4 px, move absolute position $1 px $2 px" >/dev/null ;;
+esac

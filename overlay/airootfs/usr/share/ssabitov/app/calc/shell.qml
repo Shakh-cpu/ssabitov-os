@@ -8,15 +8,16 @@ ShellRoot {
     AppWindow {
         id: win
         appTitle: "Калькулятор"
-        w0: 330; h0: 540
-        implicitWidth: root.sci ? 640 + (root.hist ? 230 : 0) : 330 + (root.hist ? 230 : 0)
+        w0: 780; h0: 600
+        minimumSize: Qt.size(360, 440)
         color: Theme.light ? "#f2f2f5" : "#18191e"
 
         Item {
             id: root
             anchors.fill: parent
             focus: true
-            property bool sci: false
+            property bool sci: true
+            readonly property bool sciShown: sci && (width - (hist ? histW : 0)) >= 560
             property bool hist: false
             property string expr: ""
             property string result: "0"
@@ -24,8 +25,9 @@ ShellRoot {
             property bool error: false
             property var history: []
             property real memory: 0
+            readonly property real histW: Math.max(240, Math.min(320, width * 0.28))
             property bool memToast: false
-            Component.onCompleted: App.load("history.json", { list: [], sci: false, deg: true }, h => { root.history = h.list || []; root.sci = !!h.sci; Calc.deg = h.deg !== false })
+            Component.onCompleted: App.load("history.json", { list: [], sci: true, deg: true }, h => { root.history = h.list || []; root.sci = !!h.sci; Calc.deg = h.deg !== false })
             function save() { App.save("history.json", { list: history.slice(0, 100), sci: sci, deg: Calc.deg }) }
             onSciChanged: save()
 
@@ -84,13 +86,13 @@ ShellRoot {
             // ---------- экран ----------
             Item {
                 id: screen
-                width: root.width - (root.hist ? 230 : 0); height: 150
+                width: root.width - (root.hist ? root.histW : 0); height: Math.max(120, Math.min(230, root.height * 0.27))
                 Row {
                     x: 10; y: 8; spacing: 2
                     IconBtn { icon: "calculator"; active: root.sci; onClicked: root.sci = !root.sci }
                     IconBtn { icon: "clock_outline"; active: root.hist; onClicked: root.hist = !root.hist }
                     Rectangle {
-                        visible: root.sci; anchors.verticalCenter: parent.verticalCenter; width: 46; height: 22; radius: 6; color: Theme.card
+                        visible: root.sciShown; anchors.verticalCenter: parent.verticalCenter; width: 46; height: 22; radius: 6; color: Theme.card
                         Text { anchors.centerIn: parent; text: Calc.deg ? "Град" : "Рад"; color: Theme.dim; font.family: Theme.font; font.pixelSize: 11 }
                         MouseArea { anchors.fill: parent; onClicked: { Calc.deg = !Calc.deg; root.save() } }
                     }
@@ -99,7 +101,7 @@ ShellRoot {
                     anchors.right: parent.right; anchors.rightMargin: 20; y: 46; width: parent.width - 40
                     horizontalAlignment: Text.AlignRight; elide: Text.ElideLeft
                     text: root.expr.replace(/([+−×÷^])/g, " $1 ") || " "
-                    color: Theme.dim; font.family: Theme.font; font.pixelSize: 18
+                    color: Theme.dim; font.family: Theme.font; font.pixelSize: Math.max(16, Math.min(26, screen.height * 0.13))
                 }
                 Text {
                     id: big
@@ -108,7 +110,8 @@ ShellRoot {
                     text: root.justDone || root.preview === "" ? (root.justDone ? root.result : (root.expr === "" ? "0" : root.expr.replace(/([+−×÷^])/g, " $1 "))) : root.preview
                     color: root.error ? Theme.red : (root.justDone || root.preview === "" ? Theme.fg : Theme.faint)
                     font.family: Theme.font; font.weight: Font.Light
-                    font.pixelSize: Math.max(22, Math.min(56, 56 * 11 / Math.max(11, text.length)))
+                    readonly property real basePx: Math.max(40, Math.min(92, screen.height * 0.45))
+                    font.pixelSize: Math.max(22, Math.min(basePx, basePx * 11 / Math.max(11, text.length)))
                     fontSizeMode: Text.HorizontalFit; minimumPixelSize: 18; elide: Text.ElideLeft
                     Behavior on font.pixelSize { NumberAnimation { duration: Theme.fast } }
                     SequentialAnimation on scale { id: bump; running: false; NumberAnimation { to: 1.06; duration: 90 } NumberAnimation { to: 1; duration: Theme.spring; easing.type: Easing.OutBack } }
@@ -124,15 +127,16 @@ ShellRoot {
             // ---------- кнопки ----------
             Grid {
                 id: pad
-                anchors.top: screen.bottom; anchors.topMargin: 6; x: 10
-                readonly property int cols: root.sci ? 9 : 4
-                readonly property real cw: (screen.width - 20 - (cols - 1) * 8) / cols
-                readonly property real ch: (root.height - screen.height - 22 - 4 * 8) / 5
-                columns: cols; spacing: 8
+                anchors.top: screen.bottom; anchors.topMargin: 4; x: 12
+                readonly property int cols: root.sciShown ? 9 : 4
+                readonly property real gap: Math.max(6, Math.min(12, root.width / 90))
+                readonly property real cw: Math.floor((screen.width - 24 - (cols - 1) * gap) / cols)
+                readonly property real ch: Math.floor((root.height - screen.height - 4 - 12 - 4 * gap) / 5)
+                columns: cols; spacing: gap
                 readonly property var basic: ["AC", "±", "%", "÷", "7", "8", "9", "×", "4", "5", "6", "−", "1", "2", "3", "+", "⌫", "0", ",", "="]
                 readonly property var sciKeys: ["(", ")", "x²", "x³", "^", "sin", "cos", "tan", "π", "e", "asin", "acos", "atan", "√", "1/x", "ln", "log", "10ˣ", "eˣ", "!", "mc", "m+", "m−", "mr", "Rand"]
                 readonly property var keys: {
-                    if (!root.sci) return basic
+                    if (!root.sciShown) return basic
                     const out = []
                     for (let r = 0; r < 5; r++) out.push(...sciKeys.slice(r * 5, r * 5 + 5), ...basic.slice(r * 4, r * 4 + 4))
                     return out
@@ -145,14 +149,14 @@ ShellRoot {
                         readonly property bool op: ["÷", "×", "−", "+", "="].indexOf(modelData) !== -1
                         readonly property bool fn: ["AC", "±", "%", "⌫"].indexOf(modelData) !== -1
                         readonly property bool sciK: pad.sciKeys.indexOf(modelData) !== -1 && pad.basic.indexOf(modelData) === -1
-                        width: pad.cw; height: pad.ch; radius: Math.min(width, height) / 2
+                        width: pad.cw; height: pad.ch; radius: Math.min(width, height) * 0.2
                         color: op ? Theme.orange : fn ? (Theme.light ? "#d4d4d9" : "#5a5b63") : sciK ? (Theme.light ? "#e4e4e9" : "#2c2d34") : (Theme.light ? "#ffffff" : "#3a3b43")
                         border.color: Theme.light ? "#14000000" : "transparent"
                         Text {
                             anchors.centerIn: parent
                             text: key.modelData === "AC" && root.expr !== "" && !root.justDone ? "C" : key.modelData
                             color: key.op ? "white" : Theme.fg
-                            font.family: Theme.font; font.pixelSize: key.sciK ? 15 : (key.op ? 28 : 24); font.weight: key.sciK ? Font.Normal : Font.Medium
+                            font.family: Theme.font; font.pixelSize: Math.max(13, Math.min(key.sciK ? 24 : 38, key.height * (key.sciK ? 0.3 : 0.36))); font.weight: key.sciK ? Font.Normal : Font.Medium
                         }
                         Rectangle { anchors.fill: parent; radius: parent.radius; color: "white"; opacity: km.pressed ? 0.25 : (km.containsMouse ? 0.08 : 0); Behavior on opacity { NumberAnimation { duration: Theme.fast } } }
                         scale: km.pressed ? 0.93 : 1
@@ -165,7 +169,7 @@ ShellRoot {
             // ---------- история ----------
             Rectangle {
                 visible: root.hist
-                anchors.right: parent.right; width: 230; height: parent.height
+                anchors.right: parent.right; width: root.histW; height: parent.height
                 color: Theme.light ? "#e9e9ee" : "#1f2026"
                 Rectangle { width: 1; height: parent.height; color: Theme.sep }
                 Text { x: 16; y: 14; text: "История"; color: Theme.fg; font.family: Theme.font; font.pixelSize: 15; font.weight: Font.DemiBold }
@@ -178,7 +182,7 @@ ShellRoot {
                         required property var modelData
                         width: ListView.view.width; height: 54; color: hm.containsMouse ? Theme.hover : "transparent"
                         Column { anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter
-                            Text { anchors.right: parent.right; text: modelData.e.replace(/([+−×÷^])/g, " $1 "); color: Theme.dim; font.family: Theme.font; font.pixelSize: 12; width: Math.min(implicitWidth, 196); elide: Text.ElideLeft; horizontalAlignment: Text.AlignRight }
+                            Text { anchors.right: parent.right; text: modelData.e.replace(/([+−×÷^])/g, " $1 "); color: Theme.dim; font.family: Theme.font; font.pixelSize: 12; width: Math.min(implicitWidth, root.histW - 34); elide: Text.ElideLeft; horizontalAlignment: Text.AlignRight }
                             Text { anchors.right: parent.right; text: "= " + modelData.r; color: Theme.fg; font.family: Theme.font; font.pixelSize: 17 } }
                         MouseArea { id: hm; anchors.fill: parent; hoverEnabled: true; onClicked: { root.expr = modelData.r.replace(/ /g, ""); root.justDone = false } }
                     }

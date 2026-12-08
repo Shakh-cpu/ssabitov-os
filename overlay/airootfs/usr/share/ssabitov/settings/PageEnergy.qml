@@ -58,11 +58,11 @@ Page {
         title: "Сон и блокировка"
         SRow {
             first: true; icon: "lock"; iconBg: "#8e8e93"; title: "Блокировать экран через"
-            Pick { width: 160; model: pg.minNames; current: Math.max(0, pg.mins.indexOf(Sys.get("lockMin", 5))); onPicked: i => Sys.set("lockMin", pg.mins[i]) }
+            Pick { width: 160; model: pg.minNames; current: Math.max(0, pg.mins.indexOf(Sys.get("lockMin", 0))); onPicked: i => Sys.set("lockMin", pg.mins[i]) }
         }
         SRow {
             icon: "monitor"; iconBg: "#5e5ce6"; title: "Выключать экран через"
-            Pick { width: 160; model: pg.minNames; current: Math.max(0, pg.mins.indexOf(Sys.get("offMin", 7))); onPicked: i => Sys.set("offMin", pg.mins[i]) }
+            Pick { width: 160; model: pg.minNames; current: Math.max(0, pg.mins.indexOf(Sys.get("offMin", 0))); onPicked: i => Sys.set("offMin", pg.mins[i]) }
         }
         SRow { title: "Блокировать при закрытии крышки"; Toggle { on: Sys.get("lockOnLid", true); onToggled: Sys.set("lockOnLid", !Sys.get("lockOnLid", true)) } }
     }

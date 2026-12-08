@@ -62,7 +62,7 @@ Singleton {
     }
     function closeWindow(id) { swaymsg("[con_id=" + id + "] kill") }
     function minimizeWindow(id) { swaymsg("[con_id=" + id + "] move scratchpad") }
-    function maximizeWindow(id) { swaymsg("[con_id=" + id + "] floating toggle") }
+    function maximizeWindow(id) { run(["ssabitov-winctl", "toggle-id", "" + id]) }
 
     // ---------- снимок экрана для миниатюр окон (Alt+Tab, обзор) ----------
     readonly property string snapFile: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/ssabitov-snap.ppm"

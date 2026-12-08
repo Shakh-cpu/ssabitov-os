@@ -10,8 +10,8 @@ font pango:Inter Medium 10
 titlebar_padding 104 7
 titlebar_border_thickness 0
 title_align center
-default_border normal 1
-default_floating_border normal 1
+default_border normal 4
+default_floating_border normal 4
 hide_edge_borders --i3 smart
 gaps inner 8
 gaps outer 4
@@ -45,6 +45,11 @@ mouse_warping none
 for_window [app_id=".*"] floating enable, resize set 72 ppt 76 ppt, move position center
 for_window [class=".*"] floating enable, move position center
 for_window [window_role="dialog"] floating enable
+# встроенные приложения Ssabitov рисуют шапку, кнопки и края сами — рамку Sway им не нужно
+for_window [app_id=".*quickshell.*"] border none
+for_window [app_id=".*quickshell.*" title="^Калькулятор$"] resize set 800 600, move position center
+for_window [app_id=".*quickshell.*" title="^Часы$"] resize set 820 600, move position center
+for_window [app_id=".*quickshell.*" title="^Погода$"] resize set 980 680, move position center
 floating_modifier $mod normal
 tiling_drag enable
 
@@ -109,3 +114,7 @@ bindsym $mod+Right focus right
 include /etc/sway/config.d/*
 # настройки из приложения «Настройки» (экран, клавиатура, мышь, тема окон)
 include ~/.config/ssabitov/sway.d/*.conf
+
+# ---- не гасить экран во время полноэкранных игр и видео ----
+for_window [app_id=".*"] inhibit_idle fullscreen
+for_window [class=".*"] inhibit_idle fullscreen

@@ -8,8 +8,10 @@ Canvas {
     property real maxV: 100
     property color lineColor: Theme.accent
     property color line2Color: Theme.orange
-    onValuesChanged: requestPaint()
-    onWidthChanged: requestPaint()
+    property bool active: true               // скрытый график ничего не рисует
+    onActiveChanged: if (active) requestPaint()
+    onValuesChanged: if (active) requestPaint()
+    onWidthChanged: if (active) requestPaint()
     renderStrategy: Canvas.Cooperative
     function series(ctx, arr, col, fill) {
         if (arr.length < 2) return

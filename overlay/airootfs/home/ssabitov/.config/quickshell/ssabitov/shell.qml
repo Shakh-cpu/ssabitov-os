@@ -57,6 +57,18 @@ ShellRoot {
         onCommandChanged: { root.nightGate = false; nightKick.restart() }
     }
 
+    // одноразовый сброс: у тех, кто обновился, автоблокировка и выключение экрана по простою — «Никогда»
+    // (ждём, пока настройки реально прочитаются с диска)
+    property bool idleMigrated: false
+    Connections {
+        target: Theme
+        function onCfgChanged() {
+            if (root.idleMigrated) return
+            root.idleMigrated = true
+            if (Theme.cfg.idleReset === undefined) { Os.saveCfg("lockMin", 0); Os.saveCfg("offMin", 0); Os.saveCfg("idleReset", 1) }
+        }
+    }
+
     // ---------- автоблокировка и выключение экрана при простое ----------
     property bool idleGate: true
     Timer { id: idleKick; interval: 400; onTriggered: root.idleGate = true }
