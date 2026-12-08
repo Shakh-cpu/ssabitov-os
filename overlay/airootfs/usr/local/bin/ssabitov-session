@@ -1,0 +1,13 @@
+#!/bin/sh
+# Запуск рабочего стола Ssabitov (после входа или автологина)
+export XDG_SESSION_TYPE=wayland QS_ICON_THEME=WhiteSur-dark TZ=Asia/Almaty
+export PATH="/usr/local/bin:$PATH"
+export MOZ_ENABLE_WAYLAND=1 QT_QPA_PLATFORM=wayland
+if systemd-detect-virt -q 2>/dev/null; then
+  # виртуальная машина: без аппаратного OpenGL
+  export WLR_RENDERER=pixman WLR_NO_HARDWARE_CURSORS=1 QT_QUICK_BACKEND=software XDG_CURRENT_DESKTOP=sway
+  exec sway --unsupported-gpu
+else
+  export XDG_CURRENT_DESKTOP=Hyprland
+  exec Hyprland
+fi

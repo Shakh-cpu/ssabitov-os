@@ -1,35 +1,57 @@
-# Ssabitov OS — пакеты поверх releng
+# ===== Ssabitov OS — пакеты поверх releng =====
+# оболочка и графика
 hyprland
-quickshell
+sway
+swayidle
 swaybg
-wofi
-kitty
-thunar
-firefox
-fastfetch
-zsh
+quickshell
 qt6-declarative
 qt6-wayland
+qt6-svg
+qt6-imageformats
+xorg-xwayland
 mesa
 vulkan-virtio
 vulkan-radeon
 vulkan-intel
-xorg-xwayland
-papirus-icon-theme
+# вход
+greetd
+# приложения
+foot
+thunar
+firefox
+fastfetch
+zsh
+wofi
+# шрифты
+inter-font
 ttf-jetbrains-mono-nerd
 noto-fonts
-wine
-winetricks
-bubblewrap
-sway
-foot
-zenity
-qt6-svg
-qt6-imageformats
-inter-font
+# звук и bluetooth
 pipewire
-wireplumber
 pipewire-pulse
+wireplumber
+libpulse
+bluez
+bluez-utils
 brightnessctl
+# сеть
+networkmanager
+# установщик
+dialog
+rsync
+gptfdisk
+cryptsetup
+efibootmgr
+grub
+# обновления
+pacman-contrib
+# windows-программы
+wine
+bubblewrap
+# скорость и защита
+zram-generator
+nftables
+# виртуальные машины
 open-vm-tools
 gtkmm3

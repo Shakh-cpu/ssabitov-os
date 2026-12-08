@@ -30,6 +30,10 @@ bindsym $mod+w exec ssabitov-shell wallpapers
 bindsym $mod+c exec ssabitov-shell control
 bindsym $mod+space exec ssabitov-shell launcher
 bindsym $mod+e exec thunar
+bindsym $mod+l exec ssabitov-shell lock
+
+# автоблокировка через 5 минут бездействия, экран гаснет через 10
+exec swayidle -w timeout 300 "ssabitov-shell lock" timeout 600 "swaymsg \"output * power off\"" resume "swaymsg \"output * power on\"" before-sleep "ssabitov-shell lock"
 bindsym $mod+b exec firefox
 bindsym $mod+q kill
 bindsym $mod+f fullscreen

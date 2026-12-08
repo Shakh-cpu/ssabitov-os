@@ -1,0 +1,10 @@
+#!/bin/sh
+# Обновление Ssabitov OS одной командой
+printf '\n  \033[1mSsabitov OS — обновление системы\033[0m\n\n'
+if [ -d /run/archiso ]; then
+  echo "  Это live-режим: обновления не сохранятся. Сначала установите систему на диск."
+else
+  sudo pacman -Syu --noconfirm && command -v flatpak >/dev/null && flatpak update -y
+  echo; echo "  Готово. Если обновилось ядро — перезагрузите компьютер."
+fi
+printf '\n  Нажмите Enter, чтобы закрыть окно...'; read _

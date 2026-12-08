@@ -59,6 +59,44 @@ ShellRoot {
     property real bootT: 0
     NumberAnimation on bootT { from: 0; to: 1; duration: 1100; easing.type: Easing.OutCubic }
 
+    property bool isLive: false
+    property string userName: "Ssabitov"
+    property string ccPage: "main"          // main | wifi | sound | bt
+    onCcOpenChanged: if (!ccOpen) ccPage = "main"
+
+    // Wi-Fi
+    property var wifiList: []
+    property string wifiConnected: ""
+    property bool wifiDevice: false
+    property bool ethConnected: false
+    property string wifiAsk: ""             // сеть, для которой вводится пароль
+    property bool wifiBusy: false
+    // звук
+    property var sinks: []
+    property string defaultSink: ""
+    property bool muted: false
+    // bluetooth
+    property var btDevices: []
+    property bool btScanning: false
+    // обновления
+    property int updatesCount: -1           // -1 = не проверяли
+    property bool updatesChecking: false
+
+    function openPage(pg) {
+        ccPage = pg
+        if (pg === "wifi") { wifiScan.acc = []; wifiScan.running = true }
+        if (pg === "sound") { sinkProc.acc = []; sinkProc.running = true }
+        if (pg === "bt") refreshBt()
+    }
+    function refreshBt() { btProc.acc = []; btProc.running = true }
+    function connectWifi(ssid, secure, pw) {
+        wifiBusy = true
+        wifiConn.target = ssid
+        wifiConn.command = secure && pw !== "" ? ["nmcli", "dev", "wifi", "connect", ssid, "password", pw]
+                                               : ["nmcli", "dev", "wifi", "connect", ssid]
+        wifiConn.running = true
+    }
+
     property bool wifiOn: true
     property bool btOn: true
     property bool dnd: false
@@ -150,7 +188,8 @@ ShellRoot {
         { name: "Wine",        icons: ["wine"],                                                 cmd: ["winecfg"] },
         { name: "Archives",    icons: ["file-roller", "org.gnome.FileRoller"],                  cmd: null },
         { name: "Screenshot",  icons: ["applets-screenshooter", "org.gnome.Screenshot"],        cmd: null },
-        { name: "Ssabitov",    icons: [], logo: true,                                           cmd: null, action: "about" }
+        { name: "Ssabitov",    icons: [], logo: true,                                           cmd: null, action: "about" },
+        { name: "Установка",   icons: ["system-os-installer"],                                  cmd: ["ssabitov-term", "sudo", "ssabitov-install"] }
     ]
     readonly property var dockApps: [
         { name: "Chrome",   icons: ["google-chrome", "chrome", "chromium"],            cmd: ["google-chrome-stable"] },
@@ -178,7 +217,7 @@ ShellRoot {
             }
         }
     }
-    Timer { interval: 2000; running: true; repeat: true; onTriggered: stats.running = true }
+    Timer { interval: 3000; running: !lockScreen.locked; repeat: true; onTriggered: stats.running = true }
 
     Process {
         id: scanWalls
@@ -189,6 +228,112 @@ ShellRoot {
         onExited: root.wallpapers = scanWalls.acc.slice()
     }
     Process { id: saveWall }
+
+    Process {
+        command: ["sh", "-c", "test -d /run/archiso && echo live; head -n2 /etc/ssabitov/user 2>/dev/null | tail -n1"]
+        running: true
+        stdout: SplitParser {
+            onRead: data => {
+                if (data === "live") root.isLive = true
+                else if (data.trim() !== "") root.userName = data.trim()
+            }
+        }
+    }
+
+    // ---- Wi-Fi ----
+    Process {
+        id: wifiScan
+        property var acc: []
+        running: true
+        command: ["sh", "-c", "nmcli -t -f TYPE,STATE,CONNECTION dev 2>/dev/null | sed 's/^/DEV:/'; nmcli -t -f IN-USE,SIGNAL,SECURITY,SSID dev wifi list --rescan auto 2>/dev/null | sed 's/^/NET:/'"]
+        stdout: SplitParser { onRead: data => wifiScan.acc.push(data) }
+        onExited: {
+            let list = [], seen = {}, dev = false, eth = false, cur = ""
+            for (const l of wifiScan.acc) {
+                if (l.startsWith("DEV:")) {
+                    const f = l.slice(4).split(":")
+                    if (f[0] === "wifi") { dev = true; if (f[1] === "connected") cur = f.slice(2).join(":") }
+                    if (f[0] === "ethernet" && f[1] === "connected") eth = true
+                } else if (l.startsWith("NET:")) {
+                    const f = l.slice(4).split(":")
+                    const ssid = f.slice(3).join(":").replace(/\\:/g, ":")
+                    if (ssid === "" || seen[ssid]) continue
+                    seen[ssid] = true
+                    list.push({ ssid: ssid, signal: +f[1], secure: f[2] !== "" && f[2] !== "--", active: f[0] === "*" })
+                }
+            }
+            list.sort((a, b) => (b.active - a.active) || (b.signal - a.signal))
+            root.wifiList = list; root.wifiDevice = dev; root.ethConnected = eth; root.wifiConnected = cur
+        }
+    }
+    Process {
+        id: wifiConn
+        property string target: ""
+        onExited: code => {
+            root.wifiBusy = false
+            if (code === 0) { root.wifiAsk = ""; root.toast("Подключено к " + target) }
+            else root.toast("Не удалось подключиться. Проверьте пароль")
+            wifiScan.acc = []; wifiScan.running = true
+        }
+    }
+
+    // ---- звук ----
+    Process {
+        id: sinkProc
+        property var acc: []
+        command: ["sh", "-c", "pactl get-default-sink 2>/dev/null; pactl get-sink-mute @DEFAULT_SINK@ 2>/dev/null; pactl -f json list sinks 2>/dev/null"]
+        stdout: SplitParser { onRead: data => sinkProc.acc.push(data) }
+        onExited: {
+            const a = sinkProc.acc
+            if (a.length < 2) { root.sinks = []; return }
+            root.defaultSink = a[0].trim()
+            root.muted = a[1].indexOf("yes") !== -1 || a[1].indexOf("да") !== -1
+            try {
+                const j = JSON.parse(a.slice(2).join(""))
+                root.sinks = j.map(x => ({ name: x.name, desc: x.description || x.name }))
+            } catch (e) { root.sinks = [] }
+        }
+    }
+
+    // ---- bluetooth ----
+    Process {
+        id: btProc
+        property var acc: []
+        command: ["sh", "-c", "bluetoothctl show 2>/dev/null | grep -q 'Powered: yes' && echo P:on || echo P:off; bluetoothctl devices Connected 2>/dev/null | sed 's/^/C:/'; bluetoothctl devices 2>/dev/null | sed 's/^/D:/'"]
+        stdout: SplitParser { onRead: data => btProc.acc.push(data) }
+        onExited: {
+            let con = {}, list = []
+            for (const l of btProc.acc) {
+                if (l === "P:on") root.btOn = true
+                if (l === "P:off") root.btOn = false
+                const m = l.match(/^([CD]):Device ([0-9A-F:]{17}) (.*)$/)
+                if (!m) continue
+                if (m[1] === "C") con[m[2]] = true
+                else list.push({ mac: m[2], name: m[3], connected: false })
+            }
+            for (const d of list) d.connected = !!con[d.mac]
+            list.sort((a, b) => b.connected - a.connected)
+            root.btDevices = list
+        }
+    }
+    Process {
+        id: btScan
+        command: ["bluetoothctl", "--timeout", "10", "scan", "on"]
+        onExited: { root.btScanning = false; root.refreshBt() }
+    }
+    Process {
+        id: btAct
+        property string label: ""
+        onExited: code => { root.toast(code === 0 ? label : "Не удалось. Устройство в режиме сопряжения?"); root.refreshBt() }
+    }
+
+    // ---- обновления ----
+    Process {
+        id: updCheck
+        command: ["sh", "-c", "checkupdates 2>/dev/null | wc -l"]
+        stdout: SplitParser { onRead: data => root.updatesCount = +data }
+        onExited: root.updatesChecking = false
+    }
 
     Process {
         id: aboutProc
@@ -218,12 +363,22 @@ ShellRoot {
     }
 
     Timer { id: toastTimer; interval: 2800; onTriggered: root.toastShown = false }
+    Timer {
+        interval: 3500; running: true
+        onTriggered: if (root.isLive) { root.toast("Live-режим: установить систему — меню S → «Установить на диск»"); toastTimer.interval = 6000; toastTimer.restart() }
+    }
 
     // часы: системное время (часовой пояс Asia/Almaty задан в системе)
     SystemClock { id: clock; precision: SystemClock.Seconds }
 
+    LockScreen {
+        id: lockScreen
+        displayName: root.userName
+    }
+
     IpcHandler {
         target: "shell"
+        function lock(): void { root.closeAll(); lockScreen.lock() }
         function launcher(): void { root.open("launcherOpen") }
         function wallpapers(): void { root.open("wallOpen") }
         function control(): void { root.open("ccOpen") }
@@ -241,9 +396,11 @@ ShellRoot {
         property string label: "?"
         property bool logo: false
         property int size: 48
+        property bool triedBundled: false      // своя иконка не нашлась → ищем в теме
         width: size; height: size
         readonly property string src: {
             if (logo) return "file:///usr/share/ssabitov/logo-app.svg"
+            if (icons.length > 0 && !triedBundled) return "file:///usr/share/ssabitov/apps/" + icons[0] + ".svg"
             for (let i = 0; i < icons.length; i++) {
                 const p = Quickshell.iconPath(icons[i], true)
                 if (p !== "") return p
@@ -262,6 +419,7 @@ ShellRoot {
             sourceSize: Qt.size(ai.size * 2, ai.size * 2)
             smooth: true; mipmap: true
             visible: status === Image.Ready
+            onStatusChanged: if (status === Image.Error && !ai.triedBundled) ai.triedBundled = true
         }
         Rectangle {
             anchors.fill: parent
@@ -505,8 +663,8 @@ ShellRoot {
                             id: logoImg
                             anchors.centerIn: parent
                             source: root.assets + "logo-mark.svg"
-                            sourceSize: Qt.size(40, 40)
-                            width: 19; height: 19
+                            sourceSize: Qt.size(56, 42)
+                            width: 26; height: 19
                             rotation: logoMa.containsMouse ? 360 : 0
                             Behavior on rotation { NumberAnimation { duration: 700; easing.type: Easing.OutBack } }
                         }
@@ -673,7 +831,7 @@ ShellRoot {
                 Repeater {
                     model: [{ name: "Launchpad", kind: "launcher" }]
                            .concat(root.dockApps)
-                           .concat([{ kind: "sep" }, { name: "Корзина", icons: ["user-trash", "user-trash-full"], kind: "trash" }])
+                           .concat([{ kind: "sep" }, { name: "Корзина", icons: ["user-trash"], kind: "trash" }])
 
                     Item {
                         id: cell
@@ -817,7 +975,7 @@ ShellRoot {
             property int page: 0
             property real stag: 0
             readonly property int perPage: 24
-            readonly property var filtered: root.apps.filter(a => a.name.toLowerCase().indexOf(query.toLowerCase()) !== -1)
+            readonly property var filtered: root.apps.filter(a => (root.isLive || a.name !== "Установка") && a.name.toLowerCase().indexOf(query.toLowerCase()) !== -1)
             readonly property int pages: Math.max(1, Math.ceil(filtered.length / perPage))
 
             NumberAnimation { id: stagAnim; target: launcher; property: "stag"; from: 0; to: 2; duration: 900; easing.type: Easing.OutCubic }
@@ -907,7 +1065,7 @@ ShellRoot {
                         Behavior on x { NumberAnimation { duration: 450; easing.type: Easing.OutCubic } }
 
                         Repeater {
-                            model: launcher.pages
+                            model: root.launcherT > 0 ? launcher.pages : 0
                             Item {
                                 id: pageItem
                                 required property int index
@@ -995,14 +1153,24 @@ ShellRoot {
             transformOrigin: Item.TopRight
             anchors.right: parent.right; anchors.rightMargin: 10
             y: 40 - 10 * (1 - root.ccT)
-            width: 344; height: ccCol.height + 28; radius: 22
+            width: 360
+            height: (root.ccPage === "main" ? ccCol.height : 470) + 28
+            Behavior on height { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+            radius: 22
             color: root.panelBg
             border.color: "#2effffff"; border.width: 1
+            clip: true
             MouseArea { anchors.fill: parent }
 
+            // ----- главная страница -----
             Column {
                 id: ccCol
-                x: 14; y: 14
+                x: 14 - (root.ccPage === "main" ? 0 : 60)
+                Behavior on x { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+                opacity: root.ccPage === "main" ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: 200 } }
+                visible: opacity > 0.01
+                y: 14
                 width: parent.width - 28
                 spacing: 10
 
@@ -1011,14 +1179,15 @@ ShellRoot {
                     Tile {
                         width: (ccCol.width - 10) / 2
                         icon: root.wifiOn ? "wifi" : "wifi-off"; title: "Wi-Fi"
-                        sub: root.wifiOn ? "Подключено" : "Выкл."; active: root.wifiOn
-                        onToggled: { root.wifiOn = !root.wifiOn; root.run(["nmcli", "radio", "wifi", root.wifiOn ? "on" : "off"]) }
+                        sub: root.ethConnected ? "Кабель" : (root.wifiConnected !== "" ? root.wifiConnected : (root.wifiOn ? "Вкл." : "Выкл."))
+                        active: root.wifiOn
+                        onToggled: root.openPage("wifi")
                     }
                     Tile {
                         width: (ccCol.width - 10) / 2
                         icon: "bluetooth"; title: "Bluetooth"
                         sub: root.btOn ? "Вкл." : "Выкл."; active: root.btOn
-                        onToggled: { root.btOn = !root.btOn; root.run(["bluetoothctl", "power", root.btOn ? "on" : "off"]) }
+                        onToggled: root.openPage("bt")
                     }
                     Tile {
                         width: (ccCol.width - 10) / 2
@@ -1028,8 +1197,9 @@ ShellRoot {
                     }
                     Tile {
                         width: (ccCol.width - 10) / 2
-                        icon: "image"; title: "Обои"; sub: "Сменить"; active: false
-                        onToggled: root.open("wallOpen")
+                        icon: "volume"; title: "Звук"
+                        sub: "Устройства"; active: !root.muted
+                        onToggled: root.openPage("sound")
                     }
                 }
 
@@ -1044,6 +1214,37 @@ ShellRoot {
                     width: parent.width; icon: "sun"; value: root.brightness
                     onMoved: v => root.brightness = v
                     onReleased: v => root.run(["brightnessctl", "set", v + "%"])
+                }
+
+                // обновления
+                Rectangle {
+                    width: parent.width; height: 52; radius: 14
+                    color: "#1fffffff"
+                    Column {
+                        x: 14; anchors.verticalCenter: parent.verticalCenter
+                        Text { text: "Обновления"; color: root.fg; font.family: root.uiFont; font.pixelSize: 13; font.weight: Font.DemiBold }
+                        Text {
+                            color: root.dim; font.family: root.uiFont; font.pixelSize: 11
+                            text: root.isLive ? "Сначала установите систему"
+                                : root.updatesChecking ? "Проверяю…"
+                                : root.updatesCount < 0 ? "Нажмите «Проверить»"
+                                : root.updatesCount === 0 ? "Система обновлена" : "Доступно: " + root.updatesCount
+                        }
+                    }
+                    Rectangle {
+                        anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter
+                        width: updLbl.width + 24; height: 30; radius: 9
+                        color: root.updatesCount > 0 ? root.blue : (updMa.containsMouse ? "#38ffffff" : "#26ffffff")
+                        Text { id: updLbl; anchors.centerIn: parent; color: "white"; font.family: root.uiFont; font.pixelSize: 12
+                               text: root.updatesCount > 0 ? "Обновить" : "Проверить" }
+                        MouseArea {
+                            id: updMa; anchors.fill: parent; hoverEnabled: true
+                            onClicked: {
+                                if (root.updatesCount > 0 || root.isLive) { root.closeAll(); root.run(["ssabitov-term", "ssabitov-update"]) }
+                                else { root.updatesChecking = true; updCheck.running = true }
+                            }
+                        }
+                    }
                 }
 
                 Row {
@@ -1072,6 +1273,283 @@ ShellRoot {
                     }
                 }
             }
+
+            // ----- вложенные страницы -----
+            Item {
+                id: subPage
+                x: (root.ccPage === "main" ? 60 : 0) + 14
+                Behavior on x { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+                opacity: root.ccPage === "main" ? 0 : 1
+                Behavior on opacity { NumberAnimation { duration: 200 } }
+                visible: opacity > 0.01
+                y: 14
+                width: parent.width - 28; height: 470
+
+                // заголовок с кнопкой «назад»
+                Row {
+                    id: subHead
+                    spacing: 10
+                    Rectangle {
+                        width: 30; height: 30; radius: 15
+                        color: backMa.containsMouse ? "#38ffffff" : "#1fffffff"
+                        Text { anchors.centerIn: parent; text: "‹"; color: "white"; font.pixelSize: 22; anchors.verticalCenterOffset: -2 }
+                        MouseArea { id: backMa; anchors.fill: parent; hoverEnabled: true; onClicked: root.ccPage = "main" }
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: root.ccPage === "wifi" ? "Wi-Fi" : root.ccPage === "bt" ? "Bluetooth" : "Звук"
+                        color: root.fg; font.family: root.uiFont; font.pixelSize: 17; font.weight: Font.Bold
+                    }
+                }
+                // переключатель / действие справа
+                Rectangle {
+                    anchors.right: parent.right; y: 3
+                    visible: root.ccPage !== "sound"
+                    width: 46; height: 26; radius: 13
+                    readonly property bool on: root.ccPage === "wifi" ? root.wifiOn : root.btOn
+                    color: on ? "#34c759" : "#55ffffff"
+                    Behavior on color { ColorAnimation { duration: 200 } }
+                    Rectangle {
+                        width: 22; height: 22; radius: 11; y: 2; color: "white"
+                        x: parent.on ? parent.width - width - 2 : 2
+                        Behavior on x { NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: {
+                            if (root.ccPage === "wifi") {
+                                root.wifiOn = !root.wifiOn
+                                root.run(["nmcli", "radio", "wifi", root.wifiOn ? "on" : "off"])
+                            } else {
+                                root.btOn = !root.btOn
+                                root.run(["bluetoothctl", "power", root.btOn ? "on" : "off"])
+                            }
+                        }
+                    }
+                }
+
+                // ===== Wi-Fi =====
+                Column {
+                    visible: root.ccPage === "wifi"
+                    anchors.top: subHead.bottom; anchors.topMargin: 14
+                    width: parent.width; spacing: 6
+
+                    Text {
+                        visible: root.ethConnected
+                        text: "Подключено по кабелю"; color: root.dim; font.family: root.uiFont; font.pixelSize: 12
+                    }
+                    Text {
+                        visible: !root.wifiDevice
+                        width: parent.width; wrapMode: Text.WordWrap
+                        text: "Wi-Fi адаптер не найден. В виртуальной машине интернет идёт через кабель — это нормально."
+                        color: root.dim; font.family: root.uiFont; font.pixelSize: 12
+                    }
+                    Flickable {
+                        width: parent.width; height: 340
+                        contentHeight: wifiCol.height; clip: true
+                        Column {
+                            id: wifiCol
+                            width: parent.width; spacing: 4
+                            Repeater {
+                                model: root.ccPage === "wifi" ? root.wifiList : []
+                                Rectangle {
+                                    id: net
+                                    required property var modelData
+                                    readonly property bool asking: root.wifiAsk === modelData.ssid
+                                    width: wifiCol.width
+                                    height: asking ? 92 : 42; radius: 10
+                                    Behavior on height { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                                    color: netMa.containsMouse || asking ? "#26ffffff" : "transparent"
+                                    clip: true
+                                    // сила сигнала: 4 столбика
+                                    Row {
+                                        x: 12; y: 13; spacing: 2
+                                        Repeater {
+                                            model: 4
+                                            Rectangle {
+                                                required property int index
+                                                width: 3; height: 4 + index * 3; radius: 1
+                                                anchors.bottom: parent.bottom
+                                                color: net.modelData.signal > index * 25 ? "white" : "#55ffffff"
+                                            }
+                                        }
+                                    }
+                                    Text {
+                                        x: 40; y: 12; width: parent.width - 90; elide: Text.ElideRight
+                                        text: net.modelData.ssid; color: root.fg
+                                        font.family: root.uiFont; font.pixelSize: 13; font.weight: net.modelData.active ? Font.DemiBold : Font.Normal
+                                    }
+                                    Text {
+                                        anchors.right: parent.right; anchors.rightMargin: 12; y: 12
+                                        text: net.modelData.active ? "✓" : (net.modelData.secure ? "🔒" : "")
+                                        color: net.modelData.active ? "#34c759" : root.dim; font.pixelSize: 12
+                                    }
+                                    MouseArea {
+                                        id: netMa; width: parent.width; height: 42; hoverEnabled: true
+                                        onClicked: {
+                                            if (net.modelData.active) return
+                                            if (net.modelData.secure) root.wifiAsk = net.asking ? "" : net.modelData.ssid
+                                            else root.connectWifi(net.modelData.ssid, false, "")
+                                        }
+                                    }
+                                    // ввод пароля
+                                    Row {
+                                        visible: net.asking
+                                        x: 12; y: 48; spacing: 8
+                                        Rectangle {
+                                            width: net.width - 120; height: 34; radius: 9
+                                            color: "#40000000"; border.color: "#66ffffff"
+                                            TextInput {
+                                                id: wpw
+                                                anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10
+                                                verticalAlignment: TextInput.AlignVCenter
+                                                echoMode: TextInput.Password; color: "white"
+                                                font.family: root.uiFont; font.pixelSize: 13; clip: true
+                                                onVisibleChanged: if (visible) { text = ""; forceActiveFocus() }
+                                                Keys.onReturnPressed: root.connectWifi(net.modelData.ssid, true, text)
+                                            }
+                                            Text {
+                                                anchors.left: parent.left; anchors.leftMargin: 10; anchors.verticalCenter: parent.verticalCenter
+                                                visible: wpw.text === ""; text: "Пароль сети"; color: "#88ffffff"
+                                                font.family: root.uiFont; font.pixelSize: 13
+                                            }
+                                        }
+                                        Rectangle {
+                                            width: 84; height: 34; radius: 9; color: root.blue
+                                            opacity: root.wifiBusy ? 0.6 : 1
+                                            Text { anchors.centerIn: parent; color: "white"; font.family: root.uiFont; font.pixelSize: 12
+                                                   text: root.wifiBusy ? "…" : "Войти" }
+                                            MouseArea { anchors.fill: parent; enabled: !root.wifiBusy; onClicked: root.connectWifi(net.modelData.ssid, true, wpw.text) }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Rectangle {
+                        width: parent.width; height: 34; radius: 10
+                        color: rsMa.containsMouse ? "#38ffffff" : "#1fffffff"
+                        Text { anchors.centerIn: parent; text: wifiScan.running ? "Поиск сетей…" : "Обновить список"; color: "white"; font.family: root.uiFont; font.pixelSize: 12 }
+                        MouseArea { id: rsMa; anchors.fill: parent; hoverEnabled: true; onClicked: { wifiScan.acc = []; wifiScan.running = true } }
+                    }
+                }
+
+                // ===== Звук =====
+                Column {
+                    visible: root.ccPage === "sound"
+                    anchors.top: subHead.bottom; anchors.topMargin: 14
+                    width: parent.width; spacing: 8
+
+                    Row {
+                        spacing: 10; width: parent.width
+                        SSlider {
+                            width: parent.width - 52; icon: "speaker-dark"; value: root.volume
+                            onMoved: v => root.volume = v
+                            onReleased: v => root.run(["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", v + "%"])
+                        }
+                        Rectangle {
+                            width: 42; height: 30; radius: 15
+                            color: root.muted ? "#ff453a" : "#26ffffff"
+                            Image { anchors.centerIn: parent; source: root.assets + "icons/" + (root.muted ? "volume-off" : "volume") + ".svg"; sourceSize: Qt.size(36, 36); width: 17; height: 17 }
+                            MouseArea { anchors.fill: parent; onClicked: { root.muted = !root.muted; root.run(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", root.muted ? "1" : "0"]) } }
+                        }
+                    }
+                    Text { text: "Вывод звука"; color: root.dim; font.family: root.uiFont; font.pixelSize: 12; font.weight: Font.DemiBold }
+                    Text {
+                        visible: root.sinks.length === 0
+                        text: "Устройства не найдены"; color: root.dim; font.family: root.uiFont; font.pixelSize: 12
+                    }
+                    Repeater {
+                        model: root.ccPage === "sound" ? root.sinks : []
+                        Rectangle {
+                            required property var modelData
+                            readonly property bool cur: modelData.name === root.defaultSink
+                            width: parent.width; height: 42; radius: 10
+                            color: snMa.containsMouse ? "#26ffffff" : "transparent"
+                            Rectangle {
+                                x: 12; anchors.verticalCenter: parent.verticalCenter
+                                width: 18; height: 18; radius: 9
+                                color: parent.cur ? root.blue : "transparent"; border.color: parent.cur ? root.blue : "#88ffffff"; border.width: 2
+                                Rectangle { anchors.centerIn: parent; width: 6; height: 6; radius: 3; color: "white"; visible: parent.parent.cur }
+                            }
+                            Text {
+                                x: 42; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 54; elide: Text.ElideRight
+                                text: modelData.desc; color: root.fg; font.family: root.uiFont; font.pixelSize: 13
+                            }
+                            MouseArea {
+                                id: snMa; anchors.fill: parent; hoverEnabled: true
+                                onClicked: { root.defaultSink = modelData.name; root.run(["pactl", "set-default-sink", modelData.name]) }
+                            }
+                        }
+                    }
+                    Text {
+                        width: parent.width; wrapMode: Text.WordWrap
+                        text: "Bluetooth-наушники появятся здесь после подключения на странице Bluetooth."
+                        color: "#88ffffff"; font.family: root.uiFont; font.pixelSize: 11
+                    }
+                }
+
+                // ===== Bluetooth =====
+                Column {
+                    visible: root.ccPage === "bt"
+                    anchors.top: subHead.bottom; anchors.topMargin: 14
+                    width: parent.width; spacing: 6
+
+                    Text {
+                        visible: root.btDevices.length === 0
+                        width: parent.width; wrapMode: Text.WordWrap
+                        text: root.btOn ? "Включите на наушниках режим сопряжения и нажмите «Найти устройства»."
+                                        : "Bluetooth выключен или адаптер не найден."
+                        color: root.dim; font.family: root.uiFont; font.pixelSize: 12
+                    }
+                    Flickable {
+                        width: parent.width; height: 330
+                        contentHeight: btCol.height; clip: true
+                        Column {
+                            id: btCol
+                            width: parent.width; spacing: 4
+                            Repeater {
+                                model: root.ccPage === "bt" ? root.btDevices : []
+                                Rectangle {
+                                    id: dev
+                                    required property var modelData
+                                    width: btCol.width; height: 46; radius: 10
+                                    color: dvMa.containsMouse ? "#26ffffff" : "transparent"
+                                    Rectangle {
+                                        x: 10; anchors.verticalCenter: parent.verticalCenter
+                                        width: 30; height: 30; radius: 15
+                                        color: dev.modelData.connected ? root.blue : "#33ffffff"
+                                        Image { anchors.centerIn: parent; source: root.assets + "icons/bluetooth.svg"; sourceSize: Qt.size(32, 32); width: 15; height: 15 }
+                                    }
+                                    Column {
+                                        x: 50; anchors.verticalCenter: parent.verticalCenter
+                                        Text { text: dev.modelData.name; color: root.fg; font.family: root.uiFont; font.pixelSize: 13; width: btCol.width - 70; elide: Text.ElideRight }
+                                        Text { text: dev.modelData.connected ? "Подключено" : "Нажмите, чтобы подключить"; color: root.dim; font.family: root.uiFont; font.pixelSize: 11 }
+                                    }
+                                    MouseArea {
+                                        id: dvMa; anchors.fill: parent; hoverEnabled: true
+                                        onClicked: {
+                                            btAct.label = dev.modelData.connected ? "Отключено: " + dev.modelData.name : "Подключено: " + dev.modelData.name
+                                            btAct.command = ["ssabitov-bt", dev.modelData.connected ? "disconnect" : "connect", dev.modelData.mac]
+                                            btAct.running = true
+                                            root.toast((dev.modelData.connected ? "Отключаю " : "Подключаю ") + dev.modelData.name + "…")
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Rectangle {
+                        width: parent.width; height: 34; radius: 10
+                        color: root.btScanning ? root.blue : (scMa.containsMouse ? "#38ffffff" : "#1fffffff")
+                        Text { anchors.centerIn: parent; text: root.btScanning ? "Поиск устройств… (10 сек)" : "Найти устройства"; color: "white"; font.family: root.uiFont; font.pixelSize: 12 }
+                        MouseArea {
+                            id: scMa; anchors.fill: parent; hoverEnabled: true; enabled: !root.btScanning && root.btOn
+                            onClicked: { root.btScanning = true; btScan.running = true }
+                        }
+                    }
+                }
+            }
         }
 
         // ================= МЕНЮ ЛОГОТИПА =================
@@ -1089,6 +1567,12 @@ ShellRoot {
                 id: menuCol
                 x: 6; y: 6; width: parent.width - 12
                 MenuRow { text: "Об этой системе"; onClicked: root.open("aboutOpen") }
+                MenuRow {
+                    visible: root.isLive
+                    text: "Установить Ssabitov на диск…"
+                    onClicked: { root.closeAll(); root.run(["ssabitov-term", "sudo", "ssabitov-install"]) }
+                }
+                MenuRow { text: "Заблокировать экран"; hint: "Super L"; onClicked: { root.closeAll(); lockScreen.lock() } }
                 Rectangle { width: parent.width; height: 1; color: "#26ffffff" }
                 MenuRow { text: "Приложения"; hint: "Super D"; onClicked: root.open("launcherOpen") }
                 MenuRow { text: "Обои…"; hint: "Super W"; onClicked: root.open("wallOpen") }
@@ -1116,7 +1600,7 @@ ShellRoot {
             Column {
                 id: powCol
                 x: 6; y: 6; width: parent.width - 12
-                MenuRow { text: "Заблокировать"; onClicked: root.toast("Блокировка — скоро в Ssabitov") }
+                MenuRow { text: "Заблокировать"; hint: "Super L"; onClicked: { root.closeAll(); lockScreen.lock() } }
                 MenuRow { text: "Выйти"; onClicked: root.run(root.isSway ? ["swaymsg", "exit"] : ["hyprctl", "dispatch", "exit"]) }
                 MenuRow { text: "Перезагрузить"; onClicked: root.run(["systemctl", "reboot"]) }
                 MenuRow { text: "Выключить"; onClicked: root.run(["systemctl", "poweroff"]) }
@@ -1176,7 +1660,7 @@ ShellRoot {
                     id: wallGrid
                     columns: 3; spacing: 16
                     Repeater {
-                        model: root.wallpapers
+                        model: root.wallT > 0 ? root.wallpapers : []
                         Item {
                             id: wcell
                             required property var modelData

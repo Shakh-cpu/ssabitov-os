@@ -1,0 +1,11 @@
+#!/bin/sh
+# ssabitov-bt connect|disconnect|remove MAC
+case "$1" in
+  connect)
+    bluetoothctl --timeout 15 pair "$2" >/dev/null 2>&1
+    bluetoothctl trust "$2" >/dev/null 2>&1
+    bluetoothctl --timeout 15 connect "$2" ;;
+  disconnect) bluetoothctl disconnect "$2" ;;
+  remove) bluetoothctl remove "$2" ;;
+  *) echo "использование: ssabitov-bt connect|disconnect|remove MAC"; exit 1 ;;
+esac

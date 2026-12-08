@@ -1,0 +1,191 @@
+#!/usr/bin/env bash
+# =====================================================================
+#  Установщик Ssabitov OS
+#  Копирует работающую live-систему на диск со всеми настройками.
+#  UEFI → systemd-boot, старый BIOS → GRUB. По желанию — шифрование LUKS.
+# =====================================================================
+set -uo pipefail
+export LANG=C.UTF-8
+T="Установка Ssabitov OS"
+MNT=/mnt/ssabitov
+LOG=/tmp/ssabitov-install.log
+
+die() { dialog --title "$T" --msgbox "Ошибка: $1\n\nПодробности: $LOG" 10 60; clear; exit 1; }
+[ "$(id -u)" = 0 ] || exec sudo "$0" "$@"
+[ -d /run/archiso ] || { echo "Установщик запускается только из live-режима."; exit 1; }
+command -v dialog >/dev/null || { echo "Нет пакета dialog"; exit 1; }
+
+dialog --title "$T" --yes-label "Начать" --no-label "Отмена" --yesno \
+"\nДобро пожаловать в установщик Ssabitov OS!\n\nСистема будет скопирована на выбранный диск вместе с интерфейсом, обоями и настройками.\n\nВНИМАНИЕ: выбранный диск будет полностью стёрт." 14 64 || { clear; exit 0; }
+
+# ---------- диск ----------
+LIVE_DEV=$(findmnt -no SOURCE /run/archiso/bootmnt 2>/dev/null | sed 's/[0-9]*$//; s/p$//')
+items=()
+while read -r name size model; do
+  [ "$name" = "$LIVE_DEV" ] && continue
+  items+=("$name" "$size  ${model:-диск}")
+done < <(lsblk -dpno NAME,SIZE,MODEL -e 7,11 | grep -E '/dev/(sd|vd|nvme|mmcblk|hd)')
+[ ${#items[@]} -gt 0 ] || die "не найдено ни одного диска для установки"
+DISK=$(dialog --title "$T" --menu "\nНа какой диск установить?" 16 64 6 "${items[@]}" 3>&1 1>&2 2>&3) || { clear; exit 0; }
+SIZE_GB=$(( $(lsblk -bdno SIZE "$DISK") / 1024 / 1024 / 1024 ))
+[ "$SIZE_GB" -ge 12 ] || die "диск слишком маленький (нужно минимум 12 ГБ)"
+
+# ---------- пользователь ----------
+FULL=$(dialog --title "$T" --inputbox "\nВаше имя (будет на экране входа):" 10 60 "Ssabitov" 3>&1 1>&2 2>&3) || { clear; exit 0; }
+while :; do
+  USERN=$(dialog --title "$T" --inputbox "\nИмя пользователя (латиница, маленькие буквы):" 10 60 "ssabitov" 3>&1 1>&2 2>&3) || { clear; exit 0; }
+  [[ "$USERN" =~ ^[a-z_][a-z0-9_-]{0,30}$ ]] && break
+  dialog --title "$T" --msgbox "Только маленькие латинские буквы, цифры, - и _" 7 54
+done
+while :; do
+  P1=$(dialog --title "$T" --insecure --passwordbox "\nПароль для входа:" 10 60 3>&1 1>&2 2>&3) || { clear; exit 0; }
+  P2=$(dialog --title "$T" --insecure --passwordbox "\nПовторите пароль:" 10 60 3>&1 1>&2 2>&3) || { clear; exit 0; }
+  if [ -z "$P1" ]; then dialog --title "$T" --msgbox "Пароль не может быть пустым" 7 40
+  elif [ "$P1" != "$P2" ]; then dialog --title "$T" --msgbox "Пароли не совпадают" 7 40
+  else break; fi
+done
+HOST=$(dialog --title "$T" --inputbox "\nИмя компьютера:" 10 60 "ssabitov-pc" 3>&1 1>&2 2>&3) || { clear; exit 0; }
+HOST=$(echo "$HOST" | tr -cd 'a-zA-Z0-9-'); [ -n "$HOST" ] || HOST=ssabitov-pc
+
+ENCRYPT=no
+dialog --title "$T" --defaultno --yesno "\nЗашифровать диск?\n\nДанные нельзя будет прочитать без пароля, даже если украдут компьютер. Пароль будет спрашиваться при каждом включении (тот же, что и для входа).\n\nНа очень слабых ПК может немного замедлить работу с диском." 14 64 && ENCRYPT=yes
+
+UEFI=no; [ -d /sys/firmware/efi ] && UEFI=yes
+dialog --title "$T" --yes-label "Установить" --no-label "Отмена" --yesno \
+"\nПроверьте:\n\n  Диск:          $DISK (${SIZE_GB} ГБ) — БУДЕТ СТЁРТ\n  Имя:           $FULL\n  Пользователь:  $USERN\n  Компьютер:     $HOST\n  Шифрование:    $ENCRYPT\n  Загрузка:      $([ $UEFI = yes ] && echo UEFI || echo BIOS)\n\nНачать установку?" 18 64 || { clear; exit 0; }
+
+# ---------- установка ----------
+part() { case "$DISK" in *nvme*|*mmcblk*) echo "${DISK}p$1" ;; *) echo "${DISK}$1" ;; esac; }
+step() { echo "XXX"; echo "$1"; echo "$2"; echo "XXX"; }
+
+rm -f /tmp/ssabitov-install.failed
+(
+set -e
+trap 'touch /tmp/ssabitov-install.failed' ERR
+exec 2>>"$LOG"
+step 3 "Подготовка диска…"
+umount -R "$MNT" 2>/dev/null || true
+swapoff -a 2>/dev/null || true
+wipefs -af "$DISK" >>"$LOG"
+sgdisk -Z "$DISK" >>"$LOG"
+if [ $UEFI = yes ]; then
+  sgdisk -n1:0:+512M -t1:ef00 -c1:EFI -n2:0:0 -t2:8300 -c2:Ssabitov "$DISK" >>"$LOG"
+else
+  sgdisk -n1:0:+1M -t1:ef02 -c1:BIOS -n2:0:0 -t2:8300 -c2:Ssabitov "$DISK" >>"$LOG"
+fi
+partprobe "$DISK"; sleep 2
+BOOTP=$(part 1); ROOTP=$(part 2)
+
+step 8 "Создание файловых систем…"
+ROOTDEV=$ROOTP
+if [ $ENCRYPT = yes ]; then
+  printf '%s' "$P1" | cryptsetup -q luksFormat --type luks2 --key-file=- "$ROOTP" >>"$LOG"
+  printf '%s' "$P1" | cryptsetup open --key-file=- "$ROOTP" sroot >>"$LOG"
+  ROOTDEV=/dev/mapper/sroot
+fi
+mkfs.ext4 -F -L Ssabitov -O fast_commit "$ROOTDEV" >>"$LOG"
+mkdir -p "$MNT"; mount -o noatime,commit=60 "$ROOTDEV" "$MNT"
+if [ $UEFI = yes ]; then
+  mkfs.fat -F32 -n EFI "$BOOTP" >>"$LOG"
+  mkdir -p "$MNT/boot"; mount "$BOOTP" "$MNT/boot"
+fi
+
+step 12 "Копирование системы (это самый долгий шаг, 3–10 минут)…"
+rsync -aAXH --info=progress2 --no-inc-recursive \
+  --exclude={"/dev/*","/proc/*","/sys/*","/run/*","/tmp/*","/mnt/*","/media/*","/lost+found","/boot/*","/var/cache/pacman/pkg/*","/home/ssabitov"} \
+  / "$MNT/" 2>>"$LOG" | tr '\r' '\n' | while read -r line; do
+    p=$(echo "$line" | grep -o '[0-9]*%' | head -1 | tr -d '%')
+    [ -n "$p" ] && step $((12 + p * 60 / 100)) "Копирование системы… $p%"
+  done
+
+step 74 "Установка ядра…"
+cp /run/archiso/bootmnt/arch/boot/x86_64/vmlinuz-linux "$MNT/boot/vmlinuz-linux"
+for u in intel-ucode amd-ucode; do
+  [ -f /run/archiso/bootmnt/arch/boot/$u.img ] && cp /run/archiso/bootmnt/arch/boot/$u.img "$MNT/boot/" || true
+done
+
+step 76 "Настройка системы…"
+genfstab -U "$MNT" > "$MNT/etc/fstab"
+
+# убрать всё, что нужно только live-режиму
+rm -rf "$MNT/etc/systemd/system/getty@tty1.service.d"
+rm -f  "$MNT/etc/mkinitcpio.conf.d/archiso.conf" "$MNT/etc/systemd/system/etc-pacman.d-gnupg.mount"
+rm -f  "$MNT"/etc/systemd/system/*/pacman-init.service "$MNT"/etc/systemd/system/*/choose-mirror.service
+rm -f  "$MNT"/etc/systemd/system/*/livecd-*.service "$MNT/etc/systemd/system/livecd-"*
+rm -f  "$MNT/etc/machine-id" "$MNT/etc/sysusers.d/ssabitov-live.conf"
+cat > "$MNT/etc/mkinitcpio.d/linux.preset" <<'EOF'
+ALL_kver="/boot/vmlinuz-linux"
+PRESETS=('default')
+default_image="/boot/initramfs-linux.img"
+EOF
+HOOKS="base udev autodetect microcode modconf kms keyboard keymap consolefont block filesystems fsck"
+[ $ENCRYPT = yes ] && HOOKS="base udev autodetect microcode modconf kms keyboard keymap consolefont block encrypt filesystems fsck"
+sed -i "s/^HOOKS=.*/HOOKS=($HOOKS)/" "$MNT/etc/mkinitcpio.conf"
+
+echo "$HOST" > "$MNT/etc/hostname"
+printf '127.0.0.1 localhost\n::1 localhost\n127.0.1.1 %s\n' "$HOST" > "$MNT/etc/hosts"
+sed -i 's/^#\(ru_RU.UTF-8\)/\1/; s/^#\(en_US.UTF-8\)/\1/' "$MNT/etc/locale.gen"
+echo "LANG=ru_RU.UTF-8" > "$MNT/etc/locale.conf"
+printf 'KEYMAP=ru\nFONT=cyr-sun16\n' > "$MNT/etc/vconsole.conf"
+ln -sf /usr/share/zoneinfo/Asia/Almaty "$MNT/etc/localtime"
+mkdir -p "$MNT/etc/ssabitov"; printf '%s\n%s\n' "$USERN" "$FULL" > "$MNT/etc/ssabitov/user"
+
+step 80 "Создание пользователя…"
+arch-chroot "$MNT" /bin/bash -e <<CHROOT >>"$LOG" 2>&1
+systemd-machine-id-setup
+locale-gen
+userdel ssabitov 2>/dev/null || true
+groupdel ssabitov 2>/dev/null || true
+useradd -m -G wheel,audio,video,input,storage -s /usr/bin/zsh -c "$FULL" "$USERN"
+echo "$USERN:$P1" | chpasswd
+passwd -l root
+echo '%wheel ALL=(ALL:ALL) ALL' > /etc/sudoers.d/10-wheel; chmod 440 /etc/sudoers.d/10-wheel
+id greeter >/dev/null 2>&1 && usermod -aG video,input greeter
+systemctl enable greetd.service NetworkManager.service bluetooth.service systemd-timesyncd.service fstrim.timer
+systemctl disable iwd.service systemd-networkd.service 2>/dev/null || true
+systemctl set-default graphical.target
+pacman-key --init && pacman-key --populate archlinux || true
+CHROOT
+
+step 88 "Сборка загрузочного образа…"
+arch-chroot "$MNT" mkinitcpio -P >>"$LOG" 2>&1
+
+step 94 "Установка загрузчика…"
+PARAMS="rw quiet loglevel=3 splash zswap.enabled=0 nowatchdog"
+if [ $ENCRYPT = yes ]; then
+  LUKS_UUID=$(blkid -s UUID -o value "$ROOTP")
+  ROOTARG="cryptdevice=UUID=$LUKS_UUID:sroot root=/dev/mapper/sroot"
+else
+  ROOTARG="root=UUID=$(blkid -s UUID -o value "$ROOTDEV")"
+fi
+GRUBCRYPT=""; [ $ENCRYPT = yes ] && GRUBCRYPT="cryptdevice=UUID=$LUKS_UUID:sroot"
+if [ $UEFI = yes ]; then
+  arch-chroot "$MNT" bootctl install >>"$LOG" 2>&1
+  printf 'default ssabitov.conf\ntimeout 0\nconsole-mode max\neditor no\n' > "$MNT/boot/loader/loader.conf"
+  {
+    echo "title   Ssabitov OS"
+    echo "linux   /vmlinuz-linux"
+    for u in intel-ucode amd-ucode; do [ -f "$MNT/boot/$u.img" ] && echo "initrd  /$u.img"; done
+    echo "initrd  /initramfs-linux.img"
+    echo "options $ROOTARG $PARAMS"
+  } > "$MNT/boot/loader/entries/ssabitov.conf"
+else
+  sed -i "s|^GRUB_CMDLINE_LINUX_DEFAULT=.*|GRUB_CMDLINE_LINUX_DEFAULT=\"$PARAMS\"|; s|^GRUB_CMDLINE_LINUX=.*|GRUB_CMDLINE_LINUX=\"$GRUBCRYPT\"|; s|^GRUB_TIMEOUT=.*|GRUB_TIMEOUT=0|; s|^#*GRUB_DISTRIBUTOR=.*|GRUB_DISTRIBUTOR=\"Ssabitov\"|" "$MNT/etc/default/grub"
+  [ $ENCRYPT = yes ] && echo 'GRUB_ENABLE_CRYPTODISK=y' >> "$MNT/etc/default/grub"
+  arch-chroot "$MNT" grub-install --target=i386-pc "$DISK" >>"$LOG" 2>&1
+  arch-chroot "$MNT" grub-mkconfig -o /boot/grub/grub.cfg >>"$LOG" 2>&1
+fi
+
+step 99 "Завершение…"
+sync
+umount -R "$MNT"
+[ $ENCRYPT = yes ] && cryptsetup close sroot
+step 100 "Готово!"
+sleep 1
+) | dialog --title "$T" --gauge "Подготовка…" 10 70 0
+
+if [ -f /tmp/ssabitov-install.failed ]; then umount -R "$MNT" 2>/dev/null; cryptsetup close sroot 2>/dev/null; die "установка прервалась на одном из шагов"; fi
+
+dialog --title "$T" --yes-label "Перезагрузить" --no-label "Позже" --yesno \
+"\nSsabitov OS установлена!\n\nИзвлеките установочный образ (в VMware: VM → Settings → CD/DVD → снять «Connect at power on») и перезагрузите компьютер.\n\nВход: $USERN" 14 64 && { clear; systemctl reboot; }
+clear
