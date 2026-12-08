@@ -1,0 +1,3 @@
+#!/bin/sh
+# В виртуалке kitty (нужен OpenGL) не работает, берём foot
+if systemd-detect-virt -q 2>/dev/null; then exec foot "$@"; else exec kitty "$@"; fi

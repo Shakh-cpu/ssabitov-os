@@ -1,0 +1,5 @@
+#!/bin/sh
+# Управление оболочкой: ssabitov-shell launcher | wallpapers | control | setWallpaper <файл>
+fn="$1"; shift
+quickshell ipc -c ssabitov call shell "$fn" "$@" 2>/dev/null \
+  || quickshell -c ssabitov ipc call shell "$fn" "$@"

@@ -1,9 +1,12 @@
 #!/bin/sh
-# Печатает "cpu|ram|temp" (проценты и градусы). Вызывается панелью раз в пару секунд.
-a=$(awk '/^cpu /{print $2+$3+$4+$6+$7+$8, $5}' /proc/stat)
+# Выводит: cpu%|ram%|ssd%|rx KB/s|tx KB/s  (для верхней панели)
+cpu_now() { awk '/^cpu /{print $2+$3+$4+$7+$8, $5+$6}' /proc/stat; }
+net_now() { awk 'NR>2{sub(/^ +/,""); split($0,a,/[: ]+/); if (a[1]!="lo") {rx+=a[2]; tx+=a[10]}} END{print rx+0, tx+0}' /proc/net/dev; }
+c1=$(cpu_now); n1=$(net_now)
 sleep 1
-b=$(awk '/^cpu /{print $2+$3+$4+$6+$7+$8, $5}' /proc/stat)
-cpu=$(echo "$a $b" | awk '{dt=$3-$1; di=$4-$2; t=dt+di; if (t>0) printf "%d", 100*dt/t; else print 0}')
+c2=$(cpu_now); n2=$(net_now)
+cpu=$(echo "$c1 $c2" | awk '{b=$3-$1; i=$4-$2; t=b+i; printf "%d", (t>0)?100*b/t:0}')
+net=$(echo "$n1 $n2" | awk '{printf "%d|%d", ($3-$1)/1024, ($4-$2)/1024}')
 mem=$(awk '/MemTotal/{t=$2} /MemAvailable/{a=$2} END{printf "%d", 100*(t-a)/t}' /proc/meminfo)
-temp=$(cat /sys/class/thermal/thermal_zone*/temp 2>/dev/null | head -n1 | awk '{printf "%d", $1/1000}')
-echo "${cpu}|${mem}|${temp:-0}"
+disk=$(df -P / | awk 'NR==2{gsub("%","",$5); print $5}')
+echo "${cpu}|${mem}|${disk:-0}|${net}"

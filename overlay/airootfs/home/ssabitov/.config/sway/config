@@ -1,0 +1,56 @@
+# ===== Ssabitov OS — Sway (режим для виртуальных машин) =====
+set $mod Mod4
+
+# запасные обои, если оболочка не стартовала
+output * bg /usr/share/backgrounds/ssabitov/sunset.png fill
+
+default_border pixel 1
+default_floating_border pixel 2
+gaps inner 8
+gaps outer 8
+client.focused          #78a0ff #0a0c16 #d6def5 #78a0ff #78a0ff
+client.unfocused        #2a2f4a #0a0c16 #7c86a8 #2a2f4a #2a2f4a
+client.focused_inactive #2a2f4a #0a0c16 #7c86a8 #2a2f4a #2a2f4a
+
+input * {
+    xkb_layout "us,ru"
+    xkb_options "grp:alt_shift_toggle"
+}
+
+# стандартную панель sway прячем, у нас Quickshell
+bar {
+    mode invisible
+}
+
+exec quickshell -c ssabitov
+
+bindsym $mod+Return exec ssabitov-term
+bindsym $mod+d exec ssabitov-shell launcher
+bindsym $mod+w exec ssabitov-shell wallpapers
+bindsym $mod+c exec ssabitov-shell control
+bindsym $mod+space exec ssabitov-shell launcher
+bindsym $mod+e exec thunar
+bindsym $mod+b exec firefox
+bindsym $mod+q kill
+bindsym $mod+f fullscreen
+bindsym $mod+v floating toggle
+bindsym $mod+Shift+e exit
+bindsym $mod+Shift+r reload
+
+bindsym $mod+Left  focus left
+bindsym $mod+Right focus right
+bindsym $mod+Up    focus up
+bindsym $mod+Down  focus down
+
+bindsym $mod+1 workspace number 1
+bindsym $mod+2 workspace number 2
+bindsym $mod+3 workspace number 3
+bindsym $mod+4 workspace number 4
+bindsym $mod+5 workspace number 5
+bindsym $mod+Shift+1 move container to workspace number 1
+bindsym $mod+Shift+2 move container to workspace number 2
+bindsym $mod+Shift+3 move container to workspace number 3
+bindsym $mod+Shift+4 move container to workspace number 4
+bindsym $mod+Shift+5 move container to workspace number 5
+
+floating_modifier $mod normal

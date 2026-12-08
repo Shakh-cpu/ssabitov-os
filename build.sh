@@ -29,7 +29,7 @@ echo 'ssabitov:x:1000:'                                   >> "$PROFILE/airootfs/
 echo 'ssabitov:!::'                                       >> "$PROFILE/airootfs/etc/gshadow"
 
 # 4. права на файлы
-sed -i '/^file_permissions=(/a\  ["/home/ssabitov"]="1000:1000:750"\n  ["/usr/local/bin/ssabitov-stats"]="0:0:755"' "$PROFILE/profiledef.sh"
+sed -i '/^file_permissions=(/a\  ["/home/ssabitov"]="1000:1000:750"\n  ["/usr/local/bin/ssabitov-stats"]="0:0:755"\n  ["/usr/local/bin/ssabitov-term"]="0:0:755"\n  ["/usr/local/bin/ssabitov-shell"]="0:0:755"\n  ["/usr/local/bin/ssabitov-wallpaper"]="0:0:755"' "$PROFILE/profiledef.sh"
 
 # 5. сборка
 mkarchiso -v -w "$WORK" -o "$OUT" "$PROFILE"
