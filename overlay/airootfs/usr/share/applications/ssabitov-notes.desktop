@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Notes
+Name[ru]=Заметки
+Comment[ru]=Заметки и списки дел
+Exec=ssabitov-run notes
+Icon=/usr/share/ssabitov/apps/gnote.svg
+Categories=Utility;TextEditor;
+StartupNotify=false

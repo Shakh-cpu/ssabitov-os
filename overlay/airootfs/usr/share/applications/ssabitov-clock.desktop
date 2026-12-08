@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Clock
+Name[ru]=Часы
+Comment[ru]=Мировое время, будильник, секундомер и таймер
+Exec=ssabitov-run clock
+Icon=/usr/share/ssabitov/apps/org.gnome.clocks.svg
+Categories=Utility;Clock;
+StartupNotify=false

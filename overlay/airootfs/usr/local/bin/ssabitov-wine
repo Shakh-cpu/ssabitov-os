@@ -1,0 +1,43 @@
+#!/bin/sh
+# =====================================================================
+#  ssabitov-wine <программа.exe> — запуск Windows-программы в песочнице.
+#  Программа видит: свою папку (чтение/запись), общий «диск C:» Wine
+#  (~/.local/share/ssabitov/wine) и папку «Загрузки» (Downloads). Остальная
+#  домашняя папка, ключи, пароли и браузер ей недоступны.
+#  Сеть есть (нужна играм и установщикам), видеокарта и звук тоже.
+#  Без песочницы (только если сами захотели): SSABITOV_WINE_NOSANDBOX=1
+# =====================================================================
+set -u
+exe=${1:-}
+[ -n "$exe" ] || { echo "использование: ssabitov-wine программа.exe" >&2; exit 1; }
+case "$exe" in file://*) exe=$(printf '%s' "${exe#file://}" | sed 's/%\([0-9A-Fa-f][0-9A-Fa-f]\)/\\x\1/g' | xargs -0 printf '%b') ;; esac
+exe=$(realpath -e -- "$exe") || { notify-send -a Wine "Файл не найден" "$1"; exit 1; }
+shift
+command -v wine >/dev/null || { notify-send -a Wine "Wine не установлен"; exit 1; }
+name=$(basename "$exe"); edir=$(dirname "$exe")
+RT=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
+pfx="$HOME/.local/share/ssabitov/wine"
+mkdir -p "$pfx" "$HOME/Downloads"
+case "$(printf '%s' "$name" | tr A-Z a-z)" in *.msi) cmd="msiexec /i" ;; *.bat|*.cmd) cmd="start /wait" ;; *) cmd="" ;; esac
+[ -f "$pfx/system.reg" ] || notify-send -a Wine "Подготовка Wine" "Первый запуск займёт до минуты — создаётся диск C:"
+
+export WINEPREFIX="$pfx" WINEDEBUG=-all WINEDLLOVERRIDES="winemenubuilder.exe=d"
+if [ "${SSABITOV_WINE_NOSANDBOX:-0}" = 1 ] || ! command -v bwrap >/dev/null || ! bwrap --ro-bind / / true 2>/dev/null; then
+  cd "$edir" && exec wine $cmd "$exe" "$@"
+fi
+bpf="$RT/ssabitov-sbx/seccomp.bpf"; mkdir -p "$RT/ssabitov-sbx"
+[ -s "$bpf" ] || ssabitov-sbx seccomp > "$bpf" 2>/dev/null || rm -f "$bpf"
+set -- --unshare-user --disable-userns --unshare-ipc --unshare-uts --unshare-pid --unshare-cgroup-try \
+  --die-with-parent --new-session --cap-drop ALL \
+  --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/bin /sbin --symlink usr/lib /lib --symlink usr/lib /lib64 \
+  --ro-bind /etc /etc --proc /proc --dev /dev --dev-bind-try /dev/dri /dev/dri \
+  --dev-bind-try /dev/input /dev/input \
+  --ro-bind-try /sys /sys --tmpfs /tmp --tmpfs /run --perms 0700 --dir "$RT" \
+  --tmpfs "$HOME" --bind "$pfx" "$pfx" --bind "$HOME/Downloads" "$HOME/Downloads" --bind "$edir" "$edir" \
+  --ro-bind-try "$HOME/.local/share/fonts" "$HOME/.local/share/fonts" \
+  --ro-bind-try /tmp/.X11-unix /tmp/.X11-unix \
+  --ro-bind-try "$RT/pulse/native" "$RT/pulse/native" --ro-bind-try "$RT/pipewire-0" "$RT/pipewire-0" \
+  --unsetenv DBUS_SESSION_BUS_ADDRESS --unsetenv SWAYSOCK --unsetenv I3SOCK --unsetenv SSH_AUTH_SOCK --unsetenv WAYLAND_DISPLAY \
+  --setenv HOME "$HOME" --setenv DISPLAY "${DISPLAY:-:0}" --chdir "$edir"
+if [ -s "$bpf" ]; then exec bwrap "$@" --seccomp 9 wine $cmd "$exe" 9< "$bpf"
+else exec bwrap "$@" wine $cmd "$exe"; fi

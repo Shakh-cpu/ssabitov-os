@@ -1,0 +1,9 @@
+#!/bin/sh
+# ssabitov-settings [страница] — открыть «Настройки» (одно окно; повторный запуск переключает страницу)
+page=${1:-}
+if pgrep -f "quickshell -p /usr/share/ssabitov/settings" >/dev/null; then
+    [ -n "$page" ] && quickshell -p /usr/share/ssabitov/settings ipc call settings page "$page" >/dev/null 2>&1
+    swaymsg '[title="^Настройки$"] focus' >/dev/null 2>&1
+    exit 0
+fi
+SSABITOV_SETTINGS_PAGE=${page:-wifi} exec quickshell -p /usr/share/ssabitov/settings

@@ -1,0 +1,23 @@
+#!/bin/sh
+# ssabitov-open <файл|папка|ссылка> — открыть правильным приложением Ssabitov
+set -u
+t=${1:-}; [ -n "$t" ] || exit 1
+case "$t" in http://*|https://*) exec ssabitov-browser "$t" ;; esac
+case "$t" in file://*) t=$(printf '%s' "${t#file://}" | sed 's/%\([0-9A-Fa-f][0-9A-Fa-f]\)/\\x\1/g' | xargs -0 printf '%b') ;; esac
+[ -e "$t" ] || { notify-send -a "Ssabitov" "Не найдено" "$t"; exit 1; }
+if [ -d "$t" ]; then exec ssabitov-run files "$t"; fi
+case "$(printf '%s' "$t" | tr 'A-Z' 'a-z')" in
+  *.exe|*.msi|*.bat) exec ssabitov-wine "$t" ;;
+esac
+m=$(file -b --mime-type -- "$t")
+case "$m" in
+  image/*|video/*) exec ssabitov-run viewer "$t" ;;
+  audio/*) exec ssabitov-run music "$t" ;;
+  application/pdf) exec ssabitov-browser "file://$t" ;;
+  application/x-ms-dos-executable|application/vnd.microsoft.portable-executable|application/x-msdownload) exec ssabitov-wine "$t" ;;
+  inode/x-empty|text/*|application/json|application/xml|application/x-shellscript)
+    exec foot -T "Редактор" nano -- "$t" ;;
+  application/zip|application/x-7z-compressed|application/x-rar*|application/x-tar|application/gzip|application/x-xz|application/zstd)
+    d="${t%.*}"; mkdir -p "$d" && bsdtar -xf "$t" -C "$d" && notify-send -a "Файлы" "Архив распакован" "$d" && exec ssabitov-run files "$d" ;;
+esac
+exec xdg-open "$t"

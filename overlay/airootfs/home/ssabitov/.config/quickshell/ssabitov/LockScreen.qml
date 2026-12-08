@@ -13,7 +13,7 @@ Scope {
     property string displayName: "Ssabitov"
     property string pending: ""
 
-    function lock() { errorText = ""; locked = true }
+    function lock() { if (locked) return; errorText = ""; busy = false; locked = true }
     function submit(pw) {
         if (busy) return
         pending = pw; busy = true; errorText = ""

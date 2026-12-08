@@ -1,0 +1,6 @@
+#!/bin/sh
+# Открыть ссылку в Chrome (или Chromium, если Chrome недоступен)
+for b in google-chrome-stable chromium; do
+  command -v "$b" >/dev/null && exec "$b" --ozone-platform-hint=auto --enable-features=TouchpadOverscrollHistoryNavigation "$@"
+done
+notify-send -a Ssabitov "Браузер не установлен"

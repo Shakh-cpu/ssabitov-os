@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Music
+Name[ru]=Музыка
+Comment[ru]=Музыкальный плеер
+Exec=ssabitov-run music %f
+Icon=/usr/share/ssabitov/apps/multimedia-audio-player.svg
+Categories=AudioVideo;Audio;Player;
+StartupNotify=false
+MimeType=audio/mpeg;audio/flac;audio/ogg;audio/x-wav;audio/wav;audio/mp4;audio/aac;audio/x-m4a;audio/opus;

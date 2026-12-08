@@ -1,0 +1,61 @@
+#!/bin/sh
+# =====================================================================
+#  ssabitov-portal — «окно» из песочницы наружу.
+#  Приложение в песочнице кладёт файл-просьбу в свою папку
+#  $XDG_RUNTIME_DIR/ssabitov-portal/<приложение>/. Здесь каждая просьба
+#  проверяется: что за приложение, разрешено ли ему это действие,
+#  существует ли файл и лежит ли он в домашней папке. Всё прочее
+#  отклоняется. Формат: 1-я строка — действие, 2-я — данные.
+# =====================================================================
+set -u
+RT=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
+P="$RT/ssabitov-portal"
+mkdir -p "$P"; chmod 700 "$P"
+for a in files viewer music monitor notes calc clock weather; do mkdir -p "$P/$a"; done
+U=$(id -un)
+
+allowed() {   # приложение действие
+  case "$1:$2" in
+    files:open|files:trash|files:exe|files:terminal|files:wallpaper|files:notify) return 0 ;;
+    viewer:open|viewer:trash|viewer:wallpaper|viewer:reveal) return 0 ;;
+    music:reveal|music:notify) return 0 ;;
+    clock:notify|notes:notify|weather:url|monitor:notify) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+# путь должен существовать и лежать в домашней папке или на подключённом диске
+safe_path() {
+  r=$(realpath -e -- "$1" 2>/dev/null) || return 1
+  case "$r" in "$HOME"/.ssh*|"$HOME"/.gnupg*) return 1 ;; "$HOME"|"$HOME"/*|"/run/media/$U"/*) printf '%s' "$r"; return 0 ;; esac
+  return 1
+}
+W="$P/.work"; mkdir -p "$W"; chmod 700 "$W"   # сюда приложения не видят
+handle() {   # приложение файл
+  app=$1; f=$2; w="$W/$app"
+  # сначала забираем просьбу к себе (атомарно), чтобы её нельзя было подменить во время проверки
+  mv -f -- "$f" "$w" 2>/dev/null || return
+  [ -f "$w" ] && [ ! -L "$w" ] && [ "$(stat -c %s "$w")" -le 8192 ] || { rm -f "$w"; return; }
+  act=$(sed -n 1p "$w" | tr -cd 'a-z'); data=$(sed -n 2p "$w"); rm -f "$w"
+  allowed "$app" "$act" || { logger -t ssabitov-portal "отклонено: $app → $act"; return; }
+  case "$act" in
+    open)      p=$(safe_path "$data") && ssabitov-open "$p" ;;
+    reveal)    p=$(safe_path "$data") && ssabitov-run files "$(dirname "$p")" & ;;
+    trash)     p=$(safe_path "$data") && [ "$p" != "$HOME" ] && gio trash -- "$p" ;;
+    exe)       p=$(safe_path "$data") && ssabitov-wine "$p" & ;;
+    terminal)  p=$(safe_path "$data") && [ -d "$p" ] && foot -D "$p" & ;;
+    wallpaper) p=$(safe_path "$data") && case "$(file -b --mime-type -- "$p")" in image/*) ssabitov-wallpaper "$p" ;; esac ;;
+    url)       printf '%s' "$data" | grep -qE '^https://[A-Za-z0-9.-]+(/[A-Za-z0-9._~:/?#@!$&()*+,;=%-]*)?$' && ssabitov-browser "$data" & ;;
+    notify)    t=$(printf '%s' "$data" | cut -f1 | cut -c1-120); b=$(printf '%s' "$data" | cut -f2 | cut -c1-300)
+               case "$app" in clock) n="Часы" ;; notes) n="Заметки" ;; music) n="Музыка" ;; files) n="Файлы" ;; *) n="$app" ;; esac
+               notify-send -a "$n" -- "$t" "$b" ;;
+  esac
+}
+# необработанные просьбы, оставшиеся с прошлого раза, удаляем
+find "$P" -mindepth 2 -type f -delete 2>/dev/null
+inotifywait -mq -r -e close_write,moved_to,create --format '%w%f' "$P" | while IFS= read -r f; do
+  name=$(basename "$f"); case "$name" in .*) continue ;; esac
+  case "$f" in "$W"/*) continue ;; esac
+  [ -L "$f" ] && { rm -f "$f"; continue; }
+  app=$(basename "$(dirname "$f")")
+  case "$app" in files|viewer|music|monitor|notes|calc|clock|weather) handle "$app" "$f" ;; *) rm -f "$f" ;; esac
+done

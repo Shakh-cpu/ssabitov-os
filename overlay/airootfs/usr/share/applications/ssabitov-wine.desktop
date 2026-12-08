@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Windows Program (Wine sandbox)
+Name[ru]=Windows-программа (песочница)
+Exec=ssabitov-wine %f
+Icon=/usr/share/ssabitov/apps/wine.svg
+NoDisplay=true
+MimeType=application/x-ms-dos-executable;application/vnd.microsoft.portable-executable;application/x-msdownload;application/x-msi;application/x-ms-shortcut;application/x-bat;

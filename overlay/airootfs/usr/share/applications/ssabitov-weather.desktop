@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Weather
+Name[ru]=Погода
+Comment[ru]=Погода сейчас и на 10 дней
+Exec=ssabitov-run weather
+Icon=/usr/share/ssabitov/apps/weather.svg
+Categories=Utility;
+StartupNotify=false

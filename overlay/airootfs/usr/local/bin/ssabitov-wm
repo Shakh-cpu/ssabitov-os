@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Следит за окнами Sway и раскладкой клавиатуры. Печатает строки:
+#   W <json-массив окон>     L <раскладка>
+# Новое состояние выводится только если оно изменилось.
+command -v swaymsg >/dev/null || exit 0
+FILTER='
+def views: recurse(.nodes[]?, .floating_nodes[]?) | select((.type=="con" or .type=="floating_con") and (.pid != null));
+[ .nodes[] | select(.type=="output") as $o
+  | if $o.name == "__i3" then
+      ($o | views | {id, app: (.app_id // .window_properties.class // ""), title: (.name // ""), min: true, vis: false, fl: true,
+                     focused: false, x: 0, y: 0, w: 0, h: 0, dh: 0})
+    else
+      ($o.nodes[] | select(.type=="workspace") as $ws | $ws | views
+        | {id, app: (.app_id // .window_properties.class // ""), title: (.name // ""), min: false,
+           vis: (.visible == true), fl: (.type=="floating_con"), fs: ((.fullscreen_mode // 0) > 0), focused,
+           ws: $ws.name, x: .rect.x, y: .rect.y, w: .rect.width, h: .rect.height, wy: (.window_rect.y // 0), dh: (.deco_rect.height // 0)})
+    end ]'
+state() {
+  printf 'W %s\n' "$(swaymsg -t get_tree 2>/dev/null | jq -c "$FILTER" 2>/dev/null || echo '[]')"
+  printf 'L %s\n' "$(swaymsg -t get_inputs 2>/dev/null | jq -r '[.[] | select(.type=="keyboard") | .xkb_active_layout_name][0] // ""' 2>/dev/null)"
+}
+fifo=$(mktemp -u); mkfifo "$fifo"
+swaymsg -m -t subscribe '["window","workspace","input"]' >"$fifo" 2>/dev/null &
+exec 3<"$fifo"; rm -f "$fifo"
+trap 'kill 0' EXIT
+last=""
+while :; do
+  cur=$(state)
+  if [ "$cur" != "$last" ]; then printf '%s\n' "$cur"; last=$cur; fi
+  # пока видно плавающее окно — опрашиваем часто (окна можно таскать), иначе ждём событий
+  case "$cur" in *'"vis":true,"fl":true'*) t=0.25 ;; *) t=3 ;; esac
+  read -r -t "$t" -u 3 _ || true
+  while read -r -t 0.02 -u 3 _; do :; done
+done

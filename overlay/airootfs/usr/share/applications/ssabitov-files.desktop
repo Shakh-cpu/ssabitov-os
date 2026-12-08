@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Files
+Name[ru]=Файлы
+Comment[ru]=Файловый менеджер
+Exec=ssabitov-run files %f
+Icon=/usr/share/ssabitov/apps/folder-download.svg
+Categories=System;FileManager;
+StartupNotify=false
+MimeType=inode/directory;

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Terminal
+Name[ru]=Терминал
+Comment[ru]=Командная строка
+Exec=foot
+Icon=/usr/share/ssabitov/apps/utilities-terminal.svg
+Categories=System;TerminalEmulator;

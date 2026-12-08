@@ -1,0 +1,7 @@
+# «Настройки» Ssabitov: безопасные действия — без пароля.
+# Ослабить защиту (выключить файрвол, менять время вручную, подключать репозитории) — только с паролем.
+Cmnd_Alias SSABITOV_SAFE = /usr/local/bin/ssabitov-root realname *, /usr/local/bin/ssabitov-root locale *, \
+    /usr/local/bin/ssabitov-root timezone *, /usr/local/bin/ssabitov-root ntp on, /usr/local/bin/ssabitov-root hostname *, \
+    /usr/local/bin/ssabitov-root firewall status, /usr/local/bin/ssabitov-root firewall on, \
+    /usr/local/bin/ssabitov-root governor *, /usr/local/bin/ssabitov-root clean-cache
+%wheel ALL=(root) NOPASSWD: SSABITOV_SAFE

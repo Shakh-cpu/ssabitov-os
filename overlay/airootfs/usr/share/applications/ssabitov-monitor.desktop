@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=System Monitor
+Name[ru]=Мониторинг системы
+Comment[ru]=Процессы, процессор, память, диск и сеть
+Exec=ssabitov-run monitor
+Icon=/usr/share/ssabitov/apps/utilities-system-monitor.svg
+Categories=System;Monitor;
+StartupNotify=false

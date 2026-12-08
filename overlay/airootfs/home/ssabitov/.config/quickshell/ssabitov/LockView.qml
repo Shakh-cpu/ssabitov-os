@@ -25,7 +25,7 @@ Item {
     property bool login: startInLogin
     property real lt: login ? 1 : 0                  // 0 = часы, 1 = вход
     Behavior on lt { NumberAnimation { duration: 520; easing.type: Easing.OutCubic } }
-    property real intro: 0                            // появление при блокировке
+    property real intro                               // появление при блокировке
     NumberAnimation on intro { from: 0; to: 1; duration: 900; easing.type: Easing.OutCubic }
 
     function backOut(p) { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2) }

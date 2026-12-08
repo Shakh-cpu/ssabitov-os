@@ -1,3 +1,0 @@
-#!/bin/sh
-# Терминал Ssabitov (foot — самый лёгкий терминал для Wayland)
-exec foot "$@"

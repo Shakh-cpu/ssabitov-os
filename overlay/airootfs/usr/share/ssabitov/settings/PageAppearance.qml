@@ -1,0 +1,114 @@
+import QtQuick
+
+Page {
+    id: pg
+    title: "Внешний вид"
+    subtitle: "Тема, цвет акцента, обои и анимации"
+    property var walls: []
+    property string wall: ""
+    readonly property var accents: [["#0a84ff", "Синий"], ["#bf5af2", "Фиолетовый"], ["#ff375f", "Розовый"], ["#ff453a", "Красный"], ["#ff9f0a", "Оранжевый"], ["#ffd60a", "Жёлтый"], ["#30d158", "Зелёный"], ["#8e8e93", "Графит"]]
+    Component.onCompleted: {
+        Sys.q('mkdir -p "$HOME/Pictures/Wallpapers"; cat "$HOME/.config/ssabitov/wallpaper" 2>/dev/null; echo; ls -1d /usr/share/backgrounds/ssabitov/* "$HOME"/Pictures/Wallpapers/* 2>/dev/null | grep -iE "\\.(png|jpe?g|webp)$" | grep -v "/lock\\.png$"', out => {
+            pg.wall = out[0] || "/usr/share/backgrounds/ssabitov/default.png"; pg.walls = out.slice(1).filter(x => x !== "")
+        })
+    }
+    function setTheme(light) {
+        Sys.set("theme", light ? "light" : "dark")
+        // цвета заголовков окон под тему
+        Sys.sway("theme", light ? [
+            "client.focused #e8e8ed #e8e8ed #1d1d1f #e8e8ed #e8e8ed",
+            "client.focused_inactive #f2f2f5 #f2f2f5 #8a8e96 #f2f2f5 #f2f2f5",
+            "client.unfocused #f2f2f5 #f2f2f5 #8a8e96 #f2f2f5 #f2f2f5"
+        ] : [
+            "client.focused #2b2e3a #2b2e3a #eef0f6 #2b2e3a #2b2e3a",
+            "client.focused_inactive #1d1f27 #1d1f27 #8a90a2 #1d1f27 #1d1f27",
+            "client.unfocused #1d1f27 #1d1f27 #8a90a2 #1d1f27 #1d1f27"
+        ])
+        Sys.sh("for f in \"$HOME/.config/gtk-3.0/settings.ini\" \"$HOME/.config/gtk-4.0/settings.ini\"; do sed -i 's/^gtk-application-prefer-dark-theme=.*/gtk-application-prefer-dark-theme=" + (light ? 0 : 1) + "/' \"$f\"; done")
+    }
+
+    Group {
+        title: "Тема"
+        Item {
+            width: parent.width; height: 168
+            Row {
+                anchors.centerIn: parent; spacing: 28
+                Repeater {
+                    model: [{ t: "Тёмная", l: false }, { t: "Светлая", l: true }]
+                    Column {
+                        id: th
+                        required property var modelData
+                        spacing: 8
+                        readonly property bool cur: Theme.light === modelData.l
+                        Rectangle {
+                            width: 170; height: 106; radius: 12
+                            color: th.modelData.l ? "#f2f2f7" : "#1c1d24"
+                            border.color: th.cur ? Theme.accent : Theme.stroke; border.width: th.cur ? 3 : 1
+                            scale: tm.containsMouse ? 1.03 : 1
+                            Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
+                            Rectangle { x: 10; y: 8; width: parent.width - 20; height: 8; radius: 4; color: th.modelData.l ? "#dcdce2" : "#2c2e38" }
+                            Rectangle { x: 18; y: 26; width: 80; height: 56; radius: 7; color: th.modelData.l ? "#ffffff" : "#2b2e3a"; border.color: th.modelData.l ? "#d0d0d6" : "#3a3d4a" }
+                            Rectangle { x: 70; y: 38; width: 82; height: 52; radius: 7; color: th.modelData.l ? "#ffffff" : "#33374a"; border.color: Theme.accent }
+                            Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: parent.height - 12; width: 70; height: 6; radius: 3; color: th.modelData.l ? "#c8c8d0" : "#40445a" }
+                            MouseArea { id: tm; anchors.fill: parent; hoverEnabled: true; onClicked: pg.setTheme(th.modelData.l) }
+                        }
+                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: th.modelData.t; color: th.cur ? Theme.accent : Theme.fg; font.family: Theme.font; font.pixelSize: 13; font.weight: th.cur ? Font.DemiBold : Font.Normal }
+                    }
+                }
+            }
+        }
+        SRow {
+            title: "Цвет акцента"; sub: "Кнопки, переключатели, выделение"
+            Repeater {
+                model: pg.accents
+                Rectangle {
+                    required property var modelData
+                    readonly property bool cur: Theme.accent.toString().toLowerCase() === modelData[0]
+                    width: 22; height: 22; radius: 11; color: modelData[0]
+                    border.color: cur ? Theme.fg : "transparent"; border.width: 2
+                    scale: am.containsMouse ? 1.18 : 1
+                    Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack } }
+                    Rectangle { anchors.centerIn: parent; width: 8; height: 8; radius: 4; color: "white"; visible: parent.cur }
+                    MouseArea { id: am; anchors.fill: parent; hoverEnabled: true; onClicked: Sys.set("accent", modelData[0]) }
+                }
+            }
+        }
+    }
+    Group {
+        title: "Обои"
+        footer: "Свои картинки кладите в «Изображения → Wallpapers» — они появятся здесь."
+        Item {
+            width: parent.width; height: grid.height + 24
+            Grid {
+                id: grid
+                x: 12; y: 12; columns: 4; spacing: 10
+                Repeater {
+                    model: pg.walls
+                    Rectangle {
+                        required property var modelData
+                        readonly property bool cur: pg.wall === modelData
+                        width: (pg.width > 0 ? Math.min(720, pg.width - 56) - 24 - 30 : 600) / 4; height: width * 9 / 16; radius: 9
+                        color: Theme.card; border.color: cur ? Theme.accent : "transparent"; border.width: 3
+                        scale: wm.containsMouse ? 1.04 : 1
+                        Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
+                        Image { anchors.fill: parent; anchors.margins: 4; source: "file://" + modelData; sourceSize: Qt.size(260, 146); fillMode: Image.PreserveAspectCrop; asynchronous: true }
+                        MouseArea { id: wm; anchors.fill: parent; hoverEnabled: true; onClicked: { pg.wall = modelData; Sys.run(["sh", "-c", 'mkdir -p "$HOME/.config/ssabitov" && printf "%s" "$1" > "$HOME/.config/ssabitov/wallpaper"', "sh", modelData]) } }
+                    }
+                }
+            }
+        }
+        SRow { title: "Папка с обоями"; Btn { text: "Открыть"; onClicked: Sys.run(["ssabitov-run", "files", Sys.home + "/Pictures/Wallpapers"]) } }
+    }
+    Group {
+        title: "Движение"
+        SRow {
+            first: true; title: "Уменьшить движение"; sub: "Отключает большинство анимаций — для очень слабых компьютеров"
+            Toggle { on: Sys.get("reduceMotion", false); onToggled: Sys.set("reduceMotion", !Sys.get("reduceMotion", false)) }
+        }
+        SRow {
+            title: "Режим производительности"
+            sub: "«Авто» сам включает лёгкий режим на слабых компьютерах (до 3,5 ГБ памяти, 2 ядра или без видеокарты): короче анимации, без частиц и размытия"
+            Seg { model: ["Авто", "Лёгкий", "Полный"]; current: ["auto", "lite", "full"].indexOf(Sys.get("perf", "auto")); onPicked: i => Sys.set("perf", ["auto", "lite", "full"][i]) }
+        }
+    }
+}

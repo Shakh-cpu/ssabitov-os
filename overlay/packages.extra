@@ -1,6 +1,5 @@
 # ===== Ssabitov OS — пакеты поверх releng =====
 # оболочка и графика
-hyprland
 sway
 swayidle
 swaybg
@@ -18,11 +17,8 @@ vulkan-intel
 greetd
 # приложения
 foot
-thunar
-firefox
 fastfetch
 zsh
-wofi
 # шрифты
 inter-font
 ttf-jetbrains-mono-nerd
@@ -55,3 +51,25 @@ nftables
 # виртуальные машины
 open-vm-tools
 gtkmm3
+jq
+inotify-tools
+xdg-utils
+libnotify
+glib2
+grim
+slurp
+wl-clipboard
+# настройки: ночной режим, питание, игры, сведения о системе
+wlsunset
+power-profiles-daemon
+gamemode
+mangohud
+pciutils
+# встроенные приложения: видео и музыка, значки, редактор текста
+qt6-multimedia
+qt6-multimedia-ffmpeg
+ffmpeg
+ttf-nerd-fonts-symbols
+nano
+file
+libarchive

@@ -1,6 +1,6 @@
 #!/bin/sh
-# Экран входа: Sway + Quickshell. В виртуалке — программная отрисовка.
-export XDG_SESSION_TYPE=wayland QS_ICON_THEME=WhiteSur-dark TZ=Asia/Almaty
+# Экран входа: Sway + Quickshell
+export XDG_SESSION_TYPE=wayland QT_QPA_PLATFORM=wayland TZ=Asia/Almaty XCURSOR_THEME=Ssabitov XCURSOR_SIZE=24
 if systemd-detect-virt -q 2>/dev/null; then
   export WLR_RENDERER=pixman WLR_NO_HARDWARE_CURSORS=1 QT_QUICK_BACKEND=software
 fi

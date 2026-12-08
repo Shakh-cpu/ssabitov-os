@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Calculator
+Name[ru]=Калькулятор
+Comment[ru]=Обычный и инженерный калькулятор
+Exec=ssabitov-run calc
+Icon=/usr/share/ssabitov/apps/accessories-calculator.svg
+Categories=Utility;Calculator;
+StartupNotify=false

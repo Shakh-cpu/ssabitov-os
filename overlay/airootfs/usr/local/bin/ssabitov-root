@@ -1,0 +1,45 @@
+#!/bin/sh
+# ssabitov-root — маленький набор системных действий для «Настроек».
+# Запускается через sudo без пароля (только для группы wheel), поэтому каждый аргумент строго проверяется.
+set -u
+PATH=/usr/bin:/usr/sbin:/bin
+die() { echo "$*"; exit 1; }
+user=$(head -n1 /etc/ssabitov/user 2>/dev/null); [ -n "$user" ] || user=${SUDO_USER:-ssabitov}
+cmd=${1:-}; arg=${2:-}
+case "$cmd" in
+realname)
+    printf '%s' "$arg" | grep -qE '^[[:alnum:] ._А-Яа-яЁёӘәҒғҚқҢңӨөҰұҮүҺһІі-]{1,40}$' || die "Недопустимое имя"
+    id "$user" >/dev/null 2>&1 || die "Нет пользователя $user"
+    usermod -c "$arg" "$user" || die "usermod не удался"
+    mkdir -p /etc/ssabitov; printf '%s\n%s\n' "$user" "$arg" > /etc/ssabitov/user ;;
+locale)
+    case "$arg" in ru) l=ru_RU.UTF-8 ;; en) l=en_US.UTF-8 ;; *) die "ru или en" ;; esac
+    grep -q "^${l} UTF-8" /etc/locale.gen || { sed -i "s/^#${l} UTF-8/${l} UTF-8/" /etc/locale.gen; locale-gen >/dev/null; }
+    echo "LANG=$l" > /etc/locale.conf ;;
+timezone)
+    printf '%s' "$arg" | grep -qE '^[A-Za-z_]+(/[A-Za-z_+-]+){0,2}$' && [ -f "/usr/share/zoneinfo/$arg" ] || die "Неизвестный часовой пояс"
+    timedatectl set-timezone "$arg" 2>/dev/null || ln -sf "/usr/share/zoneinfo/$arg" /etc/localtime ;;
+ntp)
+    case "$arg" in on) timedatectl set-ntp true ;; off) timedatectl set-ntp false ;; *) die "on или off" ;; esac ;;
+settime)
+    printf '%s' "$arg" | grep -qE '^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}(:[0-9]{2})?$' || die "Формат: ГГГГ-ММ-ДД ЧЧ:ММ"
+    timedatectl set-ntp false; timedatectl set-time "$arg" ;;
+hostname)
+    printf '%s' "$arg" | grep -qE '^[A-Za-z0-9-]{1,40}$' || die "Только латиница, цифры и дефис"
+    hostnamectl set-hostname "$arg" 2>/dev/null || echo "$arg" > /etc/hostname ;;
+firewall)
+    case "$arg" in
+    status) systemctl is-active -q nftables && echo on || echo off ;;
+    on) systemctl enable --now nftables >/dev/null 2>&1 && echo on ;;
+    off) systemctl disable --now nftables >/dev/null 2>&1; nft flush ruleset 2>/dev/null; echo off ;;
+    *) die "status|on|off" ;; esac ;;
+governor)
+    case "$arg" in performance|powersave|schedutil|ondemand) ;; *) die "Недопустимый режим" ;; esac
+    ok=0; for g in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do [ -w "$g" ] && echo "$arg" > "$g" 2>/dev/null && ok=1; done
+    [ $ok = 1 ] || die "Процессор не поддерживает смену режима (виртуальная машина?)" ;;
+clean-cache)
+    if command -v paccache >/dev/null; then paccache -rk1 >/dev/null; paccache -ruk0 >/dev/null; else pacman -Sc --noconfirm >/dev/null; fi ;;
+multilib)
+    grep -q '^\[multilib\]' /etc/pacman.conf || printf '\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' >> /etc/pacman.conf ;;
+*) die "использование: ssabitov-root realname|locale|timezone|ntp|settime|hostname|firewall|governor|clean-cache|multilib" ;;
+esac

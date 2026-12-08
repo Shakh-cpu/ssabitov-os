@@ -1,13 +1,15 @@
 #!/bin/sh
-# Запуск рабочего стола Ssabitov (после входа или автологина)
-export XDG_SESSION_TYPE=wayland QS_ICON_THEME=WhiteSur-dark TZ=Asia/Almaty
+# Запуск рабочего стола Ssabitov (после экрана входа или автологина)
+export XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=sway XDG_SESSION_DESKTOP=sway
+export QT_QPA_PLATFORM=wayland MOZ_ENABLE_WAYLAND=1 GDK_BACKEND=wayland,x11 SDL_VIDEODRIVER=wayland,x11
+export XCURSOR_THEME=Ssabitov XCURSOR_SIZE=24 QS_ICON_THEME=WhiteSur-dark
+export TZ=Asia/Almaty
 export PATH="/usr/local/bin:$PATH"
-export MOZ_ENABLE_WAYLAND=1 QT_QPA_PLATFORM=wayland
 if systemd-detect-virt -q 2>/dev/null; then
-  # виртуальная машина: без аппаратного OpenGL
-  export WLR_RENDERER=pixman WLR_NO_HARDWARE_CURSORS=1 QT_QUICK_BACKEND=software XDG_CURRENT_DESKTOP=sway
-  exec sway --unsupported-gpu
-else
-  export XDG_CURRENT_DESKTOP=Hyprland
-  exec Hyprland
+  # виртуальная машина: рисуем без аппаратного OpenGL — работает всегда
+  export WLR_RENDERER=pixman WLR_NO_HARDWARE_CURSORS=1 QT_QUICK_BACKEND=software
 fi
+# слабый компьютер → лёгкий режим (меньше эффектов, короче анимации, реже опросы)
+mem=$(awk '/MemTotal/{print int($2/1024)}' /proc/meminfo); cores=$(nproc)
+if [ "${QT_QUICK_BACKEND:-}" = software ] || [ "$mem" -lt 3500 ] || [ "$cores" -le 2 ]; then export SSABITOV_LITE=1; fi
+exec sway --unsupported-gpu

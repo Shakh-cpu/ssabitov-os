@@ -1,0 +1,20 @@
+#!/bin/sh
+# ssabitov-desktop list  — содержимое ~/Desktop: тип<TAB>файл<TAB>имя<TAB>иконка<TAB>команда
+# ssabitov-desktop watch — печатает строку при каждом изменении папки
+D="$HOME/Desktop"; mkdir -p "$D"
+case "$1" in
+  list)
+    for f in "$D"/*; do
+      [ -e "$f" ] || continue
+      n=$(basename "$f")
+      if [ -d "$f" ]; then printf 'dir\t%s\t%s\tfolder\t-\n' "$n" "$n"
+      elif [ "${n##*.}" = "desktop" ]; then
+        name=$(grep -m1 '^Name=' "$f" | cut -d= -f2-); icon=$(grep -m1 '^Icon=' "$f" | cut -d= -f2-); ex=$(grep -m1 '^Exec=' "$f" | cut -d= -f2- | sed 's/ %[fFuUick]//g')
+        printf 'app\t%s\t%s\t%s\t%s\n' "$n" "${name:-${n%.desktop}}" "${icon:--}" "${ex:--}"
+      else printf 'file\t%s\t%s\t-\t-\n' "$n" "$n"
+      fi
+    done ;;
+  watch)
+    command -v inotifywait >/dev/null || exit 1
+    exec inotifywait -m -q -e create,delete,moved_to,moved_from,close_write --format x "$D" ;;
+esac

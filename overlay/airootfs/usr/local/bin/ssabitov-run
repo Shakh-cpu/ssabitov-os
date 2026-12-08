@@ -1,0 +1,128 @@
+#!/bin/sh
+# =====================================================================
+#  ssabitov-run <приложение> [файл] — запуск встроенного приложения
+#  Ssabitov в собственной песочнице (bubblewrap + seccomp + ограниченный
+#  Wayland). Каждое приложение видит только то, что ему нужно:
+#
+#   приложение  домашняя папка     сеть  звук  процессы
+#   files       вся (чтение/запись) нет   нет   свои
+#   viewer      только чтение       нет   да    свои
+#   music       только чтение       нет   да    свои
+#   monitor     нет                 нет   нет   все (чтобы показывать и завершать)
+#   notes       нет (свои данные)   нет   нет   свои
+#   calc        нет                 нет   нет   свои
+#   clock       нет (свои данные)   нет   да    свои
+#   weather     нет (свои данные)   да    нет   свои
+#
+#  Свои данные приложения лежат в ~/.local/share/ssabitov/sandbox/<имя>.
+#  Наружу приложение может только «попросить» (открыть файл, показать
+#  уведомление, отправить в корзину) — через ssabitov-portal, который
+#  проверяет каждую просьбу.
+# =====================================================================
+set -u
+app=${1:-}; arg=${2:-}
+case "$app" in
+  files) title="Файлы" ;;  viewer) title="Просмотр" ;;  music) title="Музыка" ;;
+  monitor) title="Мониторинг системы" ;;  notes) title="Заметки" ;;  calc) title="Калькулятор" ;;
+  clock) title="Часы" ;;  weather) title="Погода" ;;
+  *) echo "использование: ssabitov-run files|viewer|music|monitor|notes|calc|clock|weather [файл]" >&2; exit 1 ;;
+esac
+dir=/usr/share/ssabitov/app/$app
+[ -f "$dir/shell.qml" ] || { echo "нет $dir" >&2; exit 1; }
+
+# путь к файлу — только абсолютный и существующий
+if [ "$app" = files ] && [ "$arg" = "trash:" ]; then :
+elif [ -n "$arg" ]; then
+  case "$arg" in file://*) arg=$(printf '%s' "${arg#file://}" | sed 's/%\([0-9A-Fa-f][0-9A-Fa-f]\)/\\x\1/g' | xargs -0 printf '%b') ;; esac
+  arg=$(realpath -e -- "$arg" 2>/dev/null) || arg=""
+fi
+
+# одно окно на приложение (кроме просмотра и файлов с аргументом)
+if [ "$app" != viewer ] && { [ "$app" != files ] || [ -z "$arg" ]; }; then
+  if swaymsg -t get_tree 2>/dev/null | jq -e --arg t "$title" '[.. | objects | select(((.app_id? // "") | test("quickshell")) and .name? == $t)] | length > 0' >/dev/null 2>&1; then
+    swaymsg "[app_id=\"quickshell\" title=\"^$title\$\"] focus" >/dev/null
+    exit 0
+  fi
+fi
+
+RT=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
+WL=${WAYLAND_DISPLAY:-wayland-1}
+data="$HOME/.local/share/ssabitov/sandbox/$app"
+mkdir -p "$data" "$RT/ssabitov-portal/$app" "$RT/ssabitov-sbx"
+chmod 700 "$HOME/.local/share/ssabitov/sandbox" "$data" "$RT/ssabitov-portal" "$RT/ssabitov-sbx" 2>/dev/null
+
+run_plain() { SSABITOV_ARG="$arg" SSABITOV_APP="$app" exec quickshell -p "$dir"; }
+
+if [ "${SSABITOV_NOSANDBOX:-0}" = 1 ] || ! command -v bwrap >/dev/null || ! bwrap --ro-bind / / true 2>/dev/null; then
+  notify-send -a "Безопасность" -u critical "Песочница недоступна" "«$title» запущено без изоляции. Проверьте, что ядро разрешает пространства имён пользователей." 2>/dev/null
+  run_plain
+fi
+
+# фильтр системных вызовов (создаётся один раз)
+bpf="$RT/ssabitov-sbx/seccomp.bpf"
+[ -s "$bpf" ] || ssabitov-sbx seccomp > "$bpf" 2>/dev/null || rm -f "$bpf"
+
+set -- --unshare-user --disable-userns --unshare-ipc --unshare-uts --unshare-cgroup-try \
+  --die-with-parent --new-session --cap-drop ALL \
+  --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/bin /sbin --symlink usr/lib /lib --symlink usr/lib /lib64 \
+  --ro-bind /etc /etc --ro-bind-try /opt /opt --ro-bind-try /var/cache/fontconfig /var/cache/fontconfig \
+  --dev /dev --dev-bind-try /dev/dri /dev/dri \
+  --ro-bind-try /sys/dev /sys/dev --ro-bind-try /sys/devices /sys/devices \
+  --ro-bind-try /sys/class /sys/class --ro-bind-try /sys/bus /sys/bus \
+  --tmpfs /tmp --tmpfs /run --perms 0700 --dir "$RT" \
+  --bind "$data" "$HOME" \
+  --ro-bind-try "$HOME/.config/ssabitov" "$HOME/.config/ssabitov" \
+  --ro-bind-try "$HOME/.local/share/fonts" "$HOME/.local/share/fonts" \
+  --bind "$RT/ssabitov-portal/$app" "$RT/ssabitov-portal" \
+  --unsetenv DBUS_SESSION_BUS_ADDRESS --unsetenv SWAYSOCK --unsetenv I3SOCK --unsetenv SSH_AUTH_SOCK --unsetenv DISPLAY \
+  --setenv HOME "$HOME" --setenv XDG_RUNTIME_DIR "$RT" --setenv WAYLAND_DISPLAY wayland-0 \
+  --setenv SSABITOV_APP "$app" --setenv SSABITOV_SANDBOX 1 --setenv SSABITOV_ARG "$arg"
+
+# процессы: монитор видит все, остальные — только свои
+if [ "$app" = monitor ]; then set -- "$@" --ro-bind /proc /proc --ro-bind-try /sys/fs/cgroup /sys/fs/cgroup
+else set -- "$@" --unshare-pid --proc /proc; fi
+# сеть: только погода
+[ "$app" = weather ] || set -- "$@" --unshare-net
+# домашняя папка
+case "$app" in
+  files) set -- "$@" --bind "$HOME" "$HOME" --bind "$data" "$HOME/.local/share/ssabitov/sandbox/files" \
+                     --ro-bind-try "$HOME/.config" "$HOME/.config" --ro-bind-try "$HOME/.local/bin" "$HOME/.local/bin" \
+                     --ro-bind-try "$HOME/.local/share/applications" "$HOME/.local/share/applications" \
+                     --ro-bind-try "$HOME/.zshrc" "$HOME/.zshrc" --ro-bind-try "$HOME/.zprofile" "$HOME/.zprofile" \
+                     --ro-bind-try "$HOME/.bashrc" "$HOME/.bashrc" --ro-bind-try "$HOME/.bash_profile" "$HOME/.bash_profile" \
+                     --ro-bind-try "$HOME/.profile" "$HOME/.profile" --ro-bind-try "$HOME/.zshenv" "$HOME/.zshenv" \
+                     --ro-bind-try "$HOME/.zlogin" "$HOME/.zlogin" \
+                     --bind-try "/run/media/$(id -un)" "/run/media/$(id -un)" ;;
+  viewer|music) set -- "$@" --ro-bind "$HOME" "$HOME" --bind "$data" "$HOME/.local/share/ssabitov/sandbox/$app" \
+                     --ro-bind-try "/run/media/$(id -un)" "/run/media/$(id -un)" ;;
+esac
+# ключи, пароли и профили браузеров скрыты даже там, где видна домашняя папка
+case "$app" in files|viewer|music)
+  for p in .ssh .gnupg .local/share/keyrings .password-store .mozilla .config/google-chrome .config/chromium .pki .local/share/ssabitov/wine; do
+    [ -d "$HOME/$p" ] && set -- "$@" --tmpfs "$HOME/$p"
+  done ;;
+esac
+# файл, переданный для открытия, всегда доступен (только чтение)
+[ -n "$arg" ] && [ "$arg" != "trash:" ] && case "$app" in files) ;; *) set -- "$@" --ro-bind "$arg" "$arg" ;; esac
+# звук
+case "$app" in viewer|music|clock)
+  set -- "$@" --ro-bind-try "$RT/pulse/native" "$RT/pulse/native" --ro-bind-try "$RT/pipewire-0" "$RT/pipewire-0" ;;
+esac
+
+# Wayland: отдельный ограниченный сокет, если композитор умеет
+sock="$RT/ssabitov-sbx/$app-$$.sock"
+cleanup() { rm -f "$sock"; }
+trap cleanup EXIT INT TERM
+if ssabitov-sbx has-wayland-sec 2>/dev/null; then
+  set -- "$@" --ro-bind "$sock" "$RT/wayland-0"
+  wrap="ssabitov-sbx wayland org.ssabitov.$app $sock --"
+else
+  set -- "$@" --ro-bind "$RT/$WL" "$RT/wayland-0"
+  wrap=""
+fi
+
+if [ -s "$bpf" ]; then
+  $wrap bwrap "$@" --seccomp 9 quickshell -p "$dir" 9< "$bpf"
+else
+  $wrap bwrap "$@" quickshell -p "$dir"
+fi

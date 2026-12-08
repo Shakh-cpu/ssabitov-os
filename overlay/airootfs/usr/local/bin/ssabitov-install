@@ -38,8 +38,8 @@ while :; do
   dialog --title "$T" --msgbox "Только маленькие латинские буквы, цифры, - и _" 7 54
 done
 while :; do
-  P1=$(dialog --title "$T" --insecure --passwordbox "\nПароль для входа:" 10 60 3>&1 1>&2 2>&3) || { clear; exit 0; }
-  P2=$(dialog --title "$T" --insecure --passwordbox "\nПовторите пароль:" 10 60 3>&1 1>&2 2>&3) || { clear; exit 0; }
+  P1=$(dialog --title "$T" --insecure --passwordbox "\nПароль для входа (по умолчанию 20110208):" 10 60 "20110208" 3>&1 1>&2 2>&3) || { clear; exit 0; }
+  P2=$(dialog --title "$T" --insecure --passwordbox "\nПовторите пароль:" 10 60 "20110208" 3>&1 1>&2 2>&3) || { clear; exit 0; }
   if [ -z "$P1" ]; then dialog --title "$T" --msgbox "Пароль не может быть пустым" 7 40
   elif [ "$P1" != "$P2" ]; then dialog --title "$T" --msgbox "Пароли не совпадают" 7 40
   else break; fi
