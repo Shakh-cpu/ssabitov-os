@@ -1,5 +1,6 @@
 # Автозапуск интерфейса Ssabitov на tty1
-export QS_ICON_THEME=Papirus-Dark
+export QS_ICON_THEME=WhiteSur-dark
+export TZ=Asia/Almaty
 export PATH="/usr/local/bin:$PATH"
 if [ -z "$WAYLAND_DISPLAY" ] && [ "$XDG_VTNR" = "1" ]; then
   if systemd-detect-virt -q 2>/dev/null; then

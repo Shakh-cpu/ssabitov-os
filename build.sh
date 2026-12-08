@@ -31,6 +31,22 @@ echo 'ssabitov:!::'                                       >> "$PROFILE/airootfs/
 # 4. права на файлы
 sed -i '/^file_permissions=(/a\  ["/home/ssabitov"]="1000:1000:750"\n  ["/usr/local/bin/ssabitov-stats"]="0:0:755"\n  ["/usr/local/bin/ssabitov-term"]="0:0:755"\n  ["/usr/local/bin/ssabitov-shell"]="0:0:755"\n  ["/usr/local/bin/ssabitov-wallpaper"]="0:0:755"' "$PROFILE/profiledef.sh"
 
+# 4b. тема иконок в стиле macOS — WhiteSur (open source, github.com/vinceliuice)
+if git clone -q --depth 1 https://github.com/vinceliuice/WhiteSur-icon-theme /tmp/whitesur; then
+  mkdir -p "$PROFILE/airootfs/usr/share/icons"
+  (cd /tmp/whitesur && bash install.sh -d "$PROFILE/airootfs/usr/share/icons") || echo "WhiteSur: ошибка установки"
+  rm -rf /tmp/whitesur
+else
+  echo "WhiteSur: не скачалась, будут иконки Papirus"
+fi
+
+# 4c. часовой пояс Алматы
+ln -sf /usr/share/zoneinfo/Asia/Almaty "$PROFILE/airootfs/etc/localtime"
+
+# 4d. VMware Tools: синхронизация, буфер обмена, размер экрана
+mkdir -p "$PROFILE/airootfs/etc/systemd/system/multi-user.target.wants"
+ln -sf /usr/lib/systemd/system/vmtoolsd.service "$PROFILE/airootfs/etc/systemd/system/multi-user.target.wants/vmtoolsd.service"
+
 # 5. сборка
 mkarchiso -v -w "$WORK" -o "$OUT" "$PROFILE"
 echo; echo "Готово: $(ls "$OUT"/*.iso)"

@@ -31,3 +31,5 @@ pipewire
 wireplumber
 pipewire-pulse
 brightnessctl
+open-vm-tools
+gtkmm3
