@@ -1,0 +1,8 @@
+#!/bin/sh
+# «foot» с фоновым сервером: окно терминала открывается мгновенно (footclient),
+# а если сервер не запущен — обычный foot.
+for a in "$@"; do case "$a" in --server|-s|--version|-v|--help|-h) exec /usr/bin/foot "$@" ;; esac; done
+command -v footclient >/dev/null 2>&1 || exec /usr/bin/foot "$@"
+footclient "$@"; rc=$?
+[ "$rc" = 220 ] && exec /usr/bin/foot "$@"
+exit "$rc"

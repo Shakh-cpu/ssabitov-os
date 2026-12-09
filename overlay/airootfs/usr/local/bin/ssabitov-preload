@@ -1,0 +1,16 @@
+#!/bin/sh
+# ssabitov-preload — после входа тихо «подогревает» быстрые приложения в фоне:
+# они загружаются в память без окна, и потом открываются мгновенно.
+# На слабых компьютерах (лёгкий режим) ничего не делает.
+[ "${SSABITOV_LITE:-0}" = 1 ] && exit 0
+sleep 8
+mem=$(awk '/MemTotal/{print int($2/1024)}' /proc/meminfo)
+export SSABITOV_PRELOAD=1
+nice -n 15 ssabitov-settings >/dev/null 2>&1 &
+sleep 3
+list="calc notes files"
+[ "$mem" -ge 6000 ] && list="$list clock weather"
+for a in $list; do
+  nice -n 15 ssabitov-run "$a" >/dev/null 2>&1 &
+  sleep 3
+done

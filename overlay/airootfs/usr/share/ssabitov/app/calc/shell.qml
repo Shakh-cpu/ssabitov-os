@@ -31,10 +31,8 @@ ShellRoot {
             function save() { App.save("history.json", { list: history.slice(0, 100), sci: sci, deg: Calc.deg }) }
             onSciChanged: save()
 
-            readonly property string preview: {
-                if (expr === "" || justDone) return ""
-                try { const v = Calc.evaluate(closeParens(expr)); return Calc.fmt(v) } catch (e) { return "" }
-            }
+            // на большом экране — число, которое вводится сейчас; ответ появляется только после «=»
+            readonly property string curNum: { const m = expr.match(/([0-9,]+)[^0-9,]*$/); return m ? m[1] : (expr === "" ? "0" : "0") }
             function closeParens(s) { const o = (s.match(/\(/g) || []).length - (s.match(/\)/g) || []).length; return s + ")".repeat(Math.max(0, o)) }
             function lastNumber() { const m = expr.match(/[0-9,]+$/); return m ? m[0] : "" }
             function input(k) {
@@ -107,8 +105,8 @@ ShellRoot {
                     id: big
                     anchors.right: parent.right; anchors.rightMargin: 18; anchors.bottom: parent.bottom; anchors.bottomMargin: 6
                     width: parent.width - 36; horizontalAlignment: Text.AlignRight
-                    text: root.justDone || root.preview === "" ? (root.justDone ? root.result : (root.expr === "" ? "0" : root.expr.replace(/([+−×÷^])/g, " $1 "))) : root.preview
-                    color: root.error ? Theme.red : (root.justDone || root.preview === "" ? Theme.fg : Theme.faint)
+                    text: root.justDone ? root.result : root.curNum
+                    color: root.error ? Theme.red : Theme.fg
                     font.family: Theme.font; font.weight: Font.Light
                     readonly property real basePx: Math.max(40, Math.min(92, screen.height * 0.45))
                     font.pixelSize: Math.max(22, Math.min(basePx, basePx * 11 / Math.max(11, text.length)))
@@ -122,7 +120,7 @@ ShellRoot {
                     MouseArea { anchors.fill: parent; acceptedButtons: Qt.RightButton; onClicked: m => { const p = mapToItem(root, m.x, m.y); menu.popup(p.x, p.y, [{ text: "Скопировать", icon: "content_copy", key: "Ctrl+C", action: () => root.copy() }]) } }
                 }
             }
-            function copy() { App.run(["wl-copy", "--", (justDone ? result : (preview || "0")).replace(/ /g, "").replace("−", "-")]); toast.show("Скопировано") }
+            function copy() { App.run(["wl-copy", "--", (justDone ? result : curNum).replace(/ /g, "").replace("−", "-")]); toast.show("Скопировано") }
 
             // ---------- кнопки ----------
             Grid {

@@ -37,27 +37,42 @@ elif [ -n "$arg" ]; then
   arg=$(realpath -e -- "$arg" 2>/dev/null) || arg=""
 fi
 
+# быстрые приложения: окно «закрывается» в память и открывается заново мгновенно
+case "$app" in calc|notes|clock|weather|files) keep=1 ;; *) keep=0 ;; esac
+[ "$app" = files ] && [ -n "$arg" ] && keep=0
+[ "${SSABITOV_LITE:-0}" = 1 ] && keep=0
+pre=${SSABITOV_PRELOAD:-0}
+[ "$pre" = 1 ] && [ "$keep" = 0 ] && exit 0
+export SSABITOV_KEEP=$keep SSABITOV_PRELOAD=$pre
+RT=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
+
 # одно окно на приложение (кроме просмотра и файлов с аргументом)
 if [ "$app" != viewer ] && { [ "$app" != files ] || [ -z "$arg" ]; }; then
-  if swaymsg -t get_tree 2>/dev/null | jq -e --arg t "$title" '[.. | objects | select(((.app_id? // "") | test("quickshell")) and .name? == $t)] | length > 0' >/dev/null 2>&1; then
-    crit="[app_id=\".*quickshell.*\" title=\"^$title\$\"]"
-    # окно свёрнуто (лежит в «скретчпаде») — вернуть; иначе просто выдвинуть вперёд
-    if swaymsg -t get_tree 2>/dev/null | jq -e --arg t "$title" '[.nodes[] | select(.name == "__i3") | .. | objects | select(((.app_id? // "") | test("quickshell")) and .name? == $t)] | length > 0' >/dev/null 2>&1; then
-      swaymsg "$crit scratchpad show" >/dev/null
-    else
-      swaymsg "$crit focus" >/dev/null
-    fi
-    exit 0
-  fi
+  crit="[app_id=\".*quickshell.*\" title=\"^$title\$\"]"
+  where=$(swaymsg -t get_tree 2>/dev/null | jq -r --arg t "$title" '
+    def m: select(((.app_id? // "") | test("quickshell")) and .name? == $t);
+    ([.nodes[]? | select(.name == "__i3") | .. | objects | m] | length) as $p
+    | ([.. | objects | m] | length) as $a
+    | if $a == 0 then "none" elif $p > 0 then "pad" else "vis" end' 2>/dev/null)
+  case "$where" in
+    pad) [ "$pre" = 1 ] || swaymsg "$crit scratchpad show" >/dev/null; exit 0 ;;   # свёрнуто — вернуть
+    vis) [ "$pre" = 1 ] || swaymsg "$crit focus" >/dev/null; exit 0 ;;               # открыто — вперёд
+  esac
+fi
+# процесс уже жив, а окно спрятано — просто показать его (без нового запуска)
+if [ "$keep" = 1 ] && pgrep -u "$(id -u)" -fx "quickshell -p $dir" >/dev/null 2>&1; then
+  [ "$pre" = 1 ] && exit 0
+  printf '%s\n' "$(date +%s%N)" > "$RT/ssabitov-portal/$app/.show" 2>/dev/null
+  exit 0
 fi
 
-RT=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
 WL=${WAYLAND_DISPLAY:-wayland-1}
 data="$HOME/.local/share/ssabitov/sandbox/$app"
 mkdir -p "$data" "$RT/ssabitov-portal/$app" "$RT/ssabitov-sbx"
+: > "$RT/ssabitov-portal/$app/.show"   # файл, по которому спрятанное окно узнаёт, что его просят показать
 chmod 700 "$HOME/.local/share/ssabitov/sandbox" "$data" "$RT/ssabitov-portal" "$RT/ssabitov-sbx" 2>/dev/null
 
-run_plain() { SSABITOV_ARG="$arg" SSABITOV_APP="$app" exec quickshell -p "$dir"; }
+run_plain() { SSABITOV_ARG="$arg" SSABITOV_APP="$app" SSABITOV_SHOWFILE="$RT/ssabitov-portal/$app/.show" exec quickshell -p "$dir"; }
 
 if [ "${SSABITOV_NOSANDBOX:-0}" = 1 ] || ! command -v bwrap >/dev/null || ! bwrap --ro-bind / / true 2>/dev/null; then
   notify-send -a "Безопасность" -u critical "Песочница недоступна" "«$title» запущено без изоляции. Проверьте, что ядро разрешает пространства имён пользователей." 2>/dev/null
@@ -82,7 +97,8 @@ set -- --unshare-user --disable-userns --unshare-ipc --unshare-uts --unshare-cgr
   --bind "$RT/ssabitov-portal/$app" "$RT/ssabitov-portal" \
   --unsetenv DBUS_SESSION_BUS_ADDRESS --unsetenv SWAYSOCK --unsetenv I3SOCK --unsetenv SSH_AUTH_SOCK --unsetenv DISPLAY \
   --setenv HOME "$HOME" --setenv XDG_RUNTIME_DIR "$RT" --setenv WAYLAND_DISPLAY wayland-0 \
-  --setenv SSABITOV_APP "$app" --setenv SSABITOV_SANDBOX 1 --setenv SSABITOV_ARG "$arg"
+  --setenv SSABITOV_APP "$app" --setenv SSABITOV_SANDBOX 1 --setenv SSABITOV_ARG "$arg" \
+  --setenv SSABITOV_KEEP "$keep" --setenv SSABITOV_PRELOAD "$pre" --setenv SSABITOV_SHOWFILE "$RT/ssabitov-portal/.show"
 
 # процессы: монитор видит все, остальные — только свои
 if [ "$app" = monitor ]; then set -- "$@" --ro-bind /proc /proc --ro-bind-try /sys/fs/cgroup /sys/fs/cgroup

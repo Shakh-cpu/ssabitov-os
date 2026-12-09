@@ -1,6 +1,6 @@
 #!/bin/sh
 # =====================================================================
-#  ssabitov-winctl <min|max|restore> <заголовок окна>
+#  ssabitov-winctl <min|max|restore|full|unfull> <заголовок окна>
 #  ssabitov-winctl toggle-id <номер окна sway>
 #  Сворачивает / разворачивает / возвращает окно. Окно ищется среди
 #  окон с ТОЧНО таким заголовком и только если оно в фокусе (то есть
@@ -17,7 +17,7 @@ tree=$(swaymsg -t get_tree 2>/dev/null) || exit 0
 case "$act" in
   toggle-id) id=$arg; case "$id" in ''|*[!0-9]*) exit 0 ;; esac
              [ -f "$S/$id" ] && act=restore || act=max ;;
-  min|max|restore)
+  min|max|restore|full|unfull)
              id=$(printf '%s' "$tree" | jq -r --arg t "$arg" '[.. | objects | select(.focused == true and .name? == $t and .pid? != null)][0].id // empty')
              [ -n "$id" ] || exit 0 ;;
   *) exit 0 ;;
@@ -25,6 +25,8 @@ esac
 
 case "$act" in
   min) swaymsg "[con_id=$id] move scratchpad" >/dev/null ;;
+  full) swaymsg "[con_id=$id] fullscreen enable" >/dev/null ;;
+  unfull) swaymsg "[con_id=$id] fullscreen disable" >/dev/null ;;
   max)
     # рабочая область (без панелей), на которой лежит окно
     ws=$(printf '%s' "$tree" | jq -r --argjson id "$id" '[.nodes[] | select(.type=="output") | .nodes[]? | select(.type=="workspace") | select([.. | objects | select(.id? == $id)] | length > 0)][0].rect | "\(.x) \(.y) \(.width) \(.height)"' 2>/dev/null)

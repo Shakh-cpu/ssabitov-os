@@ -13,11 +13,23 @@ def views: recurse(.nodes[]?, .floating_nodes[]?) | select((.type=="con" or .typ
       ($o.nodes[] | select(.type=="workspace") as $ws | $ws | views
         | {id, app: (.app_id // .window_properties.class // ""), title: (.name // ""), min: false,
            vis: (.visible == true), fl: (.type=="floating_con"), fs: ((.fullscreen_mode // 0) > 0), focused,
-           ws: $ws.name, x: .rect.x, y: .rect.y, w: .rect.width, h: .rect.height, wy: (.window_rect.y // 0), dh: (.deco_rect.height // 0)})
+           ws: $ws.name, wsy: $ws.rect.y, wsh: $ws.rect.height, x: .rect.x, y: .rect.y, w: .rect.width, h: .rect.height, wy: (.window_rect.y // 0), dh: (.deco_rect.height // 0)})
     end ]'
 state() {
   printf 'W %s\n' "$(swaymsg -t get_tree 2>/dev/null | jq -c "$FILTER" 2>/dev/null || echo '[]')"
   printf 'L %s\n' "$(swaymsg -t get_inputs 2>/dev/null | jq -r '[.[] | select(.type=="keyboard") | .xkb_active_layout_name][0] // ""' 2>/dev/null)"
+}
+# окно не должно уходить под верхнюю панель: если шапка окна оказалась выше рабочей области
+# (например, окно слишком высоко растянули), возвращаем его вниз
+clamp() {
+  printf '%s\n' "$1" | sed -n 's/^W //p' | jq -r '.[] | select(.fl and .vis and (.fs | not) and (.min | not) and (.y < .wsy - 1)) | "\(.id) \(.x) \(.wsy) \(.h) \(.wsh)"' 2>/dev/null
+}
+fix_top() {
+  while read -r id x wy h wh; do
+    [ -n "$id" ] || continue
+    if [ "$h" -gt "$wh" ]; then swaymsg "[con_id=$id] resize set height $wh px, move absolute position $x px $wy px" >/dev/null 2>&1
+    else swaymsg "[con_id=$id] move absolute position $x px $wy px" >/dev/null 2>&1; fi
+  done
 }
 fifo=$(mktemp -u); mkfifo "$fifo"
 swaymsg -m -t subscribe '["window","workspace","input"]' >"$fifo" 2>/dev/null &
@@ -26,7 +38,14 @@ trap 'kill 0' EXIT
 last=""
 while :; do
   cur=$(state)
-  if [ "$cur" != "$last" ]; then printf '%s\n' "$cur"; last=$cur; fi
+  if [ "$cur" != "$last" ]; then
+    printf '%s\n' "$cur"; last=$cur
+    bad=$(clamp "$cur")
+    if [ -n "$bad" ]; then   # подождать: возможно, окно ещё тянут; если не сдвинулось — вернуть
+      sleep 0.5; again=$(clamp "$(state)")
+      [ -n "$again" ] && [ "$again" = "$bad" ] && printf '%s\n' "$again" | fix_top
+    fi
+  fi
   # пока видно плавающее окно — опрашиваем часто (окна можно таскать), иначе ждём событий
   case "$cur" in *'"vis":true,"fl":true'*) t=0.25 ;; *) t=3 ;; esac
   read -r -t "$t" -u 3 _ || true

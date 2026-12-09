@@ -7,7 +7,7 @@ set $shell ssabitov-shell
 # ---------- вид ----------
 output * bg /usr/share/backgrounds/ssabitov/default.png fill
 font pango:Inter Medium 10
-titlebar_padding 104 7
+titlebar_padding 88 8
 titlebar_border_thickness 0
 title_align center
 default_border normal 4
@@ -62,6 +62,10 @@ bar {
 exec quickshell -c ssabitov
 # «окно» из песочницы: проверяет просьбы встроенных приложений
 exec ssabitov-portal
+# терминал: фоновый сервер, окна открываются мгновенно
+exec /usr/bin/foot --server
+# быстрые приложения: тихо загружаются в память после входа
+exec ssabitov-preload
 # автоблокировку и выключение экрана запускает оболочка (настраивается в «Настройках»)
 # закрыли крышку ноутбука — экран блокировки (можно выключить в «Настройках»)
 bindswitch --locked lid:on exec $shell lid

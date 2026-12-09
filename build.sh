@@ -48,7 +48,7 @@ find "$PROFILE" -name "*.cfg" -path "*syslinux*" -exec sed -i 's/^TIMEOUT .*/TIM
 find "$PROFILE" \( -path "*/efiboot/loader/entries/*.conf" -o -path "*/syslinux/*.cfg" -o -path "*/grub/*.cfg" \) -exec sed -i 's/Arch Linux install medium/Ssabitov OS/g' {} \; 2>/dev/null || true
 
 # экран не гасится сам и в консоли (live-режим)
-find "$PROFILE" -path "*/efiboot/loader/entries/*.conf" -exec sed -i -E 's/^(options .*)$/\1 consoleblank=0/' {} \; 2>/dev/null || true
+find "$PROFILE" -path "*/efiboot/loader/entries/*.conf" -exec sed -i -E 's/^(options .*)$/\1 consoleblank=0 nowatchdog/' {} \; 2>/dev/null || true
 find "$PROFILE" -path "*/syslinux/*.cfg" -exec sed -i -E 's/^([[:space:]]*APPEND .*)$/\1 consoleblank=0/' {} \; 2>/dev/null || true
 find "$PROFILE" -path "*/grub/*.cfg" -exec sed -i -E 's/^([[:space:]]*linux[[:space:]].*)$/\1 consoleblank=0/' {} \; 2>/dev/null || true
 
@@ -88,7 +88,7 @@ printf 'm ssabitov wheel\nm ssabitov audio\nm ssabitov video\nm ssabitov input\n
 
 # ---------- 5. права ----------
 perms='  ["/home/ssabitov"]="1000:1000:750"\n  ["/home/ssabitov/Desktop"]="1000:1000:755"\n  ["/home/ssabitov/Documents"]="1000:1000:755"\n  ["/home/ssabitov/Downloads"]="1000:1000:755"\n  ["/home/ssabitov/Pictures"]="1000:1000:755"\n  ["/home/ssabitov/Music"]="1000:1000:755"\n  ["/home/ssabitov/Videos"]="1000:1000:755"\n  ["/etc/sudoers.d"]="0:0:750"\n  ["/etc/sudoers.d/10-wheel"]="0:0:440"\n  ["/etc/sudoers.d/20-ssabitov"]="0:0:440"'
-for f in "$ROOT"/usr/local/bin/ssabitov-*; do
+for f in "$ROOT"/usr/local/bin/ssabitov-* "$ROOT"/usr/local/bin/foot; do
   perms="$perms\n  [\"/usr/local/bin/$(basename "$f")\"]=\"0:0:755\""
 done
 sed -i "/^file_permissions=(/a\\$perms" "$PROFILE/profiledef.sh"
@@ -115,6 +115,10 @@ ln -sf /usr/lib/systemd/system/bluetooth.service      "$ROOT/etc/systemd/system/
 ln -sf /usr/lib/systemd/system/nftables.service       "$W/nftables.service"
 ln -sf /usr/lib/systemd/system/systemd-oomd.service   "$W/systemd-oomd.service"
 ln -sf /usr/lib/systemd/system/vmtoolsd.service       "$W/vmtoolsd.service"
+# быстрая загрузка: службы, которые только задерживают старт
+for u in NetworkManager-wait-online.service reflector.service archlinux-keyring-wkd-sync.timer man-db.timer systemd-networkd-wait-online.service; do
+  ln -sf /dev/null "$ROOT/etc/systemd/system/$u"
+done
 # ---------- 8. сборка ----------
 mkarchiso -v -w "$WORK" -o "$OUT" "$PROFILE"
 echo; echo "Готово: $(ls "$OUT"/*.iso)"

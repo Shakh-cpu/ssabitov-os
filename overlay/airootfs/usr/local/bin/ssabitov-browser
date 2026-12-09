@@ -1,6 +1,23 @@
 #!/bin/sh
 # Открыть ссылку в Chrome (или Chromium, если Chrome недоступен)
+# Шапку окна рисует система (кнопки как в macOS слева), поэтому у Chrome есть
+# «свернуть» и «на весь экран», которых нет у его собственной шапки в Wayland.
+# Для этого в профиле Chrome включается «системная строка заголовка» (только если Chrome не запущен).
 for b in google-chrome-stable chromium; do
-  command -v "$b" >/dev/null && exec "$b" --ozone-platform-hint=auto --enable-features=TouchpadOverscrollHistoryNavigation "$@"
+  command -v "$b" >/dev/null || continue
+  case "$b" in google-chrome-stable) prof="$HOME/.config/google-chrome" ;; *) prof="$HOME/.config/chromium" ;; esac
+  if ! pgrep -u "$(id -u)" -x chrome >/dev/null 2>&1 && ! pgrep -u "$(id -u)" -x chromium >/dev/null 2>&1 && command -v jq >/dev/null; then
+    f="$prof/Default/Preferences"
+    mkdir -p "$prof/Default"
+    if [ -s "$f" ]; then
+      jq -e '.browser.custom_chrome_frame == false' "$f" >/dev/null 2>&1 || { jq '.browser.custom_chrome_frame = false' "$f" > "$f.ssabitov" 2>/dev/null && [ -s "$f.ssabitov" ] && mv -f "$f.ssabitov" "$f"; rm -f "$f.ssabitov"; }
+    else
+      printf '{"browser":{"custom_chrome_frame":false}}\n' > "$f"
+    fi
+  fi
+  extra=""
+  # виртуальная машина: графический процессор Chrome там только тормозит запуск
+  systemd-detect-virt -q 2>/dev/null && extra="--disable-gpu"
+  exec "$b" --ozone-platform-hint=auto --no-default-browser-check --disable-features=Translate,MediaRouter,OptimizationHints $extra --enable-features=TouchpadOverscrollHistoryNavigation "$@"
 done
 notify-send -a Ssabitov "Браузер не установлен"

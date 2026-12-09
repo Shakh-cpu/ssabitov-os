@@ -46,7 +46,7 @@ handle() {   # приложение файл
     terminal)  p=$(safe_path "$data") && [ -d "$p" ] && foot -D "$p" & ;;
     wallpaper) p=$(safe_path "$data") && case "$(file -b --mime-type -- "$p")" in image/*) ssabitov-wallpaper "$p" ;; esac ;;
     url)       printf '%s' "$data" | grep -qE '^https://[A-Za-z0-9.-]+(/[A-Za-z0-9._~:/?#@!$&()*+,;=%-]*)?$' && ssabitov-browser "$data" & ;;
-    window)    case "$data" in min|max|restore)
+    window)    case "$data" in min|max|restore|full|unfull)
                  case "$app" in files) n="Файлы" ;; viewer) n="Просмотр" ;; music) n="Музыка" ;; monitor) n="Мониторинг системы" ;;
                                 notes) n="Заметки" ;; calc) n="Калькулятор" ;; clock) n="Часы" ;; weather) n="Погода" ;; *) n="" ;; esac
                  [ -n "$n" ] && ssabitov-winctl "$data" "$n" ;; esac ;;
