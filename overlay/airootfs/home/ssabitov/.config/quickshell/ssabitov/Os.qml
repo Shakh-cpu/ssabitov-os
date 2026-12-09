@@ -54,7 +54,15 @@ Singleton {
     property var windows: []
     readonly property var visibleIds: windows.filter(w => w.vis && !w.fs && w.dh > 0).map(w => w.id)
     function win(id) { for (const w of windows) if (w.id === id) return w; return null }
-    function appWindows(app) { return windows.filter(w => appById(w.app, w.title) === app) }
+    // окна приложения: сравниваем по имени (объекты, прошедшие через Repeater, — копии, «===» для них не работает)
+    function appWindows(app) {
+        if (!app) return []
+        return windows.filter(w => {
+            const a = appById(w.app, w.title)
+            if (a) return a.name === app.name
+            return (app.ids || []).indexOf((w.app || "").toLowerCase()) !== -1
+        })
+    }
     function swaymsg(cmd) { run(["swaymsg", cmd]) }
     function focusWindow(w) {
         if (w.min) swaymsg("[con_id=" + w.id + "] scratchpad show, floating enable, focus")
@@ -200,6 +208,7 @@ Singleton {
         history = [n].concat(history).slice(0, 60)
         if (!dnd && !locked && !(fullscreenActive && Theme.opt("gameDnd", true))) {
             popups = popups.concat([n]).slice(-3)
+            if (Theme.opt("sounds", true)) run(["ssabitov-sound", "notify"])
             dismissLater(n.id)
         }
     }
@@ -244,7 +253,7 @@ Singleton {
     // ---------- приложения ----------
     // ids — app_id/class окна (для точки «запущено»), cmd — команда (null = пока для вида)
     readonly property var apps: [
-        { name: "Chrome",      icon: "google-chrome",            ids: ["google-chrome", "chromium", "google-chrome-stable"], cmd: ["ssabitov-browser"] },
+        { name: "Chrome",      icon: "google-chrome",            ids: ["google-chrome", "chromium", "google-chrome-stable", "chrome", "google-chrome-beta", "google-chrome-unstable"], cmd: ["ssabitov-browser"] },
         { name: "Файлы",       icon: "folder-download",          title: "Файлы",              cmd: ["ssabitov-run", "files"] },
         { name: "Терминал",    icon: "utilities-terminal",       ids: ["foot", "footclient"], cmd: ["foot"] },
         { name: "Фото",        icon: "multimedia-photo-viewer",  title: "Просмотр",           cmd: ["ssabitov-run", "viewer"] },

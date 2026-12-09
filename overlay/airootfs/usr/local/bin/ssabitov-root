@@ -33,6 +33,15 @@ firewall)
     on) systemctl enable --now nftables >/dev/null 2>&1 && echo on ;;
     off) systemctl disable --now nftables >/dev/null 2>&1; nft flush ruleset 2>/dev/null; echo off ;;
     *) die "status|on|off" ;; esac ;;
+autoupdate)
+    case "$arg" in
+    status) [ -f /etc/ssabitov/autoupdate.off ] && echo off || echo on
+            cat /var/lib/ssabitov/autoupdate.status 2>/dev/null || echo none
+            [ -f /var/lib/ssabitov/reboot-required ] && echo reboot || echo -;;
+    on)  rm -f /etc/ssabitov/autoupdate.off; systemctl enable --now ssabitov-autoupdate.timer >/dev/null 2>&1; echo on ;;
+    off) mkdir -p /etc/ssabitov; touch /etc/ssabitov/autoupdate.off; echo off ;;
+    now) systemctl start --no-block ssabitov-autoupdate.service ;;
+    *) die "status|on|off|now" ;; esac ;;
 governor)
     case "$arg" in performance|powersave|schedutil|ondemand) ;; *) die "Недопустимый режим" ;; esac
     ok=0; for g in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do [ -w "$g" ] && echo "$arg" > "$g" 2>/dev/null && ok=1; done
@@ -41,5 +50,5 @@ clean-cache)
     if command -v paccache >/dev/null; then paccache -rk1 >/dev/null; paccache -ruk0 >/dev/null; else pacman -Sc --noconfirm >/dev/null; fi ;;
 multilib)
     grep -q '^\[multilib\]' /etc/pacman.conf || printf '\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' >> /etc/pacman.conf ;;
-*) die "использование: ssabitov-root realname|locale|timezone|ntp|settime|hostname|firewall|governor|clean-cache|multilib" ;;
+*) die "использование: ssabitov-root realname|locale|timezone|ntp|settime|hostname|firewall|governor|autoupdate|clean-cache|multilib" ;;
 esac

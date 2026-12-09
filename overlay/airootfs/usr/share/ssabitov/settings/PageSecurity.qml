@@ -6,9 +6,39 @@ Page {
     subtitle: "Файрвол, шифрование и блокировка"
     property string fw: "?"
     property bool crypt: false
+    property bool sandbox: false
+    property string au: "?"
+    readonly property int score: (crypt ? 1 : 0) + (fw === "on" ? 1 : 0) + (sandbox ? 1 : 0) + (au === "on" ? 1 : 0)
     Component.onCompleted: {
+        Sys.q("command -v bwrap >/dev/null && [ -x /usr/local/bin/ssabitov-run ] && echo yes", out => pg.sandbox = out[0] === "yes")
+        if (!Sys.isLive) Sys.root(["autoupdate", "status"], out => pg.au = out[0] || "?")
         Sys.root(["firewall", "status"], out => pg.fw = (out[0] || "?"))
         Sys.q("lsblk -no TYPE | grep -q crypt && echo yes", out => pg.crypt = out[0] === "yes")
+    }
+    Group {
+        title: "Состояние защиты"
+        footer: Sys.isLive ? "Это live-режим: шифрование и автообновления появятся после установки на диск." : ""
+        SRow {
+            first: true; icon: "lock"; iconBg: pg.crypt ? "#30d158" : "#ff9f0a"; title: "Шифрование диска"
+            sub: pg.crypt ? "Включено (LUKS2) — без пароля данные не прочитать" : "Выключено — включается при установке системы"
+            Text { text: pg.crypt ? "✓" : "—"; color: pg.crypt ? Theme.green : Theme.orange; font.pixelSize: 18; font.weight: Font.Bold }
+        }
+        SRow {
+            icon: "shield"; iconBg: pg.fw === "on" ? "#30d158" : "#ff453a"; title: "Файрвол «всё закрыто»"
+            sub: pg.fw === "on" ? "Входящие подключения закрыты" : "Выключен"
+            Text { text: pg.fw === "on" ? "✓" : "!"; color: pg.fw === "on" ? Theme.green : Theme.red; font.pixelSize: 18; font.weight: Font.Bold }
+        }
+        SRow {
+            icon: "grid"; iconBg: pg.sandbox ? "#30d158" : "#ff453a"; title: "Песочница приложений и .exe"
+            sub: pg.sandbox ? "Каждое приложение изолировано (bubblewrap + seccomp)" : "Компоненты песочницы не найдены"
+            Text { text: pg.sandbox ? "✓" : "!"; color: pg.sandbox ? Theme.green : Theme.red; font.pixelSize: 18; font.weight: Font.Bold }
+        }
+        SRow {
+            icon: "refresh"; iconBg: pg.au === "on" ? "#30d158" : "#ff9f0a"; title: "Автообновления безопасности"
+            sub: Sys.isLive ? "Доступно после установки" : (pg.au === "on" ? "Раз в сутки, в фоне" : "Выключены")
+            Text { text: pg.au === "on" ? "✓" : "—"; color: pg.au === "on" ? Theme.green : Theme.orange; font.pixelSize: 18; font.weight: Font.Bold }
+            clickable: true; onClicked: Sys.page = "updates"
+        }
     }
     Group {
         title: "Песочница приложений"

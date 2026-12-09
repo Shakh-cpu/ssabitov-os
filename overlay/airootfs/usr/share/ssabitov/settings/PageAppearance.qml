@@ -12,6 +12,16 @@ Page {
             pg.wall = out[0] || "/usr/share/backgrounds/ssabitov/default.png"; pg.walls = out.slice(1).filter(x => x !== "")
         })
     }
+    // поставить выбранную картинку: копия кладётся в «Изображения → Wallpapers» (чтобы не пропала), путь записывается как обои
+    function useImage(path) {
+        Sys.query(["sh", "-c", 'd="$HOME/Pictures/Wallpapers"; mkdir -p "$d" "$HOME/.config/ssabitov"; f="$1"; case "$f" in "$d"/*) t="$f" ;; *) t="$d/$(basename "$f")"; cp -f "$f" "$t" 2>/dev/null || t="$f" ;; esac; printf "%s" "$t" > "$HOME/.config/ssabitov/wallpaper"; echo "$t"', "sh", path],
+            out => {
+                const t = out[0] || path
+                pg.wall = t
+                if (pg.walls.indexOf(t) < 0) pg.walls = pg.walls.concat([t])
+                Sys.toast("Обои установлены")
+            })
+    }
     function setTheme(light) {
         Sys.set("theme", light ? "light" : "dark")
         // цвета заголовков окон под тему
@@ -96,6 +106,10 @@ Page {
                     }
                 }
             }
+        }
+        SRow {
+            title: "Своя картинка"; sub: "Выберите любое фото JPG или PNG — оно станет обоями"
+            Btn { text: "Выбрать фото…"; primary: true; onClicked: if (Sys.imageChooser) Sys.imageChooser.open(path => pg.useImage(path)) }
         }
         SRow { title: "Папка с обоями"; Btn { text: "Открыть"; onClicked: Sys.run(["ssabitov-run", "files", Sys.home + "/Pictures/Wallpapers"]) } }
     }

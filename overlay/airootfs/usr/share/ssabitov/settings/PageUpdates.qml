@@ -13,7 +13,20 @@ Page {
         checking = true
         Sys.q("checkupdates 2>/dev/null", out => { pg.list = out; pg.checking = false; pg.checked = true })
     }
-    Component.onCompleted: { Sys.q("grep 'starting full system upgrade' /var/log/pacman.log 2>/dev/null | tail -n1 | cut -c2-17", out => pg.last = out[0] || ""); check() }
+    property bool auto: true
+    property string autoSt: ""
+    property bool needReboot: false
+    function readAuto() {
+        if (Sys.isLive) return
+        Sys.root(["autoupdate", "status"], out => {
+            pg.auto = out[0] !== "off"
+            const st = (out[1] || "").split(" ")
+            pg.autoSt = st[0] === "ok" ? "Последняя автоустановка: " + new Date(+st[1] * 1000).toLocaleString(Qt.locale(), "d MMM, HH:mm")
+                      : st[0] === "fail" ? "Последняя попытка не удалась — повторится завтра" : st[0] === "offline" ? "Нет интернета — повторится позже" : "Ещё не запускалась"
+            pg.needReboot = out[2] === "reboot"
+        })
+    }
+    Component.onCompleted: { readAuto(); Sys.q("grep 'starting full system upgrade' /var/log/pacman.log 2>/dev/null | tail -n1 | cut -c2-17", out => pg.last = out[0] || ""); check() }
     Group {
         SRow {
             first: true; icon: "refresh"; iconBg: "#0a84ff"
@@ -23,8 +36,20 @@ Page {
             Btn { visible: pg.list.length > 0; text: "Обновить всё"; primary: true; onClicked: Sys.run(["foot", "-T", "Обновление", "ssabitov-update"]) }
         }
         SRow {
-            title: "Проверять автоматически"; sub: "Уведомление, когда появятся обновления"
-            Toggle { on: Sys.get("autoUpdates", true); onToggled: Sys.set("autoUpdates", !Sys.get("autoUpdates", true)) }
+            visible: !Sys.isLive
+            title: "Автоматические обновления безопасности"
+            sub: pg.autoSt !== "" ? "Раз в сутки, в фоне. " + pg.autoSt : "Раз в сутки, в фоне"
+            Toggle { on: pg.auto; onToggled: { const n = pg.auto ? "off" : "on"; Sys.root(["autoupdate", n], (o, c) => { if (c === 0) pg.auto = n === "on" }) } }
+        }
+        SRow {
+            visible: !Sys.isLive && pg.auto
+            title: "Установить сейчас"; sub: "Запустить автообновление в фоне"
+            Btn { text: "Запустить"; onClicked: { Sys.root(["autoupdate", "now"], () => {}); Sys.toast("Обновление запущено в фоне") } }
+        }
+        SRow {
+            visible: pg.needReboot
+            icon: "refresh"; iconBg: "#ff9f0a"; title: "Нужна перезагрузка"; sub: "Обновилось ядро системы"
+            Btn { text: "Перезагрузить"; primary: true; onClicked: Sys.run(["systemctl", "reboot"]) }
         }
     }
     Group {

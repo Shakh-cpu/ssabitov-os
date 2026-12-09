@@ -66,6 +66,8 @@ exec ssabitov-portal
 exec /usr/bin/foot --server
 # быстрые приложения: тихо загружаются в память после входа
 exec ssabitov-preload
+# звук входа
+exec ssabitov-sound login
 # автоблокировку и выключение экрана запускает оболочка (настраивается в «Настройках»)
 # закрыли крышку ноутбука — экран блокировки (можно выключить в «Настройках»)
 bindswitch --locked lid:on exec $shell lid

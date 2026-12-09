@@ -1,0 +1,31 @@
+#!/bin/sh
+# Автоматические обновления безопасности Ssabitov OS (запускается таймером от root).
+# Arch не поддерживает «частичные» обновления, поэтому ставится полное, согласованное обновление.
+[ -d /run/archiso ] && exit 0
+[ "$(id -u)" = 0 ] || { echo "нужен root" >&2; exit 1; }
+S=/var/lib/ssabitov; mkdir -p "$S"
+LOG=$S/autoupdate.log
+[ -f /etc/ssabitov/autoupdate.off ] && [ "$1" != "--force" ] && exit 0
+# не мешаем ручному pacman и не обновляемся на низком заряде
+[ -e /var/lib/pacman/db.lck ] && exit 0
+for b in /sys/class/power_supply/BAT*; do
+  [ -d "$b" ] || continue
+  st=$(cat "$b/status" 2>/dev/null); cap=$(cat "$b/capacity" 2>/dev/null || echo 100)
+  [ "$st" = Discharging ] && [ "$cap" -lt 40 ] && exit 0
+done
+# есть ли интернет
+timeout 8 curl -fsI https://archlinux.org >/dev/null 2>&1 || ping -c1 -W3 1.1.1.1 >/dev/null 2>&1 || { echo "offline" > $S/autoupdate.status; exit 0; }
+{
+  echo "=== $(date '+%F %T') ==="
+  OLDK=$(pacman -Q linux 2>/dev/null)
+  pacman -Sy --noconfirm --needed archlinux-keyring
+  if pacman -Su --noconfirm; then
+    NEWK=$(pacman -Q linux 2>/dev/null)
+    echo "ok $(date +%s)" > $S/autoupdate.status
+    [ "$OLDK" != "$NEWK" ] && touch $S/reboot-required
+  else
+    echo "fail $(date +%s)" > $S/autoupdate.status
+  fi
+} >>"$LOG" 2>&1
+tail -n 400 "$LOG" > "$LOG.tmp" && mv "$LOG.tmp" "$LOG"
+exit 0

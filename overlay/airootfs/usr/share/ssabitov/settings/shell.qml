@@ -13,39 +13,14 @@ ShellRoot {
     AppWindow {
         id: win
         appTitle: "Настройки"
-        w0: 1040
-        h0: 700
-        bgColor: Theme.light ? "#ececf0" : "#17181e"
+        w0: 1100
+        h0: 720
+        overlayBar: true
+        ctrlRight: true
+        cornerRad: 22
+        bgColor: Sys.winBg
 
-        readonly property var pages: [
-            { group: "Подключения" },
-            { id: "wifi", t: "Wi-Fi и сеть", i: "wifi", c: "#0a84ff", k: "интернет вайфай сеть ip кабель ethernet" },
-            { id: "bt", t: "Bluetooth", i: "bluetooth", c: "#0a84ff", k: "блютуз наушники колонка мышь" },
-            { group: "Система" },
-            { id: "sound", t: "Звук", i: "volume", c: "#ff375f", k: "громкость микрофон динамики наушники" },
-            { id: "display", t: "Экран", i: "monitor", c: "#5e5ce6", k: "разрешение масштаб ночной режим яркость монитор частота" },
-            { id: "appearance", t: "Внешний вид", i: "palette", c: "#bf5af2", k: "тема светлая тёмная цвет акцент обои анимации" },
-            { id: "desktop", t: "Рабочий стол и Dock", i: "dock", c: "#64d2ff", k: "док панель часы значки размер" },
-            { id: "notif", t: "Уведомления", i: "bell", c: "#ff453a", k: "не беспокоить уведомления" },
-            { id: "energy", t: "Аккумулятор и питание", i: "battery", c: "#30d158", k: "батарея питание сон блокировка экран выключение" },
-            { group: "Пользователь" },
-            { id: "user", t: "Пользователь и пароль", i: "user", c: "#8e8e93", k: "пароль имя аккаунт" },
-            { id: "lang", t: "Язык и регион", i: "globe", c: "#0a84ff", k: "язык русский английский раскладка регион" },
-            { id: "time", t: "Дата и время", i: "clock", c: "#ff9f0a", k: "время дата часовой пояс алматы" },
-            { id: "security", t: "Безопасность", i: "shield", c: "#30d158", k: "файрвол защита шифрование блокировка" },
-            { group: "Ввод" },
-            { id: "keyboard", t: "Клавиатура", i: "keyboard", c: "#8e8e93", k: "клавиатура раскладка повтор язык переключение" },
-            { id: "mouse", t: "Мышь и тачпад", i: "mouse", c: "#8e8e93", k: "мышь тачпад скорость прокрутка курсор" },
-            { id: "shortcuts", t: "Горячие клавиши", i: "command", c: "#8e8e93", k: "сочетания клавиши горячие" },
-            { group: "Программы" },
-            { id: "defaults", t: "Приложения по умолчанию", i: "star", c: "#ff9f0a", k: "браузер по умолчанию открывать" },
-            { id: "apps", t: "Программы", i: "grid", c: "#5e5ce6", k: "удалить установить приложения программы" },
-            { id: "games", t: "Игры", i: "gamepad", c: "#ff375f", k: "игры steam fps производительность игровой режим" },
-            { group: "Обслуживание" },
-            { id: "storage", t: "Память и диск", i: "disk", c: "#8e8e93", k: "память диск место очистка кэш корзина озу" },
-            { id: "updates", t: "Обновления", i: "refresh", c: "#0a84ff", k: "обновления обновить" },
-            { id: "about", t: "О системе", i: "info", c: "#8e8e93", k: "о системе версия процессор имя компьютера" }
-        ]
+        readonly property var pages: Sys.pageDefs
         property string query: ""
         readonly property var shown: pages.filter(p => p.group ? query === "" : (query === "" || (p.t + " " + p.k).toLowerCase().indexOf(query.toLowerCase()) !== -1))
         function pageFile(id) {
@@ -56,94 +31,114 @@ ShellRoot {
             return (m[id] || "PageAbout") + ".qml"
         }
 
-        // ---------- боковое меню ----------
+        // ---------- логотип в шапке ----------
+        Row {
+            id: brand
+            x: 24; y: 10; spacing: 12
+            Image {
+                source: Theme.assets + "logo-app.svg"; sourceSize: Qt.size(96, 96); width: 44; height: 44; smooth: true
+                anchors.verticalCenter: parent.verticalCenter
+                NumberAnimation on rotation { from: -25; to: 0; duration: 700; easing.type: Easing.OutBack }
+            }
+            Column {
+                anchors.verticalCenter: parent.verticalCenter
+                Text { text: "Ssabitov"; color: Theme.fg; font.family: Theme.font; font.pixelSize: 21; font.weight: Font.Bold }
+                Text { text: "Настройки"; color: Theme.dim; font.family: Theme.font; font.pixelSize: 13 }
+            }
+        }
+
+        // ---------- боковая панель ----------
         Rectangle {
             id: side
-            width: 250; height: parent.height
-            color: Theme.light ? "#e2e2e7" : "#1e2028"
-            Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Theme.stroke }
+            x: 14; y: 70; width: 282; height: parent.height - 70 - 14
+            radius: 20
+            color: Sys.panelBg
+            border.width: 1; border.color: Sys.cardLine
 
-            // логотип системы
-            Row {
-                id: brand
-                x: 18; y: 16; spacing: 10
-                Image {
-                    source: Theme.assets + "logo-app.svg"; sourceSize: Qt.size(84, 84); width: 34; height: 34; smooth: true
-                    anchors.verticalCenter: parent.verticalCenter
-                    NumberAnimation on rotation { from: -25; to: 0; duration: 700; easing.type: Easing.OutBack }
-                }
-                Column {
-                    anchors.verticalCenter: parent.verticalCenter
-                    Text { text: "Ssabitov"; color: Theme.fg; font.family: Theme.font; font.pixelSize: 16; font.weight: Font.Bold }
-                    Text { text: "Настройки"; color: Theme.faint; font.family: Theme.font; font.pixelSize: 11 }
-                }
-            }
             // карточка пользователя
-            Item {
+            Rectangle {
                 id: me
-                x: 12; anchors.top: brand.bottom; anchors.topMargin: 12; width: parent.width - 24; height: 58
-                Rectangle { anchors.fill: parent; radius: 10; color: Theme.hover; opacity: um.containsMouse ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 120 } } }
+                x: 10; y: 10; width: parent.width - 20; height: 84; radius: 16
+                color: um.containsMouse ? "#22ffffff" : "#12ffffff"
+                border.width: 1; border.color: Sys.cardLine
+                Behavior on color { ColorAnimation { duration: 140 } }
                 Rectangle {
-                    x: 8; anchors.verticalCenter: parent.verticalCenter
-                    width: 40; height: 40; radius: 20
-                    gradient: Gradient { GradientStop { position: 0; color: "#ff7a59" } GradientStop { position: 1; color: "#5b4bff" } }
-                    Text { anchors.centerIn: parent; text: (Sys.realName || "S").charAt(0).toUpperCase(); color: "white"; font.family: Theme.font; font.pixelSize: 18; font.weight: Font.Bold }
+                    id: av
+                    x: 12; anchors.verticalCenter: parent.verticalCenter
+                    width: 62; height: 62; radius: 31
+                    gradient: Gradient { GradientStop { position: 0; color: "#7a1218" } GradientStop { position: 1; color: "#14080a" } }
+                    border.width: 1; border.color: "#33ff5a5a"
+                    Image { anchors.centerIn: parent; source: Theme.assets + "logo-mark.svg"; sourceSize: Qt.size(120, 90); width: 38; height: 28; smooth: true }
                 }
                 Column {
-                    x: 58; anchors.verticalCenter: parent.verticalCenter
-                    Text { text: Sys.realName || Sys.user; color: Theme.fg; font.family: Theme.font; font.pixelSize: 13; font.weight: Font.DemiBold }
-                    Text { text: "Учётная запись Ssabitov"; color: Theme.faint; font.family: Theme.font; font.pixelSize: 11 }
+                    x: 86; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 86 - 34
+                    spacing: 2
+                    Text { width: parent.width; elide: Text.ElideRight; text: Sys.realName || Sys.user; color: Theme.fg; font.family: Theme.font; font.pixelSize: 17; font.weight: Font.DemiBold }
+                    Text { text: "Учётная запись Ssabitov"; color: Theme.dim; font.family: Theme.font; font.pixelSize: 12 }
                 }
+                Text { anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter; text: "›"; color: Theme.dim; font.pixelSize: 24 }
                 MouseArea { id: um; anchors.fill: parent; hoverEnabled: true; onClicked: Sys.page = "user" }
             }
             // поиск
             Rectangle {
                 id: searchBox
-                x: 12; anchors.top: me.bottom; anchors.topMargin: 10
-                width: parent.width - 24; height: 30; radius: 8
-                color: Theme.light ? "#d4d4da" : "#2a2c36"
-                border.color: si.activeFocus ? Theme.accent : "transparent"; border.width: 2
-                Image { x: 9; anchors.verticalCenter: parent.verticalCenter; source: Theme.assets + "icons/search-dark2.svg"; sourceSize: Qt.size(30, 30); width: 14; height: 14 }
+                x: 10; anchors.top: me.bottom; anchors.topMargin: 10
+                width: parent.width - 20; height: 42; radius: 13
+                color: "#14ffffff"
+                border.color: si.activeFocus ? Theme.accent : Sys.cardLine; border.width: si.activeFocus ? 2 : 1
+                Image { x: 14; anchors.verticalCenter: parent.verticalCenter; source: Theme.assets + "icons/search.svg"; sourceSize: Qt.size(40, 40); width: 18; height: 18; opacity: 0.85 }
                 TextInput {
                     id: si
-                    x: 30; width: parent.width - 40; anchors.verticalCenter: parent.verticalCenter
-                    color: Theme.fg; font.family: Theme.font; font.pixelSize: 13; clip: true; selectionColor: Theme.accent
+                    x: 44; width: parent.width - 56; anchors.verticalCenter: parent.verticalCenter
+                    color: Theme.fg; font.family: Theme.font; font.pixelSize: 15; clip: true; selectionColor: Theme.accent
                     onTextChanged: { win.query = text; const f = win.shown.filter(p => !p.group); if (text !== "" && f.length > 0) Sys.page = f[0].id }
                     Keys.onEscapePressed: text = ""
                 }
-                Text { x: 30; anchors.verticalCenter: parent.verticalCenter; visible: si.text === ""; text: "Поиск"; color: Theme.faint; font.family: Theme.font; font.pixelSize: 13 }
+                Text { x: 44; anchors.verticalCenter: parent.verticalCenter; visible: si.text === ""; text: "Поиск"; color: Theme.dim; font.family: Theme.font; font.pixelSize: 15 }
             }
             ListView {
                 id: nav
-                anchors.top: searchBox.bottom; anchors.topMargin: 8
-                anchors.bottom: parent.bottom; anchors.bottomMargin: 8
-                x: 8; width: parent.width - 16
+                anchors.top: searchBox.bottom; anchors.topMargin: 6
+                anchors.bottom: parent.bottom; anchors.bottomMargin: 10
+                x: 10; width: parent.width - 20
                 clip: true; boundsBehavior: Flickable.StopAtBounds
                 model: win.shown
+                currentIndex: win.shown.findIndex(p => p.id === Sys.page)
+                highlightFollowsCurrentItem: true
+                highlightMoveDuration: Theme.normal
+                highlightMoveVelocity: -1
+                highlight: Rectangle {
+                    radius: 12
+                    gradient: Gradient { GradientStop { position: 0; color: Qt.lighter(Theme.accent, 1.12) } GradientStop { position: 1; color: Qt.darker(Theme.accent, 1.12) } }
+                    border.width: 1; border.color: "#44ffffff"
+                    width: nav.width; height: 40
+                }
                 delegate: Item {
                     id: it
                     required property var modelData
-                    width: nav.width; height: modelData.group ? 30 : 34
-                    Text { visible: !!it.modelData.group; x: 10; anchors.bottom: parent.bottom; anchors.bottomMargin: 5; text: it.modelData.group || ""; color: Theme.faint; font.family: Theme.font; font.pixelSize: 11; font.weight: Font.DemiBold }
+                    readonly property bool cur: Sys.page === modelData.id
+                    width: nav.width; height: modelData.group ? 34 : 40
+                    Text { visible: !!it.modelData.group; x: 10; anchors.bottom: parent.bottom; anchors.bottomMargin: 6; text: it.modelData.group || ""; color: Theme.dim; font.family: Theme.font; font.pixelSize: 13 }
                     Rectangle {
-                        visible: !it.modelData.group
-                        anchors.fill: parent; anchors.topMargin: 1; anchors.bottomMargin: 1; radius: 8
-                        color: Sys.page === it.modelData.id ? Theme.accent : (nm.containsMouse ? Theme.hover : "transparent")
-                        Behavior on color { ColorAnimation { duration: 140 } }
+                        visible: !it.modelData.group && !it.cur && nm.containsMouse
+                        anchors.fill: parent; radius: 12; color: "#14ffffff"
                     }
                     Rectangle {
                         visible: !it.modelData.group
                         x: 8; anchors.verticalCenter: parent.verticalCenter
-                        width: 22; height: 22; radius: 6; color: it.modelData.c || "transparent"
-                        border.color: Sys.page === it.modelData.id ? "#66ffffff" : "transparent"
-                        Image { anchors.centerIn: parent; source: it.modelData.i ? Theme.iconW(it.modelData.i) : ""; sourceSize: Qt.size(30, 30); width: 14; height: 14 }
+                        width: 30; height: 30; radius: 9
+                        gradient: Gradient { GradientStop { position: 0; color: Qt.lighter(it.modelData.c || "#888", 1.2) } GradientStop { position: 1; color: Qt.darker(it.modelData.c || "#888", 1.15) } }
+                        border.width: 1; border.color: "#2effffff"
+                        scale: it.cur ? 1.06 : 1
+                        Behavior on scale { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutBack } }
+                        Image { anchors.centerIn: parent; source: it.modelData.i ? Theme.iconW(it.modelData.i) : ""; sourceSize: Qt.size(40, 40); width: 17; height: 17; smooth: true }
                     }
                     Text {
                         visible: !it.modelData.group
-                        x: 38; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 44; elide: Text.ElideRight
+                        x: 48; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 56; elide: Text.ElideRight
                         text: it.modelData.t || ""
-                        color: Sys.page === it.modelData.id ? "white" : Theme.fg
-                        font.family: Theme.font; font.pixelSize: 13
+                        color: it.cur ? "white" : Theme.fg
+                        font.family: Theme.font; font.pixelSize: 15; font.weight: it.cur ? Font.DemiBold : Font.Normal
                     }
                     MouseArea { id: nm; anchors.fill: parent; enabled: !it.modelData.group; hoverEnabled: true; onClicked: Sys.page = it.modelData.id }
                 }
@@ -153,7 +148,7 @@ ShellRoot {
         // ---------- содержимое ----------
         Item {
             id: content
-            anchors.left: side.right; anchors.right: parent.right; anchors.top: parent.top; anchors.bottom: parent.bottom
+            anchors.left: side.right; anchors.right: parent.right; anchors.top: parent.top; anchors.bottom: parent.bottom; anchors.leftMargin: 6
             Loader {
                 id: loader
                 anchors.fill: parent
@@ -167,6 +162,9 @@ ShellRoot {
                 NumberAnimation { target: loader.item; property: "contentY"; from: -14; to: 0; duration: Theme.slow; easing.type: Easing.OutCubic }
             }
         }
+
+        // ---------- выбор картинки (обои) ----------
+        ImageChooser { id: imgChooser; anchors.fill: parent; Component.onCompleted: Sys.imageChooser = imgChooser }
 
         // ---------- всплывающий список для Pick ----------
         Item {

@@ -1,0 +1,118 @@
+# Ssabitov boot splash: logo, SSABITOV, red progress bar. No other text.
+Window.SetBackgroundTopColor(0, 0, 0);
+Window.SetBackgroundBottomColor(0, 0, 0);
+
+W = Window.GetWidth();
+H = Window.GetHeight();
+s = W / 1672.0;
+if (H / 941.0 > s) s = H / 941.0;   # cover
+
+bgimg = Image("bg.png");
+bg = Sprite(bgimg.Scale(W, H));
+bg.SetZ(-100);
+
+# --- logo
+logoimg = Image("logo.png");
+lw = logoimg.GetWidth() * s; lh = logoimg.GetHeight() * s;
+logo = Sprite(logoimg.Scale(lw, lh));
+logo.SetX(W * 845 / 1672 - lw / 2);
+logo.SetY(H * 428 / 941 - lh / 2);
+logo.SetZ(10);
+logo.SetOpacity(0);
+
+# --- wordmark
+txtimg = Image("text.png");
+tw = txtimg.GetWidth() * s; th = txtimg.GetHeight() * s;
+txt = Sprite(txtimg.Scale(tw, th));
+txt.SetX(W * 835 / 1672 - tw / 2);
+txt.SetY(H * 509 / 941 - th / 2);
+txt.SetZ(10);
+txt.SetOpacity(0);
+
+# --- progress bar
+bw = 410 * s; bh = 4 * s; if (bh < 3) bh = 3;
+bx = W * 630 / 1672; by = H * 632 / 941 - bh / 2;
+trackimg = Image("track.png");
+track = Sprite(trackimg.Scale(bw, bh));
+track.SetPosition(bx, by, 10);
+track.SetOpacity(0);
+fillimg = Image("fill.png");
+fill = Sprite();
+fill.SetPosition(bx, by, 11);
+glowimg = Image("glow.png");
+gs = 40 * s;
+glow = Sprite(glowimg.Scale(gs, gs));
+glow.SetZ(12);
+glow.SetOpacity(0);
+
+shown = 0.0;
+real = 0.0;
+t = 0;
+quitting = 0;
+qt = 0;
+
+fun set_fill(p) {
+  if (p < 0.01) p = 0.01;
+  if (p > 1) p = 1;
+  fill.SetImage(fillimg.Scale(bw * p, bh));
+  glow.SetPosition(bx + bw * p - gs / 2, by + bh / 2 - gs / 2, 12);
+}
+set_fill(0.01);
+
+fun refresh() {
+  t = t + 1;
+  sec = t / 50.0;
+  # fade-in
+  a = sec / 0.7; if (a > 1) a = 1;
+  logo.SetOpacity(a);
+  b = (sec - 0.25) / 0.7; if (b < 0) b = 0; if (b > 1) b = 1;
+  txt.SetOpacity(b);
+  c = (sec - 0.5) / 0.5; if (c < 0) c = 0; if (c > 1) c = 1;
+  track.SetOpacity(c);
+  fill.SetOpacity(c);
+  # target: the real progress, with a time-based floor so it always moves
+  floor = 1 - 1 / (1 + sec * 0.9); floor = floor * 0.92;
+  target = real; if (floor > target) target = floor;
+  shown = shown + (target - shown) * 0.12;
+  set_fill(shown);
+  # pulse the glow on the bar head
+  pulse = 0.55 + 0.45 * Math.Sin(sec * 5.0);
+  glow.SetOpacity(c * pulse);
+  if (quitting) {
+    qt = qt + 1;
+    f = 1 - qt / 25.0; if (f < 0) f = 0;
+    logo.SetOpacity(f); txt.SetOpacity(f); track.SetOpacity(f); fill.SetOpacity(f); glow.SetOpacity(0);
+  }
+}
+Plymouth.SetRefreshFunction(refresh);
+
+fun progress(time, p) { real = p; }
+Plymouth.SetBootProgressFunction(progress);
+
+# --- disk password prompt (LUKS): field with dots only
+fieldimg = Image("field.png");
+field = Sprite(fieldimg.Scale(320 * s, 44 * s));
+field.SetPosition(W * 835 / 1672 - 160 * s, H * 700 / 941, 20);
+field.SetOpacity(0);
+dotimg = Image("dot.png");
+dots = [];
+for (i = 0; i < 24; i++) { dots[i] = Sprite(dotimg.Scale(12 * s, 12 * s)); dots[i].SetOpacity(0); dots[i].SetZ(21); }
+
+fun password_cb(prompt, bullets) {
+  field.SetOpacity(1);
+  n = bullets; if (n > 24) n = 24;
+  for (i = 0; i < 24; i++) {
+    dots[i].SetPosition(W * 835 / 1672 - 150 * s + i * 12.5 * s, H * 700 / 941 + 16 * s, 21);
+    if (i < n) dots[i].SetOpacity(1); else dots[i].SetOpacity(0);
+  }
+}
+Plymouth.SetDisplayPasswordFunction(password_cb);
+
+fun normal_cb() {
+  field.SetOpacity(0);
+  for (i = 0; i < 24; i++) dots[i].SetOpacity(0);
+}
+Plymouth.SetDisplayNormalFunction(normal_cb);
+
+fun quit_cb() { quitting = 1; real = 1; }
+Plymouth.SetQuitFunction(quit_cb);

@@ -115,6 +115,8 @@ ln -sf /usr/lib/systemd/system/bluetooth.service      "$ROOT/etc/systemd/system/
 ln -sf /usr/lib/systemd/system/nftables.service       "$W/nftables.service"
 ln -sf /usr/lib/systemd/system/systemd-oomd.service   "$W/systemd-oomd.service"
 ln -sf /usr/lib/systemd/system/vmtoolsd.service       "$W/vmtoolsd.service"
+mkdir -p "$ROOT/etc/systemd/system/timers.target.wants"
+ln -sf /etc/systemd/system/ssabitov-autoupdate.timer "$ROOT/etc/systemd/system/timers.target.wants/ssabitov-autoupdate.timer"
 # быстрая загрузка: службы, которые только задерживают старт
 for u in NetworkManager-wait-online.service reflector.service archlinux-keyring-wkd-sync.timer man-db.timer systemd-networkd-wait-online.service; do
   ln -sf /dev/null "$ROOT/etc/systemd/system/$u"

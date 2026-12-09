@@ -7,7 +7,7 @@ Rectangle {
     property string placeholder: ""
     property bool password: false
     signal accepted()
-    width: 220; height: 30; radius: 7
+    width: 220; height: 36; radius: 10
     color: Theme.light ? "#ffffff" : "#26000000"
     border.color: input.activeFocus ? Theme.accent : Theme.stroke; border.width: input.activeFocus ? 2 : 1
     TextInput {
@@ -15,7 +15,7 @@ Rectangle {
         anchors.fill: parent; anchors.leftMargin: 9; anchors.rightMargin: 9
         verticalAlignment: TextInput.AlignVCenter
         color: Theme.fg; selectionColor: Theme.accent; clip: true
-        font.family: Theme.font; font.pixelSize: 13
+        font.family: Theme.font; font.pixelSize: 14
         echoMode: f.password ? TextInput.Password : TextInput.Normal
         Keys.onReturnPressed: f.accepted()
     }

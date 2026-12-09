@@ -13,6 +13,43 @@ Singleton {
 
     // ---------- settings.json ----------
     property var cfg: ({})
+    readonly property var pageDefs: [
+        { group: "Подключения" },
+        { id: "wifi", t: "Wi-Fi и сеть", i: "wifi", c: "#0a84ff", k: "интернет вайфай сеть ip кабель ethernet" },
+        { id: "bt", t: "Bluetooth", i: "bluetooth", c: "#0a84ff", k: "блютуз наушники колонка мышь" },
+        { group: "Система" },
+        { id: "sound", t: "Звук", i: "volume", c: "#ff375f", k: "громкость микрофон динамики наушники" },
+        { id: "display", t: "Экран", i: "monitor", c: "#5e5ce6", k: "разрешение масштаб ночной режим яркость монитор частота" },
+        { id: "appearance", t: "Внешний вид", i: "palette", c: "#bf5af2", k: "тема светлая тёмная цвет акцент обои анимации" },
+        { id: "desktop", t: "Рабочий стол и Dock", i: "dock", c: "#64d2ff", k: "док панель часы значки размер" },
+        { id: "notif", t: "Уведомления", i: "bell", c: "#ff453a", k: "не беспокоить уведомления" },
+        { id: "energy", t: "Аккумулятор и питание", i: "battery", c: "#30d158", k: "батарея питание сон блокировка экран выключение" },
+        { group: "Пользователь" },
+        { id: "user", t: "Пользователь и пароль", i: "user", c: "#8e8e93", k: "пароль имя аккаунт" },
+        { id: "lang", t: "Язык и регион", i: "globe", c: "#0a84ff", k: "язык русский английский раскладка регион" },
+        { id: "time", t: "Дата и время", i: "clock", c: "#ff9f0a", k: "время дата часовой пояс алматы" },
+        { id: "security", t: "Безопасность", i: "shield", c: "#30d158", k: "файрвол защита шифрование блокировка" },
+        { group: "Ввод" },
+        { id: "keyboard", t: "Клавиатура", i: "keyboard", c: "#8e8e93", k: "клавиатура раскладка повтор язык переключение" },
+        { id: "mouse", t: "Мышь и тачпад", i: "mouse", c: "#8e8e93", k: "мышь тачпад скорость прокрутка курсор" },
+        { id: "shortcuts", t: "Горячие клавиши", i: "command", c: "#8e8e93", k: "сочетания клавиши горячие" },
+        { group: "Программы" },
+        { id: "defaults", t: "Приложения по умолчанию", i: "star", c: "#ff9f0a", k: "браузер по умолчанию открывать" },
+        { id: "apps", t: "Программы", i: "grid", c: "#5e5ce6", k: "удалить установить приложения программы" },
+        { id: "games", t: "Игры", i: "gamepad", c: "#ff375f", k: "игры steam fps производительность игровой режим" },
+        { group: "Обслуживание" },
+        { id: "storage", t: "Память и диск", i: "disk", c: "#8e8e93", k: "память диск место очистка кэш корзина озу" },
+        { id: "updates", t: "Обновления", i: "refresh", c: "#0a84ff", k: "обновления обновить" },
+        { id: "about", t: "О системе", i: "info", c: "#8e8e93", k: "о системе версия процессор имя компьютера" }
+    ]
+
+    // палитра «Настроек»
+    readonly property color winBg: Theme.light ? "#f4f5f9" : "#f2101322"
+    readonly property color panelBg: Theme.light ? "#e9eaf0" : "#b3181c30"
+    readonly property color cardBg: Theme.light ? "#ffffff" : "#99202642"
+    readonly property color cardLine: Theme.light ? "#14000000" : "#1affffff"
+    function lighter(c, f) { return Qt.lighter(c, f) }
+    function pageInfo(id) { for (const p of pageDefs) if (p.id === id) return p; return pageDefs[1] }
     function get(k, d) { return cfg[k] !== undefined ? cfg[k] : d }
     function set(k, v) {
         let c = Object.assign({}, cfg); c[k] = v; cfg = c
@@ -65,6 +102,7 @@ Singleton {
     property bool isLive: false
     property string page: Quickshell.env("SSABITOV_SETTINGS_PAGE") || "wifi"
     property var picker: null          // всплывающий список окна
+    property var imageChooser: null    // окно выбора картинки (обои)
     Component.onCompleted: refreshIdentity()
     function refreshIdentity() {
         q('cat /etc/hostname 2>/dev/null; getent passwd "$USER" | cut -d: -f5 | cut -d, -f1; test -d /run/archiso && echo LIVE', out => {

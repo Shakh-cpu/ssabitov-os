@@ -33,8 +33,11 @@ case "$act" in
     cur=$(printf '%s' "$tree" | jq -r --argjson id "$id" '[.. | objects | select(.id? == $id)][0].rect | "\(.x) \(.y) \(.width) \(.height)"' 2>/dev/null)
     [ -n "$ws" ] && [ "$ws" != "null" ] || exit 0
     [ -f "$S/$id" ] || printf '%s\n' "$cur" > "$S/$id"
-    set -- $ws
-    swaymsg "[con_id=$id] floating enable, resize set width $3 px height $4 px, move absolute position $1 px $2 px" >/dev/null ;;
+    # рамка и шапка окна (у окон со строкой заголовка рамка есть) — вычитаем, чтобы окно точно легло в рабочую область
+    ex=$(printf '%s' "$tree" | jq -r --argjson id "$id" '[.. | objects | select(.id? == $id)][0] | "\((.rect.width - (.window_rect.width // .rect.width))) \((.rect.height - (.window_rect.height // .rect.height)))"' 2>/dev/null)
+    set -- $ws $ex
+    w=$(( $3 - ${5:-0} )); h=$(( $4 - ${6:-0} ))
+    swaymsg "[con_id=$id] floating enable, resize set width $w px height $h px, move absolute position $1 px $2 px" >/dev/null ;;
   restore)
     [ -f "$S/$id" ] || exit 0
     set -- $(cat "$S/$id"); rm -f "$S/$id"

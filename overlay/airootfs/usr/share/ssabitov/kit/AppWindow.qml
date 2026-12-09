@@ -1,7 +1,7 @@
 // =====================================================================
 //  Окно приложения Ssabitov — в стиле macOS.
-//   • слева три кнопки: красная — закрыть, жёлтая — свернуть, зелёная — на весь экран
-//     (с Alt зелёная просто растягивает окно по рабочей области);
+//   • слева три кнопки: красная — закрыть, жёлтая — свернуть, зелёная — растянуть окно
+//     по рабочей области (шапка и панели остаются видны); с Alt — полный экран (как F11);
 //   • название по центру, скруглённые углы, плавное появление и закрытие;
 //   • за шапку окно перетаскивается левой кнопкой мыши, двойной клик — растянуть;
 //   • за любой край и угол окно можно растягивать;
@@ -22,6 +22,9 @@ FloatingWindow {
     property int h0: 620
     property color bgColor: Theme.window          // цвет окна и шапки
     default property alias content: body.data
+    property bool overlayBar: false               // шапка прозрачная поверх содержимого (приложение рисует свою)
+    property bool ctrlRight: false                // кнопки справа в стиле Windows (— ☐ ✕) вместо трёх «светофоров»
+    property real cornerRad: 12
     property bool maxed: false                    // окно растянуто по рабочей области
     readonly property bool keepAlive: Quickshell.env("SSABITOV_KEEP") === "1"
     readonly property bool preload: Quickshell.env("SSABITOV_PRELOAD") === "1"
@@ -30,7 +33,7 @@ FloatingWindow {
     readonly property bool fs: !!screen && width >= screen.width && height >= screen.height
     readonly property int barH: 38
     readonly property int edge: 5                 // толщина «ловушки» для растягивания
-    readonly property real rad: (fs || maxed) ? 0 : 12
+    readonly property real rad: (fs || maxed) ? 0 : cornerRad
     property bool closing: false
 
     title: appTitle
@@ -112,7 +115,7 @@ FloatingWindow {
         Item {
             id: body
             clip: true
-            x: 1; y: w.fs ? 0 : w.barH
+            x: 1; y: (w.fs || w.overlayBar) ? 0 : w.barH
             width: parent.width - 2
             height: parent.height - y - (w.rad > 0 ? w.rad : 1)
             Behavior on y { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic } }
@@ -125,16 +128,17 @@ FloatingWindow {
             readonly property bool act: bar.Window.active !== false
             // в полном экране шапка прячется и выезжает у верхнего края
             property bool peek: false
-            y: (w.fs && !peek && !lights.hot) ? -w.barH - 2 : 0
+            y: (w.fs && !peek && !lights.hot && !rc.hot) ? -w.barH - 2 : 0
             z: 20
             Behavior on y { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic } }
             Rectangle {   // подложка шапки в полном экране (чтобы поверх содержимого читалась)
                 anchors.fill: parent; visible: w.fs; color: w.bgColor
                 Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.stroke }
             }
-            Rectangle { visible: !w.fs; anchors.bottom: parent.bottom; anchors.bottomMargin: 0; x: 1; width: parent.width - 2; height: 1; color: Theme.stroke }
+            Rectangle { visible: !w.fs && !w.overlayBar; anchors.bottom: parent.bottom; anchors.bottomMargin: 0; x: 1; width: parent.width - 2; height: 1; color: Theme.stroke }
 
             Text {
+                visible: !w.overlayBar
                 anchors.centerIn: parent
                 width: Math.max(0, parent.width - 2 * 96)
                 horizontalAlignment: Text.AlignHCenter
@@ -164,6 +168,7 @@ FloatingWindow {
             // три кнопки слева, как в macOS
             Item {
                 id: lights
+                visible: !w.ctrlRight
                 x: 14; anchors.verticalCenter: parent.verticalCenter
                 width: 3 * 12 + 2 * 8; height: 20
                 readonly property bool hot: grp.containsMouse
@@ -189,7 +194,7 @@ FloatingWindow {
                                 anchors.centerIn: parent
                                 width: 8; height: 8
                                 visible: lights.hot && dot.colored
-                                property bool fullState: w.fs
+                                property bool fullState: w.fs || w.maxed
                                 onVisibleChanged: if (visible) requestPaint()
                                 onFullStateChanged: requestPaint()
                                 onPaint: {
@@ -213,10 +218,56 @@ FloatingWindow {
                                     const a = dot.modelData.a
                                     if (a === "close") w.closeWin()
                                     else if (a === "min") w.minimize()
-                                    else if (m.modifiers & Qt.AltModifier) w.toggleMax()
-                                    else w.toggleFull()
+                                    else if (m.modifiers & Qt.AltModifier) w.toggleFull()
+                                    else w.toggleMax()
                                 }
                             }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ----- кнопки справа (стиль Windows) -----
+        Row {
+            id: rc
+            visible: w.ctrlRight
+            z: 25
+            anchors.right: parent.right; anchors.rightMargin: 10; y: bar.y + 8
+            spacing: 2
+            readonly property bool hot: hv.hovered
+            HoverHandler { id: hv }
+            Repeater {
+                model: ["min", "max", "close"]
+                Rectangle {
+                    id: cb
+                    required property string modelData
+                    width: 42; height: 32; radius: 8
+                    color: cm.pressed ? (modelData === "close" ? "#c50f1f" : "#33ffffff")
+                         : cm.containsMouse ? (modelData === "close" ? "#e81123" : "#22ffffff") : "transparent"
+                    Behavior on color { ColorAnimation { duration: 90 } }
+                    readonly property color ink: bar.act || cm.containsMouse ? "#f2f4fa" : "#8b93a8"
+                    Rectangle { visible: cb.modelData === "min"; anchors.centerIn: parent; width: 11; height: 1.3; color: cb.ink }
+                    Rectangle {
+                        visible: cb.modelData === "max" && !(w.maxed || w.fs); anchors.centerIn: parent
+                        width: 10; height: 10; radius: 1.5; color: "transparent"; border.width: 1.3; border.color: cb.ink
+                    }
+                    Item {
+                        visible: cb.modelData === "max" && (w.maxed || w.fs); anchors.centerIn: parent; width: 11; height: 11
+                        Rectangle { x: 2; y: 0; width: 9; height: 9; radius: 1.5; color: "transparent"; border.width: 1.3; border.color: cb.ink }
+                        Rectangle { x: 0; y: 2; width: 9; height: 9; radius: 1.5; color: "transparent"; border.width: 1.3; border.color: cb.ink }
+                    }
+                    Item {
+                        visible: cb.modelData === "close"; anchors.centerIn: parent; width: 12; height: 12
+                        Rectangle { anchors.centerIn: parent; width: 15; height: 1.3; rotation: 45; color: cb.ink }
+                        Rectangle { anchors.centerIn: parent; width: 15; height: 1.3; rotation: -45; color: cb.ink }
+                    }
+                    MouseArea {
+                        id: cm; anchors.fill: parent; hoverEnabled: true
+                        onClicked: m => {
+                            if (cb.modelData === "close") w.closeWin()
+                            else if (cb.modelData === "min") w.minimize()
+                            else w.toggleMax()
                         }
                     }
                 }

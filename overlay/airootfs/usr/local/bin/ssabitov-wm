@@ -21,14 +21,17 @@ state() {
 }
 # окно не должно уходить под верхнюю панель: если шапка окна оказалась выше рабочей области
 # (например, окно слишком высоко растянули), возвращаем его вниз
-clamp() {
-  printf '%s\n' "$1" | sed -n 's/^W //p' | jq -r '.[] | select(.fl and .vis and (.fs | not) and (.min | not) and (.y < .wsy - 1)) | "\(.id) \(.x) \(.wsy) \(.h) \(.wsh)"' 2>/dev/null
+clamp() {   # окна, вылезшие шапкой под верхнюю панель или выше рабочей области по высоте → "id x y высота"
+  printf '%s\n' "$1" | sed -n 's/^W //p' | jq -r '.[] | select(.fl and .vis and (.fs | not) and (.min | not) and (.y < .wsy - 1 or .h > .wsh + 1))
+    | (if .h > .wsh then .wsh else .h end) as $nh | (if .y < .wsy then .wsy else .y end) as $ny
+    | (if $ny + $nh > .wsy + .wsh then .wsy + .wsh - $nh else $ny end) as $fy
+    | "\(.id) \(.x) \($fy) \($nh - .dh) \(.h == $nh)"' 2>/dev/null
 }
 fix_top() {
-  while read -r id x wy h wh; do
+  while read -r id x y h same; do
     [ -n "$id" ] || continue
-    if [ "$h" -gt "$wh" ]; then swaymsg "[con_id=$id] resize set height $wh px, move absolute position $x px $wy px" >/dev/null 2>&1
-    else swaymsg "[con_id=$id] move absolute position $x px $wy px" >/dev/null 2>&1; fi
+    if [ "$same" = true ]; then swaymsg "[con_id=$id] move absolute position $x px $y px" >/dev/null 2>&1
+    else swaymsg "[con_id=$id] resize set height $h px, move absolute position $x px $y px" >/dev/null 2>&1; fi
   done
 }
 fifo=$(mktemp -u); mkfifo "$fifo"
@@ -43,7 +46,11 @@ while :; do
     bad=$(clamp "$cur")
     if [ -n "$bad" ]; then   # подождать: возможно, окно ещё тянут; если не сдвинулось — вернуть
       sleep 0.5; again=$(clamp "$(state)")
-      [ -n "$again" ] && [ "$again" = "$bad" ] && printf '%s\n' "$again" | fix_top
+      if [ -n "$again" ] && [ "$again" = "$bad" ]; then
+        # окно застряло под панелью: «отпускаем» зажатую кнопку мыши (если растягивание не закончилось) и возвращаем окно
+        swaymsg seat seat0 cursor release left >/dev/null 2>&1
+        printf '%s\n' "$again" | fix_top
+      fi
     fi
   fi
   # пока видно плавающее окно — опрашиваем часто (окна можно таскать), иначе ждём событий

@@ -1,0 +1,8 @@
+#!/bin/sh
+# ssabitov-sound <login|unlock|notify|logout|error> — системные звуки (можно выключить в Настройках → Звук)
+D=/usr/share/ssabitov/sounds; N="$1"; [ -f "$D/$N.wav" ] || exit 0
+C="${XDG_CONFIG_HOME:-$HOME/.config}/ssabitov/settings.json"
+[ -f "$C" ] && grep -Eq '"sounds" *: *false' "$C" && exit 0
+[ -f "$C" ] && [ "$N" = notify ] && grep -Eq '"dnd" *: *true' "$C" && exit 0
+if command -v pw-play >/dev/null; then exec pw-play --volume 0.6 "$D/$N.wav" 2>/dev/null
+elif command -v paplay >/dev/null; then exec paplay "$D/$N.wav" 2>/dev/null; fi

@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Ssabitov
+Description=Ssabitov boot splash
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/ssabitov
+ScriptFile=/usr/share/plymouth/themes/ssabitov/ssabitov.script

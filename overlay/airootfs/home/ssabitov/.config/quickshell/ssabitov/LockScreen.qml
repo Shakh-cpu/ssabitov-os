@@ -26,7 +26,7 @@ Scope {
         onPamMessage: { if (responseRequired) respond(ls.pending) }
         onCompleted: result => {
             ls.busy = false; ls.pending = ""
-            if (result === PamResult.Success) { ls.locked = false; ls.errorText = "" }
+            if (result === PamResult.Success) { ls.locked = false; ls.errorText = ""; Quickshell.execDetached(["ssabitov-sound", "unlock"]) }
             else ls.errorText = "Неверный пароль"
         }
         onError: e => { ls.busy = false; ls.pending = ""; ls.errorText = "Не удалось проверить пароль" }

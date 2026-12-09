@@ -1,5 +1,5 @@
 // Кнопки окна в стиле macOS слева на заголовке окон других программ (Chrome и т. п.):
-// красная — закрыть, жёлтая — свернуть, зелёная — на весь экран
+// красная — закрыть, жёлтая — свернуть, зелёная — растянуть по рабочей области
 import Quickshell
 import Quickshell.Wayland
 import QtQuick
@@ -38,7 +38,7 @@ PanelWindow {
                 model: [
                     { a: "close", c: "#ff5f57", d: "#e0443e", tip: "Закрыть" },
                     { a: "min",   c: "#febc2e", d: "#d89e24", tip: "Свернуть" },
-                    { a: "full",  c: "#28c840", d: "#1aab29", tip: "На весь экран" }
+                    { a: "full",  c: "#28c840", d: "#1aab29", tip: "Растянуть" }
                 ]
                 Rectangle {
                     id: b
@@ -70,7 +70,7 @@ PanelWindow {
                             if (!wb.w) return
                             if (b.modelData.a === "close") Os.closeWindow(wb.w.id)
                             else if (b.modelData.a === "min") Os.minimizeWindow(wb.w.id)
-                            else Os.fullscreenWindow(wb.w.id)
+                            else Os.maximizeWindow(wb.w.id)
                         }
                     }
                 }

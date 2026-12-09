@@ -1,0 +1,10 @@
+[Unit]
+Description=Автообновления безопасности Ssabitov
+After=network-online.target
+ConditionPathExists=!/run/archiso
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/ssabitov-autoupdate
+Nice=15
+IOSchedulingClass=idle

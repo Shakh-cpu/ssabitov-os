@@ -28,6 +28,15 @@ Page {
     Timer { id: mt; interval: 60; property real v; onTriggered: Sys.run(["wpctl", "set-volume", "-l", "1.0", "@DEFAULT_AUDIO_SOURCE@", Math.round(v) + "%"]) }
 
     Group {
+        title: "Системные звуки"
+        footer: "Звук входа, разблокировки и уведомлений. В режиме «Не беспокоить» уведомления беззвучны."
+        SRow {
+            first: true; icon: "bell"; iconBg: "#ff9f0a"; title: "Звуки системы"; sub: "Вход, разблокировка, уведомления"
+            Toggle { on: Sys.get("sounds", true); onToggled: Sys.set("sounds", !Sys.get("sounds", true)) }
+        }
+        SRow { title: "Проверить звук уведомления"; Btn { text: "Воспроизвести"; onClicked: Sys.run(["ssabitov-sound", "notify"]) } }
+    }
+    Group {
         title: "Вывод"
         SRow {
             first: true; icon: "volume"; iconBg: "#ff375f"; title: "Громкость"; sub: pg.mute ? "Звук выключен" : pg.vol + "%"

@@ -118,9 +118,12 @@ ALL_kver="/boot/vmlinuz-linux"
 PRESETS=('default')
 default_image="/boot/initramfs-linux.img"
 EOF
-HOOKS="base udev autodetect microcode modconf kms keyboard keymap consolefont block filesystems fsck"
-[ $ENCRYPT = yes ] && HOOKS="base udev autodetect microcode modconf kms keyboard keymap consolefont block encrypt filesystems fsck"
+HOOKS="base udev plymouth autodetect microcode modconf kms keyboard keymap consolefont block filesystems fsck"
+[ $ENCRYPT = yes ] && HOOKS="base udev plymouth autodetect microcode modconf kms keyboard keymap consolefont block encrypt filesystems fsck"
 sed -i "s/^HOOKS=.*/HOOKS=($HOOKS)/" "$MNT/etc/mkinitcpio.conf"
+# быстрый initramfs: lz4 распаковывается заметно быстрее zstd
+sed -i 's/^#*COMPRESSION=.*/COMPRESSION="lz4"/; s/^#*COMPRESSION_OPTIONS=.*/COMPRESSION_OPTIONS=(-1)/' "$MNT/etc/mkinitcpio.conf"
+grep -q "^COMPRESSION=" "$MNT/etc/mkinitcpio.conf" || echo 'COMPRESSION="lz4"' >> "$MNT/etc/mkinitcpio.conf"
 
 echo "$HOST" > "$MNT/etc/hostname"
 printf '127.0.0.1 localhost\n::1 localhost\n127.0.1.1 %s\n' "$HOST" > "$MNT/etc/hosts"
@@ -141,7 +144,8 @@ echo "$USERN:$P1" | chpasswd
 passwd -l root
 echo '%wheel ALL=(ALL:ALL) ALL' > /etc/sudoers.d/10-wheel; chmod 440 /etc/sudoers.d/10-wheel
 id greeter >/dev/null 2>&1 && usermod -aG video,input greeter
-systemctl enable greetd.service NetworkManager.service bluetooth.service systemd-timesyncd.service fstrim.timer
+systemctl enable greetd.service NetworkManager.service bluetooth.service systemd-timesyncd.service fstrim.timer ssabitov-autoupdate.timer nftables.service
+plymouth-set-default-theme ssabitov
 systemctl disable iwd.service systemd-networkd.service 2>/dev/null || true
 systemctl set-default graphical.target
 pacman-key --init && pacman-key --populate archlinux || true
@@ -151,7 +155,7 @@ step 88 "Сборка загрузочного образа…"
 arch-chroot "$MNT" mkinitcpio -P >>"$LOG" 2>&1
 
 step 94 "Установка загрузчика…"
-PARAMS="rw quiet loglevel=3 splash zswap.enabled=0 nowatchdog consoleblank=0"
+PARAMS="rw quiet loglevel=0 splash vt.global_cursor_default=0 rd.udev.log_level=0 systemd.show_status=false zswap.enabled=0 nowatchdog consoleblank=0 mitigations=auto"
 if [ $ENCRYPT = yes ]; then
   LUKS_UUID=$(blkid -s UUID -o value "$ROOTP")
   ROOTARG="cryptdevice=UUID=$LUKS_UUID:sroot root=/dev/mapper/sroot"

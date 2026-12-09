@@ -73,3 +73,5 @@ ttf-nerd-fonts-symbols
 nano
 file
 libarchive
+plymouth
+curl
