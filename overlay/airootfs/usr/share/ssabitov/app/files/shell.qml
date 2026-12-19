@@ -66,6 +66,7 @@ ShellRoot {
             Loader {
                 id: pane
                 anchors.left: side.right; anchors.right: parent.right; anchors.top: trashBar.bottom; anchors.bottom: status.top
+                visible: Fm.cwd !== Fm.computer
                 property bool animateIn: true
                 sourceComponent: Fm.view === "grid" ? gridC : listC
                 onLoaded: { item.root = root; item.animateIn = Qt.binding(() => pane.animateIn) }
@@ -73,6 +74,13 @@ ShellRoot {
                 Component { id: listC; ListPane { onItemMenu: (it, x, y) => root.itemMenu(it, x, y); onBgMenu: (x, y) => root.bgMenu(x, y) } }
                 opacity: 1
                 Behavior on opacity { NumberAnimation { duration: Theme.fast } }
+            }
+            DisksPane {
+                id: disksPane
+                anchors.left: side.right; anchors.right: parent.right; anchors.top: trashBar.bottom; anchors.bottom: status.top
+                visible: Fm.cwd === Fm.computer
+                opacity: visible ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: Theme.normal } }
             }
             Timer { id: animOff; interval: 700; onTriggered: pane.animateIn = false }
             Connections {

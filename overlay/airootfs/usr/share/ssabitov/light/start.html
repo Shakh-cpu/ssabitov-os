@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><title>Новая вкладка</title>
+<style>
+/* координаты — с эталонного макета при области страницы 1600×831; --s масштабирует под любой размер окна */
+:root{--s:1;--glass:rgba(190,200,220,.115);--line:rgba(205,220,250,.40)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#06122b;font-family:Inter,"Noto Sans",system-ui,sans-serif;color:#fff;-webkit-user-select:none;user-select:none}
+#bg{position:fixed;inset:0;background:#06122b url(bg.jpg) center bottom/cover no-repeat;opacity:0;transform:scale(1.06);
+  animation:bgin 1.1s cubic-bezier(.16,.84,.24,1) .02s forwards;will-change:transform}
+@keyframes bgin{to{opacity:1;transform:scale(1)}}
+#sh{position:fixed;inset:0;pointer-events:none;background:linear-gradient(to bottom,rgba(5,12,35,.36) 0%,rgba(5,12,35,.24) 40%,rgba(5,12,35,.1) 70%,rgba(5,12,35,0) 86%)}
+.hero{position:absolute;left:calc(50% - 9px*var(--s));top:calc(127px*var(--s));width:886px;transform:translateX(-50%) scale(var(--s));transform-origin:top center}
+.brand{display:flex;align-items:center;justify-content:center;height:105px;margin-left:-6px}
+.brand img{width:109px;height:105px;margin-right:24px;filter:drop-shadow(0 6px 22px rgba(80,140,255,.35))}
+.brand span{font-size:84px;font-weight:600;letter-spacing:-1.6px;line-height:1;margin-top:-6px;text-shadow:0 4px 30px rgba(120,160,255,.25)}
+.search{position:relative;margin-top:59px;height:63px;border-radius:15px;background:var(--glass);border:1.5px solid var(--line);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);display:flex;align-items:center;
+  box-shadow:0 10px 40px rgba(0,8,30,.25);transition:border-color .25s,box-shadow .3s,background .25s,transform .25s}
+.search:hover{border-color:rgba(220,232,255,.55)}
+.search.f{border-color:#7fb0ff;background:rgba(160,190,240,.15);box-shadow:0 0 0 4px rgba(76,141,255,.22),0 14px 50px rgba(0,8,30,.35)}
+.search svg{flex:none}
+.search .q{margin-left:27px}
+.search input{flex:1;height:100%;margin-left:16px;border:0;background:transparent;color:#fff;font:400 22px Inter,"Noto Sans",sans-serif;outline:0;caret-color:#9cc3ff}
+.search input::placeholder{color:rgba(232,238,250,.78)}
+.search .mic{margin-right:22px;opacity:.95}
+.search .div{width:1px;height:30px;background:rgba(220,230,250,.32);flex:none}
+.search .go{width:62px;height:100%;display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:0 14px 14px 0;transition:background .2s}
+.search .go:hover{background:rgba(255,255,255,.08)}
+.search .go:active svg{transform:translateX(3px)}
+.search .go svg{transition:transform .15s}
+.tiles{display:flex;justify-content:center;gap:38px;margin-top:45px;margin-left:-4px}
+.tile{width:95px;text-align:center;cursor:pointer;text-decoration:none;color:#fff;position:relative}
+.tile .b{width:95px;height:84px;border-radius:14px;background:linear-gradient(to bottom,rgba(40,58,86,.5),rgba(14,26,52,.52));border:1px solid rgba(160,185,230,.28);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;
+  box-shadow:inset 0 1px rgba(255,255,255,.06),0 8px 24px rgba(0,8,30,.22);
+  transition:transform .28s cubic-bezier(.2,.9,.3,1.3),background .2s,border-color .2s,box-shadow .3s}
+.tile:hover .b{transform:translateY(-5px);background:linear-gradient(to bottom,rgba(64,88,130,.6),rgba(24,42,80,.6));border-color:rgba(200,220,255,.45);box-shadow:inset 0 1px rgba(255,255,255,.1),0 16px 34px rgba(0,8,30,.38)}
+.tile:active .b{transform:translateY(-2px) scale(.95);transition-duration:.08s}
+.tile img{width:50px;height:50px;object-fit:contain;transition:transform .3s cubic-bezier(.2,.9,.3,1.4)}
+.tile:hover img{transform:scale(1.08)}
+.tile img{border-radius:11px}.tile img.plate{background:rgba(255,255,255,.92);padding:6px;width:48px;height:48px}
+.tile .l{font-size:44px;font-weight:700;color:#9cc3ff}
+.tile .n{display:block;margin-top:9px;font-size:18px;font-weight:500;color:#eef2f8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 8px rgba(0,0,0,.35)}
+.wx{position:fixed;left:calc(34px*var(--s));bottom:calc(36px*var(--s));display:flex;align-items:center;transform:scale(var(--s));transform-origin:left bottom;opacity:0;transition:opacity .6s}
+.wx.on{opacity:1}
+.wx span{font-size:21px;font-weight:500;margin-left:15px;color:#f4f7fc;text-shadow:0 1px 10px rgba(0,0,0,.35)}
+.wx b{font-weight:500;margin-left:14px}
+.tune{position:fixed;right:calc(26px*var(--s));bottom:calc(29px*var(--s));width:52px;height:52px;border-radius:50%;border:1px solid rgba(210,225,250,.42);
+  background:rgba(20,36,66,.45);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;cursor:pointer;
+  transform:scale(var(--s));transform-origin:right bottom;transition:background .2s,transform .35s cubic-bezier(.2,.9,.3,1.3),border-color .2s}
+.tune:hover{background:rgba(60,90,140,.55);border-color:rgba(220,232,255,.7)}
+.tune:active{transform:scale(calc(var(--s)*.92))}
+.tune.on{transform:scale(var(--s)) rotate(90deg)}
+/* появление */
+.up{opacity:0;transform:translateY(16px);animation:up .7s cubic-bezier(.16,.84,.24,1) forwards}
+@keyframes up{to{opacity:1;transform:none}}
+/* панель настройки */
+.panel{position:fixed;top:16px;right:16px;bottom:96px;width:360px;border-radius:20px;background:rgba(14,28,56,.86);border:1px solid rgba(180,205,250,.18);
+  -webkit-backdrop-filter:blur(24px) saturate(150%);backdrop-filter:blur(24px) saturate(150%);box-shadow:0 24px 60px rgba(0,0,0,.5);padding:20px;overflow:auto;
+  transform:translateX(calc(100% + 30px));transition:transform .42s cubic-bezier(.2,.9,.25,1);-webkit-user-select:none}
+.panel.on{transform:none}
+.panel h2{font-size:18px;font-weight:600;margin:0 0 14px}
+.panel h3{font-size:13px;font-weight:600;color:#8fa6cc;text-transform:uppercase;letter-spacing:.06em;margin:20px 0 10px}
+.row{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:11px;transition:background .15s}
+.row:hover{background:rgba(255,255,255,.06)}
+.row img{width:20px;height:20px;border-radius:5px}
+.row .t{flex:1;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .x{opacity:0;cursor:pointer;color:#b8c6de;font-size:18px;line-height:1;padding:2px 6px;border-radius:6px;transition:opacity .15s,background .15s}
+.row:hover .x{opacity:1}.row .x:hover{background:rgba(255,255,255,.12)}
+.panel input[type=text]{width:100%;height:36px;border-radius:10px;border:1px solid rgba(150,175,220,.35);background:rgba(5,15,35,.5);color:#fff;padding:0 12px;font:14px Inter,sans-serif;outline:0;margin-top:8px;transition:border-color .2s;-webkit-user-select:text}
+.panel input[type=text]:focus{border-color:#6aa4ff}
+.btn{display:inline-block;margin-top:10px;height:36px;line-height:36px;padding:0 16px;border-radius:10px;background:#3b74e8;color:#fff;font-size:14px;font-weight:500;cursor:pointer;transition:background .15s,transform .1s}
+.btn:hover{background:#4c8dff}.btn:active{transform:scale(.96)}
+.btn.g{background:rgba(255,255,255,.08)}.btn.g:hover{background:rgba(255,255,255,.14)}
+.sw{display:flex;align-items:center;justify-content:space-between;padding:10px 10px;font-size:14px;cursor:pointer;border-radius:11px}
+.sw:hover{background:rgba(255,255,255,.06)}
+.sw i{width:42px;height:24px;border-radius:12px;background:#33476e;position:relative;transition:background .2s;flex:none}
+.sw i:after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .25s cubic-bezier(.2,.9,.3,1.3)}
+.sw.on i{background:#4c8dff}.sw.on i:after{transform:translateX(18px)}
+.menu{position:fixed;z-index:9;background:rgba(19,38,74,.97);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:6px;box-shadow:0 14px 36px rgba(0,0,0,.5);
+  animation:pop .16s cubic-bezier(.2,.9,.3,1.3)}
+@keyframes pop{from{opacity:0;transform:scale(.94)}}
+.menu div{padding:8px 14px;border-radius:8px;font-size:14px;cursor:pointer}.menu div:hover{background:rgba(76,141,255,.25)}
+@media (prefers-reduced-motion:reduce){*{animation-duration:1ms!important;transition-duration:1ms!important}}
+</style></head>
+<body>
+<div id="bg"></div><div id="sh"></div>
+<div class="hero">
+  <div class="brand up"><img src="logo.svg" alt=""><span>Light</span></div>
+  <div class="search up" id="sb" style="animation-delay:.08s">
+    <svg class="q" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#f2f6fc" stroke-width="1.9" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.6"/><path d="M15.7 15.7l4.6 4.6"/></svg>
+    <input id="q" placeholder="Поиск или адрес сайта" autocomplete="off" spellcheck="false">
+    <svg class="mic" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#f2f6fc" stroke-width="1.7" stroke-linecap="round"><rect x="9" y="3" width="6" height="11.5" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>
+    <div class="div"></div>
+    <div class="go" id="go" title="Перейти"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#f2f6fc" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12H19M13 5.5l6.5 6.5-6.5 6.5"/></svg></div>
+  </div>
+  <div class="tiles" id="tiles"></div>
+</div>
+<div class="wx" id="wx"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#f2f6fc" stroke-width="1.5" stroke-linejoin="round" id="wxi"><path d="M7 18.5h10.2a3.8 3.8 0 0 0 .5-7.6 5.6 5.6 0 0 0-10.8 1.6A3 3 0 0 0 7 18.5z"/></svg><span id="city">Алматы</span><b id="temp"></b></div>
+<div class="tune" id="tune" title="Настроить"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#f2f6fc" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></div>
+<div class="panel" id="panel">
+  <h2>Настройка страницы</h2>
+  <h3>Быстрые ссылки</h3><div id="tl"></div>
+  <input type="text" id="nt" placeholder="Название"><input type="text" id="nu" placeholder="Адрес, например youtube.com">
+  <div class="btn" id="add">Добавить</div>
+  <h3>Погода</h3>
+  <div class="sw" id="wsw"><span>Показывать погоду</span><i></i></div>
+  <input type="text" id="wc" placeholder="Город"><div class="btn g" id="wcs">Сохранить город</div>
+  <h3>Поиск</h3><div id="eng"></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+let S={cfg:{},tiles:[]};
+const api=(c,d)=>fetch('api/'+c+(d!==undefined?'?d='+encodeURIComponent(typeof d=='string'?d:JSON.stringify(d)):'')).then(r=>r.json()).catch(()=>({}));
+// Значок сайта: Light сам скачивает его и кэширует на диске (light://start/ico/<сайт>); пока он грузится — буква на цветной плитке
+function ico(h,b,title){
+  const L=document.createElement('span');L.className='l';L.textContent=(title||h||'?')[0].toUpperCase();
+  let hue=0;for(const c of h)hue=(hue*31+c.charCodeAt(0))%360;L.style.color='hsl('+hue+' 80% 78%)';b.appendChild(L);
+  const im=new Image();let n=0;im.style.display='none';
+  im.onload=()=>{
+    // прозрачные тёмные значки (например чёрный котик GitHub) кладём на светлую подложку, иначе их не видно
+    try{const c=document.createElement('canvas');c.width=c.height=24;const g=c.getContext('2d');g.drawImage(im,0,0,24,24);const d=g.getImageData(0,0,24,24).data;
+      let tr=0,lum=0,op=0;for(let i=0;i<d.length;i+=4){if(d[i+3]<200)tr++;else{op++;lum+=d[i]*.3+d[i+1]*.59+d[i+2]*.11}}
+      if(op&&tr/576>.12&&lum/op<95)im.className='plate'}catch(e){}
+    L.remove();im.style.display='';};
+  im.onerror=()=>{if(n<7){n++;setTimeout(()=>{im.src='ico/'+h+'?'+n},900+n*600)}};
+  im.src='ico/'+h;b.appendChild(im);return im}
+const host=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return ''}};
+function fit(){const s=Math.max(.55,Math.min(1.5,Math.min(innerWidth/1600,innerHeight/831)));document.documentElement.style.setProperty('--s',s)}
+addEventListener('resize',fit);fit();
+function tiles(){
+  const t=$('tiles');t.innerHTML='';
+  S.tiles.forEach((x,i)=>{
+    const a=document.createElement('a');a.className='tile up';a.href=x.url;a.style.animationDelay=(.16+i*.045)+'s';
+    const h=host(x.url);const b=document.createElement('div');b.className='b';
+    const im=ico(h,b,x.title||h);
+    b.appendChild(im);a.appendChild(b);const n=document.createElement('span');n.className='n';n.textContent=x.title||h;a.appendChild(n);
+    a.oncontextmenu=e=>{e.preventDefault();menu(e.clientX,e.clientY,[['Открыть в новой вкладке',()=>api('newtab',x.url)],['Удалить',()=>{S.tiles.splice(i,1);save()}]])};
+    a.onauxclick=e=>{if(e.button==1){e.preventDefault();api('newtab',x.url)}};
+    t.appendChild(a);
+  });
+  const l=$('tl');l.innerHTML='';
+  S.tiles.forEach((x,i)=>{const r=document.createElement('div');r.className='row';
+    r.innerHTML='<img src="ico/'+host(x.url)+'"><span class="t"></span><span class="x" title="Удалить">×</span>';
+    r.querySelector('.t').textContent=x.title;r.querySelector('.x').onclick=()=>{S.tiles.splice(i,1);save()};l.appendChild(r)});
+}
+function save(){api('tiles',S.tiles);tiles()}
+function menu(x,y,items){document.querySelectorAll('.menu').forEach(m=>m.remove());const m=document.createElement('div');m.className='menu';
+  items.forEach(([t,f])=>{const d=document.createElement('div');d.textContent=t;d.onclick=()=>{m.remove();f()};m.appendChild(d)});
+  document.body.appendChild(m);m.style.left=Math.min(x,innerWidth-m.offsetWidth-8)+'px';m.style.top=Math.min(y,innerHeight-m.offsetHeight-8)+'px';
+  setTimeout(()=>addEventListener('click',()=>m.remove(),{once:true}),0)}
+const ICON={sun:'<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/>',
+ cloud:'<path d="M7 18.5h10.2a3.8 3.8 0 0 0 .5-7.6 5.6 5.6 0 0 0-10.8 1.6A3 3 0 0 0 7 18.5z"/>',
+ rain:'<path d="M7 15.5h10.2a3.8 3.8 0 0 0 .5-7.6 5.6 5.6 0 0 0-10.8 1.6A3 3 0 0 0 7 15.5zM9 18.5l-1 2.5M13 18.5l-1 2.5M17 18.5l-1 2.5"/>',
+ snow:'<path d="M7 15.5h10.2a3.8 3.8 0 0 0 .5-7.6 5.6 5.6 0 0 0-10.8 1.6A3 3 0 0 0 7 15.5z"/><circle cx="9" cy="19.5" r=".6"/><circle cx="12.5" cy="20.5" r=".6"/><circle cx="16" cy="19.5" r=".6"/>'};
+function weather(){
+  const c=S.cfg;$('wx').style.display=c.weather===false?'none':'flex';if(c.weather===false)return;
+  $('city').textContent=c.city||'Алматы';
+  fetch('https://api.open-meteo.com/v1/forecast?latitude='+(c.lat||43.24)+'&longitude='+(c.lon||76.89)+'&current=temperature_2m,weather_code&timezone=auto')
+   .then(r=>r.json()).then(j=>{const t=Math.round(j.current.temperature_2m),w=j.current.weather_code;
+     $('temp').textContent=(t>0?'+':t<0?'−':'')+Math.abs(t)+'°';
+     $('wxi').innerHTML=w<=1?ICON.sun:(w>=71&&w<=77)||w==85||w==86?ICON.snow:w>=51?ICON.rain:ICON.cloud;$('wx').classList.add('on')})
+   .catch(()=>{$('wx').classList.add('on')});
+}
+function engines(){const E=[['google','Google'],['yandex','Яндекс'],['duckduckgo','DuckDuckGo'],['bing','Bing']];const e=$('eng');e.innerHTML='';
+  E.forEach(([k,n])=>{const d=document.createElement('div');d.className='sw'+(S.cfg.engine==k?' on':'');d.innerHTML='<span>'+n+'</span><i></i>';
+    d.onclick=()=>{S.cfg.engine=k;api('cfg',{engine:k});engines()};e.appendChild(d)})}
+function go(){const v=$('q').value.trim();if(v)api('go',v)}
+$('q').onkeydown=e=>{if(e.key=='Enter')go()};$('go').onclick=go;
+$('q').onfocus=()=>$('sb').classList.add('f');$('q').onblur=()=>$('sb').classList.remove('f');
+$('sb').onclick=()=>$('q').focus();
+addEventListener('keydown',e=>{if(document.activeElement.tagName!='INPUT'&&e.key.length==1&&!e.ctrlKey&&!e.altKey&&!e.metaKey)$('q').focus()});
+$('tune').onclick=e=>{e.stopPropagation();$('panel').classList.toggle('on');$('tune').classList.toggle('on')};
+$('panel').onclick=e=>e.stopPropagation();
+addEventListener('click',()=>{$('panel').classList.remove('on');$('tune').classList.remove('on')});
+$('add').onclick=()=>{let u=$('nu').value.trim();if(!u)return;if(!/^[a-z]+:/i.test(u))u='https://'+u;S.tiles.push({title:$('nt').value.trim()||host(u),url:u});$('nt').value=$('nu').value='';save()};
+$('wsw').onclick=()=>{S.cfg.weather=S.cfg.weather===false;api('cfg',{weather:S.cfg.weather});$('wsw').classList.toggle('on',S.cfg.weather);weather()};
+$('wcs').onclick=()=>{const c=$('wc').value.trim();if(!c)return;
+  fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=ru&name='+encodeURIComponent(c)).then(r=>r.json()).then(j=>{const g=j.results&&j.results[0];if(!g)return;
+    S.cfg.city=g.name;S.cfg.lat=g.latitude;S.cfg.lon=g.longitude;api('cfg',{city:g.name,lat:g.latitude,lon:g.longitude});weather()}).catch(()=>{})};
+api('state').then(j=>{if(j.cfg){S=j};tiles();weather();engines();$('wsw').classList.toggle('on',S.cfg.weather!==false);$('wc').value=S.cfg.city||'';});
+$('bg').addEventListener('animationend',e=>{e.target.style.opacity=1;e.target.style.transform='none';e.target.style.animation='none';e.target.style.transition='transform .6s cubic-bezier(.2,.8,.2,1)'});
+</script></body></html>

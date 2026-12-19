@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Light
+GenericName=Браузер
+Comment=Быстрый и лёгкий браузер
+Exec=ssabitov-browser %U
+Icon=/usr/share/ssabitov/apps/light.svg
+Terminal=false
+Categories=Network;WebBrowser;
+MimeType=text/html;x-scheme-handler/http;x-scheme-handler/https;
+StartupWMClass=org.ssabitov.Light

@@ -33,6 +33,12 @@ Rectangle {
             }
             SideTitle { text: "Места" }
             SideItem {
+                property string target: ""
+                icon: "harddisk"; iconColor: Theme.accent; text: "Этот компьютер"
+                selected: Fm.cwd === Fm.computer
+                onClicked: Fm.go(Fm.computer)
+            }
+            SideItem {
                 property string target: Fm.trash
                 icon: "trash_can_outline"; iconColor: Theme.dim; text: "Корзина"
                 selected: Fm.cwd === Fm.trash

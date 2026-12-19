@@ -17,7 +17,7 @@ U=$(id -un)
 allowed() {   # приложение действие
   case "$1:$2" in
     *:window) return 0 ;;
-    files:open|files:trash|files:exe|files:terminal|files:wallpaper|files:notify) return 0 ;;
+    files:open|files:trash|files:exe|files:terminal|files:wallpaper|files:notify|files:disks|files:mount|files:unmount) return 0 ;;
     viewer:open|viewer:trash|viewer:wallpaper|viewer:reveal) return 0 ;;
     music:reveal|music:notify) return 0 ;;
     clock:notify|notes:notify|weather:url|monitor:notify) return 0 ;;
@@ -50,6 +50,13 @@ handle() {   # приложение файл
                  case "$app" in files) n="Файлы" ;; viewer) n="Просмотр" ;; music) n="Музыка" ;; monitor) n="Мониторинг системы" ;;
                                 notes) n="Заметки" ;; calc) n="Калькулятор" ;; clock) n="Часы" ;; weather) n="Погода" ;; *) n="" ;; esac
                  [ -n "$n" ] && ssabitov-winctl "$data" "$n" ;; esac ;;
+    disks)     ssabitov-disks > "$P/files/.disks.tmp" 2>/dev/null && mv -f "$P/files/.disks.tmp" "$P/files/disks.json" ;;
+    mount|unmount)
+               # только съёмные накопители, и только настоящие блочные устройства
+               dev=$(printf '%s' "$data" | grep -E '^/dev/[a-z0-9]+$') || return
+               [ "$(ssabitov-disks | jq -r --arg d "$dev" '[.[] | select(.removable) | (.path, (.parts[]?.path))] | index($d) != null')" = true ] || { logger -t ssabitov-portal "отказ: $dev не съёмный"; return; }
+               if [ "$act" = mount ]; then udisksctl mount -b "$dev" >/dev/null 2>&1 && notify-send -a "Файлы" "Диск подключён" "$dev" || notify-send -a "Файлы" "Не удалось подключить диск" "$dev"
+               else udisksctl unmount -b "$dev" >/dev/null 2>&1 && notify-send -a "Файлы" "Диск можно извлекать" "$dev" || notify-send -a "Файлы" "Не удалось извлечь диск" "$dev"; fi ;;
     notify)    t=$(printf '%s' "$data" | cut -f1 | cut -c1-120); b=$(printf '%s' "$data" | cut -f2 | cut -c1-300)
                case "$app" in clock) n="Часы" ;; notes) n="Заметки" ;; music) n="Музыка" ;; files) n="Файлы" ;; *) n="$app" ;; esac
                notify-send -a "$n" -- "$t" "$b" ;;
@@ -58,7 +65,7 @@ handle() {   # приложение файл
 # необработанные просьбы, оставшиеся с прошлого раза, удаляем
 find "$P" -mindepth 2 -type f -delete 2>/dev/null
 inotifywait -mq -r -e close_write,moved_to,create --format '%w%f' "$P" | while IFS= read -r f; do
-  name=$(basename "$f"); case "$name" in .*) continue ;; esac
+  name=$(basename "$f"); case "$name" in .*|disks.json) continue ;; esac
   case "$f" in "$W"/*) continue ;; esac
   [ -L "$f" ] && { rm -f "$f"; continue; }
   app=$(basename "$(dirname "$f")")

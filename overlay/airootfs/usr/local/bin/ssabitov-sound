@@ -1,8 +1,17 @@
 #!/bin/sh
-# ssabitov-sound <login|unlock|notify|logout|error> — системные звуки (можно выключить в Настройках → Звук)
-D=/usr/share/ssabitov/sounds; N="$1"; [ -f "$D/$N.wav" ] || exit 0
+# ssabitov-sound <login|unlock|notify|logout|error|volume N> — системные звуки (можно выключить в Настройках → Звук)
+D=/usr/share/ssabitov/sounds; N="$1"
+if [ "$N" = volume ]; then   # «тик» при установке громкости: выше громкость — выше тон; на нуле тишина
+  v=$(printf '%s' "${2:-50}" | tr -cd '0-9'); [ -n "$v" ] || v=50
+  [ "$v" -gt 0 ] || exit 0
+  N="volume$(( (v - 1) / 21 ))"; [ "$N" = volume5 ] && N=volume4
+fi
+[ -f "$D/$N.wav" ] || exit 0
 C="${XDG_CONFIG_HOME:-$HOME/.config}/ssabitov/settings.json"
 [ -f "$C" ] && grep -Eq '"sounds" *: *false' "$C" && exit 0
 [ -f "$C" ] && [ "$N" = notify ] && grep -Eq '"dnd" *: *true' "$C" && exit 0
-if command -v pw-play >/dev/null; then exec pw-play --volume 0.6 "$D/$N.wav" 2>/dev/null
+# старый тик ещё играет — не накапливаем
+pkill -f "pw-play.*sounds/volume" 2>/dev/null
+case "$N" in volume*) vol=0.9 ;; *) vol=0.6 ;; esac
+if command -v pw-play >/dev/null; then exec pw-play --volume "$vol" "$D/$N.wav" 2>/dev/null
 elif command -v paplay >/dev/null; then exec paplay "$D/$N.wav" 2>/dev/null; fi

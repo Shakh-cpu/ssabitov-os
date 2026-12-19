@@ -14,7 +14,7 @@ Singleton {
     function opt(k, d) { return cfg[k] !== undefined ? cfg[k] : d }
     readonly property bool light: opt("theme", "dark") === "light"
     readonly property color accent: opt("accent", "#0a84ff")
-    readonly property int dockSize: opt("dockSize", 48)
+    readonly property int dockSize: opt("dockSize", 0)
     readonly property bool dockMagnify: opt("dockMagnify", true)
     readonly property bool clock24: opt("clock24", true)
     readonly property bool clockSeconds: opt("clockSeconds", false)
@@ -33,11 +33,15 @@ Singleton {
     readonly property bool lockOnLid: opt("lockOnLid", true)
 
     FileView {
+        id: cfgFile
         path: Quickshell.env("HOME") + "/.config/ssabitov/settings.json"
         watchChanges: true
         onFileChanged: reload()
-        onLoaded: { try { th.cfg = JSON.parse(text()) } catch (e) {} }
+        onLoaded: { try { const n = JSON.parse(text()); if (JSON.stringify(n) !== JSON.stringify(th.cfg)) th.cfg = n } catch (e) {} }
     }
+    function reloadCfg() { cfgFile.reload() }
+    // страховка: файл заменяется целиком (rename) — слежение иногда теряется, поэтому раз в несколько секунд перечитываем
+    Timer { interval: 12000; running: true; repeat: true; onTriggered: cfgFile.reload() }
 
     // ---------- цвета ----------
     readonly property color fg: light ? "#1d1d1f" : "#ffffff"

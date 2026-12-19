@@ -6,12 +6,15 @@ import QtQuick
 PanelWindow {
     id: dockWin
     property real boot: 0
+    // размер значка: из настроек, а если там «авто» — пропорционально высоте экрана (на 1080p ≈ 44 px, как на макете)
+    readonly property int sz: Theme.dockSize > 0 ? Theme.dockSize : Math.max(34, Math.min(60, Math.round((screen ? screen.height : 1080) * 0.041)))
+    readonly property int pad: Math.round(sz * 0.3)
     WlrLayershell.namespace: "ssabitov-dock"
     WlrLayershell.layer: Os.panel === "launcher" ? WlrLayer.Overlay : WlrLayer.Top
     anchors { bottom: true }
     implicitWidth: dockBg.width + 80
     implicitHeight: 150
-    exclusiveZone: Theme.dockSize + 34
+    exclusiveZone: sz + pad * 2 + 14
     color: "transparent"
     mask: Region { item: dockBg }
 
@@ -38,9 +41,9 @@ PanelWindow {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 10 - 100 * (1 - dockWin.boot)
-        height: Theme.dockSize + 20
-        width: row.width + 24
-        radius: 22
+        height: dockWin.sz + dockWin.pad * 2
+        width: row.width + dockWin.pad * 2
+        radius: Math.round(dockWin.sz * 0.48)
         color: Theme.light ? "#c8f6f6f8" : "#a6181a22"
         Behavior on width { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
     }
@@ -48,8 +51,8 @@ PanelWindow {
     Row {
         id: row
         anchors.horizontalCenter: dockBg.horizontalCenter
-        anchors.bottom: dockBg.bottom; anchors.bottomMargin: 10
-        spacing: 9
+        anchors.bottom: dockBg.bottom; anchors.bottomMargin: dockWin.pad
+        spacing: Math.round(dockWin.sz * 0.34)
         HoverHandler { id: hover }
         move: Transition { NumberAnimation { properties: "x"; duration: 260; easing.type: Easing.OutCubic } }
         add: Transition {
@@ -66,7 +69,7 @@ PanelWindow {
                 readonly property var wins: (!sep && !modelData.kind) ? Os.appWindows(modelData) : []
                 readonly property bool running: wins.length > 0
                 property real bounce: 0
-                width: sep ? 1 : Theme.dockSize; height: Theme.dockSize
+                width: sep ? 1 : dockWin.sz; height: dockWin.sz
 
                 readonly property real dist: Math.abs(hover.point.position.x - (x + width / 2))
                 property real zoom: (!sep && hover.hovered && Theme.dockMagnify) ? 1 + 0.6 * Math.max(0, Math.cos(Math.min(1, dist / 140) * Math.PI / 2)) : 1
@@ -74,7 +77,7 @@ PanelWindow {
                 z: zoom
                 opacity: Theme.clamp01(dockWin.boot * 2.4 - index * 0.07)
 
-                Rectangle { visible: cell.sep; width: 1; height: Theme.dockSize - 8; anchors.centerIn: parent; color: Theme.stroke }
+                Rectangle { visible: cell.sep; width: 1; height: dockWin.sz - 8; anchors.centerIn: parent; color: Theme.stroke }
 
                 Item {
                     visible: !cell.sep
@@ -103,7 +106,7 @@ PanelWindow {
                     }
                     AppIcon {
                         visible: cell.modelData.kind !== "launcher"
-                        anchors.fill: parent; size: Theme.dockSize
+                        anchors.fill: parent; size: dockWin.sz
                         icon: cell.modelData.icon || ""
                         logo: cell.modelData.logo === true
                         label: cell.modelData.name || "?"

@@ -40,7 +40,7 @@ Page {
         title: "Вывод"
         SRow {
             first: true; icon: "volume"; iconBg: "#ff375f"; title: "Громкость"; sub: pg.mute ? "Звук выключен" : pg.vol + "%"
-            SSlider { width: 240; icon: "speaker-dark"; value: pg.vol; onMoved: v => { pg.vol = Math.round(v); vt.v = v; if (!vt.running) vt.start() } }
+            SSlider { tick: true; width: 240; icon: "speaker-dark"; value: pg.vol; onMoved: v => { pg.vol = Math.round(v); vt.v = v; if (!vt.running) vt.start() } }
             Toggle { on: !pg.mute; onToggled: { pg.mute = !pg.mute; Sys.run(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", pg.mute ? "1" : "0"]) } }
         }
         Repeater {

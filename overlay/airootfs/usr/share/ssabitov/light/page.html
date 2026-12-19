@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><title>Light</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#06122b;font-family:Inter,"Noto Sans",system-ui,sans-serif;color:#eef3fb}
+body{background:radial-gradient(1200px 600px at 70% -10%,rgba(76,141,255,.14),transparent 60%),#06122b}
+.wrap{max-width:860px;margin:0 auto;padding:44px 32px 80px}
+h1{font-size:30px;font-weight:600;letter-spacing:-.4px;margin:0 0 22px;display:flex;align-items:center;gap:14px}
+h1 .sp{flex:1}
+.in{animation:in .5s cubic-bezier(.16,.84,.24,1) both}
+@keyframes in{from{opacity:0;transform:translateY(12px)}}
+.find{height:44px;width:100%;border-radius:14px;border:1px solid rgba(150,175,220,.3);background:rgba(20,38,74,.6);color:#fff;padding:0 16px 0 44px;font:15px Inter,sans-serif;outline:0;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%239fb0cc' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='10.8' cy='10.8' r='6.3'/%3E%3Cpath d='M15.5 15.5l4.6 4.6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:14px center;transition:border-color .2s,box-shadow .25s;margin-bottom:18px}
+.find:focus{border-color:#6aa4ff;box-shadow:0 0 0 3px rgba(76,141,255,.22)}
+.day{font-size:13px;font-weight:600;color:#8fa6cc;text-transform:uppercase;letter-spacing:.06em;margin:22px 4px 8px}
+.card{background:rgba(19,38,74,.55);border:1px solid rgba(160,185,230,.12);border-radius:16px;padding:6px;overflow:hidden}
+.row{display:flex;align-items:center;gap:14px;padding:9px 12px;border-radius:11px;cursor:pointer;transition:background .15s,transform .15s;animation:in .35s both}
+.row:hover{background:rgba(76,141,255,.14)}
+.row:active{transform:scale(.995)}
+.row img{width:18px;height:18px;flex:none;border-radius:4px}
+.row .t{flex:1;min-width:0;display:flex;flex-direction:column}
+.row .t b{font-weight:500;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .t i{font-style:normal;font-size:12.5px;color:#8fa3c4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.row .tm{font-size:12.5px;color:#8fa3c4;flex:none}
+.x{opacity:0;width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex:none;color:#c3cfe4;font-size:20px;transition:opacity .15s,background .15s}
+.row:hover .x{opacity:1}.x:hover{background:rgba(255,255,255,.12)}
+.btn{display:inline-flex;align-items:center;height:36px;padding:0 16px;border-radius:10px;background:rgba(255,255,255,.08);color:#fff;font-size:14px;font-weight:500;cursor:pointer;border:0;transition:background .15s,transform .1s;white-space:nowrap}
+.btn:hover{background:rgba(255,255,255,.14)}.btn:active{transform:scale(.96)}
+.btn.p{background:#3b74e8}.btn.p:hover{background:#4c8dff}
+.btn.r:hover{background:rgba(224,85,90,.35)}
+.empty{text-align:center;color:#8fa3c4;padding:60px 0;font-size:15px}
+.bar{height:4px;border-radius:2px;background:rgba(255,255,255,.1);margin-top:7px;overflow:hidden}
+.bar div{height:100%;background:linear-gradient(90deg,#4c8dff,#8fc0ff);border-radius:2px;transition:width .4s}
+.sec{background:rgba(19,38,74,.55);border:1px solid rgba(160,185,230,.12);border-radius:16px;padding:6px 18px;margin-bottom:18px}
+.sec h2{font-size:13px;font-weight:600;color:#8fa6cc;text-transform:uppercase;letter-spacing:.06em;margin:16px 0 4px}
+.opt{display:flex;align-items:center;gap:16px;padding:14px 0;border-top:1px solid rgba(255,255,255,.06)}
+.sec h2+.opt{border-top:0}
+.opt .t{flex:1}.opt .t b{display:block;font-weight:500;font-size:15px}.opt .t i{font-style:normal;font-size:13px;color:#8fa3c4}
+.sw{width:44px;height:26px;border-radius:13px;background:#33476e;position:relative;cursor:pointer;transition:background .2s;flex:none}
+.sw:after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .25s cubic-bezier(.2,.9,.3,1.3);box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.sw.on{background:#4c8dff}.sw.on:after{transform:translateX(18px)}
+.seg{display:flex;background:rgba(5,15,35,.5);border-radius:11px;padding:3px;gap:2px}
+.seg div{padding:7px 13px;border-radius:9px;font-size:13.5px;cursor:pointer;transition:background .2s,color .2s;color:#b8c6de}
+.seg div.on{background:#3b74e8;color:#fff}
+.again .row,.again .in{animation:none}
+.toast{position:fixed;left:50%;bottom:30px;transform:translate(-50%,20px);opacity:0;background:#152848;border:1px solid rgba(255,255,255,.1);padding:11px 20px;border-radius:13px;font-size:14px;transition:all .3s cubic-bezier(.2,.9,.3,1.2);pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){*{animation-duration:1ms!important;transition-duration:1ms!important}}
+</style></head><body><div class="wrap" id="w"></div><div class="toast" id="toast"></div>
+<script>
+const P=location.host||'history';
+const api=(c,d)=>fetch('api/'+c+(d!==undefined?'?d='+encodeURIComponent(typeof d=='string'?d:JSON.stringify(d)):'')).then(r=>r.json()).catch(()=>({}));
+const W=document.getElementById('w');let S={},q='';
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const host=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return u}};
+const fav=u=>'https://www.google.com/s2/favicons?domain='+host(u)+'&sz=32';
+const tm=t=>new Date(t*1000).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+function day(t){const d=new Date(t*1000),n=new Date();const a=new Date(n.getFullYear(),n.getMonth(),n.getDate())/1000;
+  if(t>=a)return 'Сегодня';if(t>=a-86400)return 'Вчера';return d.toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'})}
+function toast(t){const e=document.getElementById('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),1800)}
+function size(b){if(!b)return '';const u=['Б','КБ','МБ','ГБ'];let i=0;while(b>=1024&&i<3){b/=1024;i++}return b.toFixed(i?1:0)+' '+u[i]}
+function head(title,btn){return '<h1 class="in">'+title+'<span class="sp"></span>'+(btn||'')+'</h1>'}
+function findBox(ph){return '<input class="find in" id="f" placeholder="'+ph+'" value="'+esc(q)+'" style="animation-delay:.05s">'}
+function hookFind(){const f=document.getElementById('f');if(!f)return;f.oninput=()=>{q=f.value;list()};f.focus();f.setSelectionRange(q.length,q.length)}
+function rowsHTML(items,withTime){return items.map((x,i)=>'<div class="row" data-u="'+esc(x.url)+'" style="animation-delay:'+Math.min(i*0.012,.3)+'s"><img src="'+fav(x.url)+'" onerror="this.style.visibility=\'hidden\'"><div class="t"><b>'+esc(x.title||x.url)+'</b><i>'+esc(host(x.url))+'</i></div>'+(withTime?'<span class="tm">'+tm(x.t)+'</span>':'')+'<span class="x" title="Удалить">×</span></div>').join('')}
+function hookRows(delCmd){W.querySelectorAll('.row[data-u]').forEach(r=>{const u=r.dataset.u;
+  r.onclick=e=>{if(e.target.classList.contains('x')){e.stopPropagation();r.style.transition='opacity .2s,transform .2s';r.style.opacity=0;r.style.transform='translateX(20px)';setTimeout(()=>api(delCmd,u).then(load),180);return}location.href=u};
+  r.onauxclick=e=>{if(e.button==1){e.preventDefault();api('newtab',u)}}})}
+const F=s=>!q||(s.title+' '+s.url).toLowerCase().includes(q.toLowerCase());
+function list(){
+  const L=document.getElementById('L');if(!L)return;
+  if(P=='history'){const h=(S.history||[]).filter(F);if(!h.length){L.innerHTML='<div class="empty">'+(q?'Ничего не найдено':'История пуста')+'</div>';return}
+    let out='',cur='',buf=[];const flush=()=>{if(buf.length)out+='<div class="day">'+cur+'</div><div class="card">'+rowsHTML(buf,true)+'</div>';buf=[]};
+    h.slice(0,600).forEach(x=>{const d=day(x.t);if(d!=cur){flush();cur=d}buf.push(x)});flush();L.innerHTML=out;hookRows('hist-del')}
+  if(P=='bookmarks'){const b=(S.bookmarks||[]).filter(F);L.innerHTML=b.length?'<div class="card">'+rowsHTML(b,false)+'</div>':'<div class="empty">'+(q?'Ничего не найдено':'Закладок пока нет — нажмите ☆ в адресной строке')+'</div>';hookRows('bm-del')}
+}
+function render(){
+  if(P=='history'){document.title='История';W.innerHTML=head('История','<span class="btn r" id="clr">Очистить историю</span>')+findBox('Поиск по истории')+'<div id="L"></div>';
+    document.getElementById('clr').onclick=()=>{if(confirm('Удалить всю историю?'))api('hist-clear').then(load)};hookFind();list()}
+  else if(P=='bookmarks'){document.title='Закладки';W.innerHTML=head('Закладки')+findBox('Поиск по закладкам')+'<div id="L"></div>';hookFind();list()}
+  else if(P=='downloads'){document.title='Загрузки';const d=S.downloads||[];
+    W.innerHTML=head('Загрузки',d.length?'<span class="btn" id="clr">Очистить список</span>':'')+(d.length?'<div class="card in">'+d.map((x,i)=>'<div class="row" data-i="'+i+'"><img src="'+fav(x.url)+'" onerror="this.style.visibility=\'hidden\'"><div class="t"><b>'+esc(x.name)+'</b><i>'+
+      (x.state=='run'?Math.round(x.progress*100)+'% · '+size(x.size*x.progress)+' из '+size(x.size):x.state=='fail'?'Ошибка загрузки':size(x.size)+' · '+esc(host(x.url)))+'</i>'+(x.state=='run'?'<div class="bar"><div style="width:'+(x.progress*100)+'%"></div></div>':'')+'</div>'+
+      (x.state=='done'?'<span class="btn" data-o="1">Открыть</span><span class="btn" data-d="1">Папка</span>':'')+'</div>').join('')+'</div>':'<div class="empty in">Загрузок пока нет</div>');
+    const c=document.getElementById('clr');if(c)c.onclick=()=>api('dl-clear').then(load);
+    W.querySelectorAll('.row[data-i]').forEach(r=>{const x=d[r.dataset.i];r.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>api('dl-open',x.path));r.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>api('dl-folder',x.path))});
+    if(d.some(x=>x.state=='run'))setTimeout(load,800);setTimeout(()=>W.classList.add('again'),600)}
+  else {document.title='Настройки';const c=S.cfg||{};
+    const seg=(k,o)=>'<div class="seg" data-k="'+k+'">'+o.map(([v,n])=>'<div data-v="'+v+'" class="'+(c[k]==v?'on':'')+'">'+n+'</div>').join('')+'</div>';
+    const sw=k=>'<div class="sw'+(c[k]?' on':'')+'" data-s="'+k+'"></div>';
+    const opt=(t,h,ctl)=>'<div class="opt"><div class="t"><b>'+t+'</b><i>'+h+'</i></div>'+ctl+'</div>';
+    W.innerHTML=head('Настройки')+
+     '<div class="sec in" style="animation-delay:.04s"><h2>Основные</h2>'+opt('Поисковая система','Для адресной строки и стартовой страницы',seg('engine',[['google','Google'],['yandex','Яндекс'],['duckduckgo','DuckDuckGo'],['bing','Bing']]))+
+       opt('Восстанавливать вкладки','Открывать вкладки прошлого сеанса при запуске',sw('restore'))+'</div>'+
+     '<div class="sec in" style="animation-delay:.08s"><h2>Конфиденциальность</h2>'+opt('Блокировщик рекламы и трекеров','Встроенный, работает внутри движка — почти не тратит память',sw('adblock'))+
+       opt('Очистить данные сайтов','Cookie, кэш, локальное хранилище — выйдете из аккаунтов','<span class="btn r" id="dc">Очистить</span>')+
+       opt('Очистить историю','История посещений Light','<span class="btn r" id="hc">Очистить</span>')+'</div>'+
+     '<div class="sec in" style="animation-delay:.12s"><h2>Стартовая страница</h2>'+opt('Погода','Показывать погоду в углу',sw('weather'))+'</div>'+
+     '<div class="sec in" style="animation-delay:.16s"><h2>О браузере</h2>'+opt('Light '+(S.version||''),'Rust + GTK4 + WebKit '+(S.webkit||'')+' · Ssabitov OS','')+'</div>';
+    W.querySelectorAll('.seg').forEach(s=>s.querySelectorAll('div').forEach(d=>d.onclick=()=>{const o={};o[s.dataset.k]=d.dataset.v;c[s.dataset.k]=d.dataset.v;api('cfg',o);s.querySelectorAll('div').forEach(z=>z.classList.toggle('on',z==d))}));
+    W.querySelectorAll('.sw').forEach(s=>s.onclick=()=>{const k=s.dataset.s;c[k]=!c[k];s.classList.toggle('on',c[k]);const o={};o[k]=c[k];api('cfg',o)});
+    document.getElementById('dc').onclick=()=>{if(confirm('Удалить cookie и данные всех сайтов?'))api('data-clear').then(()=>toast('Данные сайтов удалены'))};
+    document.getElementById('hc').onclick=()=>{if(confirm('Удалить всю историю?'))api('hist-clear').then(()=>toast('История очищена'))};
+  }
+}
+function load(){return api('state').then(j=>{S=j;if(P=='downloads'||!W.innerHTML)render();else list()})}
+load();
+</script></body></html>

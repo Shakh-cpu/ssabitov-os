@@ -7,8 +7,13 @@ Page {
     Group {
         title: "Dock"
         SRow {
-            first: true; icon: "dock"; iconBg: "#64d2ff"; title: "Размер"; sub: Sys.get("dockSize", 48) + " пикс."
-            SSlider { width: 260; value: (Sys.get("dockSize", 48) - 34) / 0.38; onReleased: v => Sys.set("dockSize", Math.round(34 + v * 0.38)) }
+            first: true; icon: "dock"; iconBg: "#64d2ff"; title: "Размер по экрану"; sub: "Как на макете: значки подстраиваются под высоту экрана"
+            Toggle { on: Sys.get("dockSize", 0) === 0; onToggled: Sys.set("dockSize", Sys.get("dockSize", 0) === 0 ? 44 : 0) }
+        }
+        SRow {
+            title: "Размер значков"; sub: Sys.get("dockSize", 0) > 0 ? Sys.get("dockSize", 0) + " пикс." : "выключите «по экрану», чтобы задать вручную"
+            opacity: Sys.get("dockSize", 0) > 0 ? 1 : 0.4
+            SSlider { width: 260; enabled: Sys.get("dockSize", 0) > 0; value: (Sys.get("dockSize", 44) - 30) / 0.5; onReleased: v => Sys.set("dockSize", Math.round(30 + v * 0.5)) }
         }
         SRow {
             title: "Увеличение под курсором"; sub: "Значки плавно увеличиваются, как в macOS"

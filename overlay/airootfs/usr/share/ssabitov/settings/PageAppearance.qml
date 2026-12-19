@@ -8,8 +8,11 @@ Page {
     property string wall: ""
     readonly property var accents: [["#0a84ff", "Синий"], ["#bf5af2", "Фиолетовый"], ["#ff375f", "Розовый"], ["#ff453a", "Красный"], ["#ff9f0a", "Оранжевый"], ["#ffd60a", "Жёлтый"], ["#30d158", "Зелёный"], ["#8e8e93", "Графит"]]
     Component.onCompleted: {
-        Sys.q('mkdir -p "$HOME/Pictures/Wallpapers"; cat "$HOME/.config/ssabitov/wallpaper" 2>/dev/null; echo; ls -1d /usr/share/backgrounds/ssabitov/* "$HOME"/Pictures/Wallpapers/* 2>/dev/null | grep -iE "\\.(png|jpe?g|webp)$" | grep -v "/lock\\.png$"', out => {
-            pg.wall = out[0] || "/usr/share/backgrounds/ssabitov/default.png"; pg.walls = out.slice(1).filter(x => x !== "")
+        Sys.q('mkdir -p "$HOME/Pictures/Wallpapers"; echo "C:$(cat "$HOME/.config/ssabitov/wallpaper" 2>/dev/null)"; for f in /usr/share/backgrounds/ssabitov/* "$HOME"/Pictures/Wallpapers/*; do [ -f "$f" ] || continue; case "$f" in */lock.png) continue ;; *.[pP][nN][gG]|*.[jJ][pP][gG]|*.[jJ][pP][eE][gG]|*.[wW][eE][bB][pP]) echo "W:$f" ;; esac; done', out => {
+            pg.wall = "/usr/share/backgrounds/ssabitov/default.png"
+            let l = []
+            for (const x of out) { if (x.startsWith("C:") && x.length > 2) pg.wall = x.slice(2); else if (x.startsWith("W:")) l.push(x.slice(2)) }
+            pg.walls = l
         })
     }
     // поставить выбранную картинку: копия кладётся в «Изображения → Wallpapers» (чтобы не пропала), путь записывается как обои
@@ -18,6 +21,7 @@ Page {
             out => {
                 const t = out[0] || path
                 pg.wall = t
+                Sys.setWall(t)
                 if (pg.walls.indexOf(t) < 0) pg.walls = pg.walls.concat([t])
                 Sys.toast("Обои установлены")
             })
@@ -102,7 +106,7 @@ Page {
                         scale: wm.containsMouse ? 1.04 : 1
                         Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
                         Image { anchors.fill: parent; anchors.margins: 4; source: "file://" + modelData; sourceSize: Qt.size(260, 146); fillMode: Image.PreserveAspectCrop; asynchronous: true }
-                        MouseArea { id: wm; anchors.fill: parent; hoverEnabled: true; onClicked: { pg.wall = modelData; Sys.run(["sh", "-c", 'mkdir -p "$HOME/.config/ssabitov" && printf "%s" "$1" > "$HOME/.config/ssabitov/wallpaper"', "sh", modelData]) } }
+                        MouseArea { id: wm; anchors.fill: parent; hoverEnabled: true; onClicked: { pg.wall = modelData; Sys.setWall(modelData) } }
                     }
                 }
             }

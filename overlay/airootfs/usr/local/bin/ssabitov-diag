@@ -1,0 +1,16 @@
+#!/bin/sh
+# ssabitov-diag — собрать сведения о системе и журналы приложений в один файл (~/ssabitov-diag.txt)
+out="$HOME/ssabitov-diag.txt"
+{
+  echo "== Ssabitov diag $(date '+%F %T') =="
+  grep -E '^(VERSION|PRETTY_NAME)=' /etc/os-release
+  echo "-- железо"; systemd-detect-virt 2>/dev/null; lspci 2>/dev/null | grep -Ei 'vga|3d|display|network|audio'
+  echo "-- ядро"; uname -r
+  echo "-- память"; free -m | head -2
+  echo "-- песочница"; command -v bwrap; bwrap --ro-bind / / true 2>&1 && echo "bwrap ok"
+  echo "-- браузер"; command -v ssabitov-light
+  for f in "$HOME"/.cache/ssabitov/logs/*.log; do [ -f "$f" ] || continue; echo "-- $(basename "$f")"; tail -n 40 "$f"; done
+  echo "-- журнал (предупреждения и ошибки)"; journalctl -b -p warning --no-pager 2>/dev/null | tail -n 60
+} > "$out" 2>&1
+echo "Готово: $out"
+notify-send -a Ssabitov "Диагностика собрана" "$out" 2>/dev/null

@@ -1,5 +1,8 @@
 #!/bin/sh
 # cpu%|ram%|ssd%|rx KB/s|tx KB/s|батарея% (-1 нет)|статус батареи
+# Запасной вариант: при сборке образа заменяется программой на C (src/stats/stats.c) без дочерних процессов.
+# С аргументом N — поток: строка каждые N секунд.
+if [ -n "${1:-}" ]; then while :; do sh "$0" || exit 1; sleep $(( ${1} > 1 ? ${1} - 1 : 1 )); done; fi
 cpu_now() { awk '/^cpu /{print $2+$3+$4+$7+$8, $5+$6}' /proc/stat; }
 net_now() { awk 'NR>2{sub(/^ +/,""); split($0,a,/[: ]+/); if (a[1]!="lo") {rx+=a[2]; tx+=a[10]}} END{print rx+0, tx+0}' /proc/net/dev; }
 c1=$(cpu_now); n1=$(net_now)

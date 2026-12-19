@@ -111,6 +111,7 @@ ShellRoot {
         function dnd(on: string): void { Os.setDnd(on === "on" || (on === "toggle" && !Os.dnd)) }
         function open(name: string): void { Os.launch(Os.app(name)) }
         function setWallpaper(path: string): void { Os.setWallpaper(path) }
+        function reloadSettings(): void { Theme.reloadCfg() }
         // ssabitov-shell volume up|down|mute, ssabitov-shell brightness up|down
         function volume(dir: string): void {
             if (dir === "mute") Os.toggleMute()

@@ -26,7 +26,7 @@ Overlay {
             Row {
                 spacing: 8; width: parent.width
                 SSlider {
-                    width: parent.width - 46; icon: "speaker-dark"; value: Os.muted ? 0 : Os.volume
+                    tick: true; width: parent.width - 46; icon: "speaker-dark"; value: Os.muted ? 0 : Os.volume
                     onMoved: v => { volT.v = v; if (!volT.running) volT.start() }
                     onReleased: v => Os.setVolume(v)
                 }

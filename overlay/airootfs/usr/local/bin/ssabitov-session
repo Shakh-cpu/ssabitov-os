@@ -5,6 +5,9 @@ export QT_QPA_PLATFORM=wayland MOZ_ENABLE_WAYLAND=1 GDK_BACKEND=wayland,x11 SDL_
 export XCURSOR_THEME=Ssabitov XCURSOR_SIZE=24 QS_ICON_THEME=WhiteSur-dark
 export TZ=Asia/Almaty
 export PATH="/usr/local/bin:$PATH"
+# файл обоев должен существовать до запуска оболочки — иначе она не заметит его появления и «Обои» не применяются
+mkdir -p "$HOME/.config/ssabitov" "$HOME/Pictures/Wallpapers" "$HOME/.cache/ssabitov/logs"
+[ -s "$HOME/.config/ssabitov/wallpaper" ] || printf '%s' /usr/share/backgrounds/ssabitov/default.png > "$HOME/.config/ssabitov/wallpaper"
 if systemd-detect-virt -q 2>/dev/null; then
   # виртуальная машина: рисуем без аппаратного OpenGL — работает всегда
   export WLR_RENDERER=pixman WLR_NO_HARDWARE_CURSORS=1 QT_QUICK_BACKEND=software
@@ -12,4 +15,8 @@ fi
 # слабый компьютер → лёгкий режим (меньше эффектов, короче анимации, реже опросы)
 mem=$(awk '/MemTotal/{print int($2/1024)}' /proc/meminfo); cores=$(nproc)
 if [ "${QT_QUICK_BACKEND:-}" = software ] || [ "$mem" -lt 3500 ] || [ "$cores" -le 2 ]; then export SSABITOV_LITE=1; fi
+# «Живые в памяти» окна приложений (мгновенное открытие) — только на мощных компьютерах: на остальных память дороже
+if [ "${SSABITOV_LITE:-0}" != 1 ] && [ "$mem" -ge 7000 ] && [ "$cores" -ge 4 ]; then export SSABITOV_RESIDENT=1; fi
+# аллокатор: меньше арен и быстрый возврат памяти системе — заметно уменьшает потребление Qt-программ
+export MALLOC_ARENA_MAX=2 MALLOC_TRIM_THRESHOLD_=131072 MALLOC_MMAP_THRESHOLD_=131072 MALLOC_TOP_PAD_=65536
 exec sway --unsupported-gpu

@@ -41,6 +41,7 @@ fi
 case "$app" in calc|notes|clock|weather|files) keep=1 ;; *) keep=0 ;; esac
 [ "$app" = files ] && [ -n "$arg" ] && keep=0
 [ "${SSABITOV_LITE:-0}" = 1 ] && keep=0
+[ "${SSABITOV_RESIDENT:-0}" = 1 ] || keep=0     # окна «в памяти» — только на мощных компьютерах
 pre=${SSABITOV_PRELOAD:-0}
 [ "$pre" = 1 ] && [ "$keep" = 0 ] && exit 0
 export SSABITOV_KEEP=$keep SSABITOV_PRELOAD=$pre
@@ -69,13 +70,16 @@ fi
 WL=${WAYLAND_DISPLAY:-wayland-1}
 data="$HOME/.local/share/ssabitov/sandbox/$app"
 mkdir -p "$data" "$RT/ssabitov-portal/$app" "$RT/ssabitov-sbx"
-: > "$RT/ssabitov-portal/$app/.show"   # файл, по которому спрятанное окно узнаёт, что его просят показать
+[ "$keep" = 1 ] && : > "$RT/ssabitov-portal/$app/.show"   # файл, по которому спрятанное окно узнаёт, что его просят показать
 chmod 700 "$HOME/.local/share/ssabitov/sandbox" "$data" "$RT/ssabitov-portal" "$RT/ssabitov-sbx" 2>/dev/null
 
-run_plain() { SSABITOV_ARG="$arg" SSABITOV_APP="$app" SSABITOV_SHOWFILE="$RT/ssabitov-portal/$app/.show" exec quickshell -p "$dir"; }
+# окно, не живущее в памяти, смотрит на свой («пустой») файл — чужие запросы «показать» его не касаются
+showname=.show; [ "$keep" = 1 ] || showname=.show-none
+log="$HOME/.cache/ssabitov/logs"; mkdir -p "$log" 2>/dev/null
+run_plain() { SSABITOV_ARG="$arg" SSABITOV_APP="$app" SSABITOV_SHOWFILE="$RT/ssabitov-portal/$app/$showname" exec quickshell -p "$dir" 2>>"$log/$app.log"; }
 
 if [ "${SSABITOV_NOSANDBOX:-0}" = 1 ] || ! command -v bwrap >/dev/null || ! bwrap --ro-bind / / true 2>/dev/null; then
-  notify-send -a "Безопасность" -u critical "Песочница недоступна" "«$title» запущено без изоляции. Проверьте, что ядро разрешает пространства имён пользователей." 2>/dev/null
+  [ "${SSABITOV_NOSANDBOX:-0}" = 1 ] || notify-send -a "Безопасность" -u critical "Песочница недоступна" "«$title» запущено без изоляции. Проверьте, что ядро разрешает пространства имён пользователей." 2>/dev/null
   run_plain
 fi
 
@@ -98,13 +102,16 @@ set -- --unshare-user --disable-userns --unshare-ipc --unshare-uts --unshare-cgr
   --unsetenv DBUS_SESSION_BUS_ADDRESS --unsetenv SWAYSOCK --unsetenv I3SOCK --unsetenv SSH_AUTH_SOCK --unsetenv DISPLAY \
   --setenv HOME "$HOME" --setenv XDG_RUNTIME_DIR "$RT" --setenv WAYLAND_DISPLAY wayland-0 \
   --setenv SSABITOV_APP "$app" --setenv SSABITOV_SANDBOX 1 --setenv SSABITOV_ARG "$arg" \
-  --setenv SSABITOV_KEEP "$keep" --setenv SSABITOV_PRELOAD "$pre" --setenv SSABITOV_SHOWFILE "$RT/ssabitov-portal/.show"
+  --setenv SSABITOV_KEEP "$keep" --setenv SSABITOV_PRELOAD "$pre" --setenv SSABITOV_SHOWFILE "$RT/ssabitov-portal/$showname"
 
 # процессы: монитор видит все, остальные — только свои
 if [ "$app" = monitor ]; then set -- "$@" --ro-bind /proc /proc --ro-bind-try /sys/fs/cgroup /sys/fs/cgroup
 else set -- "$@" --unshare-pid --proc /proc; fi
-# сеть: только погода
-[ "$app" = weather ] || set -- "$@" --unshare-net
+# сеть: только погода (и ей нужен DNS: /etc/resolv.conf — ссылка на файл в /run, который в песочнице пуст)
+if [ "$app" = weather ]; then
+  rc=$(realpath -e /etc/resolv.conf 2>/dev/null)
+  case "$rc" in /run/*) cp -f "$rc" "$RT/ssabitov-sbx/resolv.conf" 2>/dev/null && set -- "$@" --ro-bind "$RT/ssabitov-sbx/resolv.conf" "$rc" ;; esac
+else set -- "$@" --unshare-net; fi
 # домашняя папка
 case "$app" in
   files) set -- "$@" --bind "$HOME" "$HOME" --bind "$data" "$HOME/.local/share/ssabitov/sandbox/files" \
@@ -120,7 +127,7 @@ case "$app" in
 esac
 # ключи, пароли и профили браузеров скрыты даже там, где видна домашняя папка
 case "$app" in files|viewer|music)
-  for p in .ssh .gnupg .local/share/keyrings .password-store .mozilla .config/google-chrome .config/chromium .pki .local/share/ssabitov/wine; do
+  for p in .ssh .gnupg .local/share/keyrings .password-store .mozilla .pki .local/share/ssabitov/wine; do
     [ -d "$HOME/$p" ] && set -- "$@" --tmpfs "$HOME/$p"
   done ;;
 esac
@@ -143,8 +150,17 @@ else
   wrap=""
 fi
 
+start=$(date +%s)
 if [ -s "$bpf" ]; then
-  $wrap bwrap "$@" --seccomp 9 quickshell -p "$dir" 9< "$bpf"
+  $wrap bwrap "$@" --seccomp 9 quickshell -p "$dir" 9< "$bpf" 2>>"$log/$app.log"
 else
-  $wrap bwrap "$@" quickshell -p "$dir"
+  $wrap bwrap "$@" quickshell -p "$dir" 2>>"$log/$app.log"
 fi
+code=$?
+# если приложение упало почти сразу — не оставляем человека ни с чем: пробуем без песочницы и пишем причину в журнал
+if [ "$code" != 0 ] && [ $(( $(date +%s) - start )) -lt 6 ] && [ "${SSABITOV_RETRIED:-0}" = 0 ]; then
+  echo "[$(date '+%F %T')] $app: песочница завершилась с кодом $code за <6 с — повтор без изоляции" >>"$log/$app.log"
+  notify-send -a "Безопасность" "«$title» запущено без изоляции" "Песочница не смогла его запустить. Причина записана в ~/.cache/ssabitov/logs/$app.log" 2>/dev/null
+  SSABITOV_RETRIED=1 SSABITOV_NOSANDBOX=1 exec "$0" "$app" "$arg"
+fi
+exit "$code"

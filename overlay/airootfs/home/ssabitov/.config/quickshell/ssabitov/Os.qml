@@ -253,7 +253,7 @@ Singleton {
     // ---------- приложения ----------
     // ids — app_id/class окна (для точки «запущено»), cmd — команда (null = пока для вида)
     readonly property var apps: [
-        { name: "Chrome",      icon: "google-chrome",            ids: ["google-chrome", "chromium", "google-chrome-stable", "chrome", "google-chrome-beta", "google-chrome-unstable"], cmd: ["ssabitov-browser"] },
+        { name: "Light",       icon: "light",                    ids: ["org.ssabitov.Light", "ssabitov-light", "light"], cmd: ["ssabitov-browser"] },
         { name: "Файлы",       icon: "folder-download",          title: "Файлы",              cmd: ["ssabitov-run", "files"] },
         { name: "Терминал",    icon: "utilities-terminal",       ids: ["foot", "footclient"], cmd: ["foot"] },
         { name: "Фото",        icon: "multimedia-photo-viewer",  title: "Просмотр",           cmd: ["ssabitov-run", "viewer"] },
@@ -266,7 +266,7 @@ Singleton {
         { name: "Настройки",   icon: "preferences-system",       title: "Настройки",          ids: ["ssabitov-settings"], cmd: ["ssabitov-settings"] },
         { name: "Установка",   icon: "system-os-installer",      ids: [],                     cmd: ["foot", "sudo", "ssabitov-install"], liveOnly: true }
     ]
-    readonly property var dock: ["Chrome", "Файлы", "Терминал", "Фото", "Музыка", "Заметки", "Погода", "Настройки"]
+    readonly property var dock: ["Light", "Файлы", "Терминал", "Фото", "Настройки"]
     property var installed: ({})          // имя команды → true, если установлена
     function app(name) { for (const a of apps) if (a.name === name) return a; return null }
     function appById(id, title) {
@@ -378,8 +378,9 @@ Singleton {
 
     Process {
         id: stats
-        command: ["/usr/local/bin/ssabitov-stats"]
-        running: true
+        // один постоянный процесс, строка раз в 3 с (раньше — новый скрипт каждые 3 с); на экране блокировки не работает
+        command: ["/usr/local/bin/ssabitov-stats", "3"]
+        running: !st.locked
         stdout: SplitParser {
             onRead: data => {
                 const p = data.split("|")
@@ -390,7 +391,6 @@ Singleton {
             }
         }
     }
-    Timer { interval: 3000; running: !st.locked; repeat: true; onTriggered: stats.running = true }
 
     // окна и раскладка — постоянный поток событий
     Process {
@@ -501,7 +501,7 @@ Singleton {
             st.wifiList = list; st.wifiDevice = dev; st.ethConnected = eth; st.wifiConnected = cur
         }
     }
-    Timer { interval: 15000; running: !st.locked; repeat: true; onTriggered: if (!wifiScan.running) st.refreshWifi() }
+    Timer { interval: 40000; running: !st.locked; repeat: true; onTriggered: if (!wifiScan.running) st.refreshWifi() }
     Process {
         id: wifiConn
         property string target: ""

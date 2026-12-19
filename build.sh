@@ -25,20 +25,16 @@ sed -i '/^grml-zsh-config$/d' "$PROFILE/packages.x86_64"
 # ---------- 1б. помощник песочницы (seccomp + ограниченный Wayland) ----------
 pacman -S --needed --noconfirm gcc pkgconf wayland wayland-protocols libseccomp >/dev/null
 sh src/build.sh "$ROOT/usr/local/bin/ssabitov-sbx"
+# статистика панели — на C вместо shell-скрипта (ни одного дочернего процесса)
+gcc -O2 -s -o "$ROOT/usr/local/bin/ssabitov-stats" src/stats/stats.c && echo "stats: C" || echo "stats: оставлен shell-скрипт"
 rm -f src/security-context-v1-*
 
-# ---------- 1в. Google Chrome (из AUR); если не получилось — Chromium ----------
-build_chrome() {
-  id builder >/dev/null 2>&1 || useradd -m builder
-  rm -rf /tmp/aur && mkdir -p /tmp/aur && chown builder /tmp/aur
-  su builder -s /bin/sh -c "cd /tmp/aur && git clone -q --depth 1 https://aur.archlinux.org/google-chrome.git && cd google-chrome && makepkg --nodeps --noconfirm >/dev/null" || return 1
-  rm -rf /tmp/ssabitov-repo && mkdir -p /tmp/ssabitov-repo
-  cp /tmp/aur/google-chrome/*.pkg.tar.zst /tmp/ssabitov-repo/ || return 1
-  repo-add -q /tmp/ssabitov-repo/ssabitov.db.tar.gz /tmp/ssabitov-repo/*.pkg.tar.zst || return 1
-  printf '\n[ssabitov]\nSigLevel = Optional TrustAll\nServer = file:///tmp/ssabitov-repo\n' >> "$PROFILE/pacman.conf"
-  echo google-chrome >> "$PROFILE/packages.x86_64"
-}
-if build_chrome; then echo "Chrome: собран из AUR"; else echo "Chrome не собрался — будет Chromium"; echo chromium >> "$PROFILE/packages.x86_64"; fi
+# ---------- 1б2. браузер Light: Rust + GTK4 + WebKitGTK (системный движок; Chrome/Chromium в системе нет) ----------
+pacman -S --needed --noconfirm rust webkitgtk-6.0 gtk4 pkgconf
+( cd src/light && CARGO_TARGET_DIR=/tmp/light-target cargo build --release --locked ) \
+  || { echo "::error::Light не собрался — образ без браузера не выпускаем"; exit 1; }
+install -Dm755 /tmp/light-target/release/light "$ROOT/usr/local/bin/ssabitov-light"
+echo "Light: собран ($(du -h "$ROOT/usr/local/bin/ssabitov-light" | cut -f1))"
 
 # ---------- 2. название ----------
 sed -i 's/^iso_name=.*/iso_name="ssabitov"/; s/^iso_label=.*/iso_label="SSABITOV_$(date +%Y%m)"/; s/^iso_publisher=.*/iso_publisher="Ssabitov OS"/; s/^iso_application=.*/iso_application="Ssabitov OS Live"/' "$PROFILE/profiledef.sh"

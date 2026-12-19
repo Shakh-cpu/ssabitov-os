@@ -66,7 +66,7 @@ Overlay {
 
             Text { text: "Звук"; color: Theme.dim; font.family: Theme.font; font.pixelSize: 12; font.weight: Font.DemiBold }
             SSlider {
-                width: parent.width; icon: "speaker-dark"
+                tick: true; width: parent.width; icon: "speaker-dark"
                 value: Os.muted ? 0 : Os.volume
                 onMoved: v => { volT.v = v; if (!volT.running) volT.start() }
                 onReleased: v => Os.setVolume(v)
@@ -266,7 +266,7 @@ Overlay {
                 Row {
                     spacing: 10; width: parent.width
                     SSlider {
-                        width: parent.width - 52; icon: "speaker-dark"; value: Os.muted ? 0 : Os.volume
+                        tick: true; width: parent.width - 52; icon: "speaker-dark"; value: Os.muted ? 0 : Os.volume
                         onMoved: v => { volT.v = v; if (!volT.running) volT.start() }
                         onReleased: v => Os.setVolume(v)
                     }

@@ -57,7 +57,7 @@ Singleton {
     }
     Timer {
         id: saveTimer; interval: 150
-        onTriggered: sys.run(["sh", "-c", 'mkdir -p "$(dirname "$1")" && printf "%s" "$2" > "$1.tmp" && mv "$1.tmp" "$1"', "sh", sys.cfgFile, JSON.stringify(sys.cfg, null, 1)])
+        onTriggered: sys.run(["sh", "-c", 'mkdir -p "$(dirname "$1")" && printf "%s" "$2" > "$1.tmp" && mv "$1.tmp" "$1"; quickshell -c ssabitov ipc call shell reloadSettings >/dev/null 2>&1', "sh", sys.cfgFile, JSON.stringify(sys.cfg, null, 1)])
     }
     FileView {
         path: sys.cfgFile
@@ -67,6 +67,10 @@ Singleton {
     }
 
     // ---------- команды ----------
+    // поставить обои: записать путь и сразу сообщить оболочке (на случай, если она не следит за файлом)
+    function setWall(path) {
+        Quickshell.execDetached(["sh", "-c", 'mkdir -p "$HOME/.config/ssabitov" && printf "%s" "$1" > "$HOME/.config/ssabitov/wallpaper"; quickshell -c ssabitov ipc call shell setWallpaper "$1" >/dev/null 2>&1', "sh", path])
+    }
     function run(cmd) { Quickshell.execDetached(cmd) }
     function sh(script) { Quickshell.execDetached(["sh", "-c", script]) }
     // выполнить и получить строки вывода: cb(lines, code)

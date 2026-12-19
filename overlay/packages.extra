@@ -19,6 +19,8 @@ greetd
 foot
 fastfetch
 zsh
+zsh-autosuggestions
+zsh-syntax-highlighting
 # шрифты
 inter-font
 ttf-jetbrains-mono-nerd
@@ -75,3 +77,13 @@ file
 libarchive
 plymouth
 curl
+udisks2
+# браузер Light: движок WebKitGTK + видео/звук для сайтов (YouTube и др.)
+webkitgtk-6.0
+gtk4
+librsvg
+xdg-dbus-proxy
+gst-plugins-base
+gst-plugins-good
+gst-plugins-bad
+gst-libav

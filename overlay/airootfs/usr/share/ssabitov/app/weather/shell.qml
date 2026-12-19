@@ -21,6 +21,7 @@ ShellRoot {
             property int sel: 0
             property string err: ""
             property bool loading: false
+            property double lastOk: 0
             readonly property var place: places[sel] || null
             function key(p) { return p.lat.toFixed(3) + "," + p.lon.toFixed(3) }
             readonly property var d: place ? wdata[key(place)] || null : null
@@ -43,11 +44,14 @@ ShellRoot {
                 Wx.forecast(p.lat, p.lon, (r, e) => {
                     loading = false
                     if (!r) { err = e; return }
-                    err = ""; const dd = Object.assign({}, wdata); dd[key(p)] = r; wdata = dd; persist()
+                    err = ""; lastOk = Date.now(); const dd = Object.assign({}, wdata); dd[key(p)] = r; wdata = dd; persist()
                 })
                 Wx.airq(p.lat, p.lon, (r, e) => { if (r) { const q = Object.assign({}, aq); q[key(p)] = r; aq = q } })
             }
-            Timer { interval: 15 * 60 * 1000; running: true; repeat: true; onTriggered: root.refreshAll() }
+            // вернулись к окну (или оно показалось из памяти) — если была ошибка или данные старые, обновить сразу
+            function recheck() { if (!loading && (err !== "" || Date.now() - lastOk > 5 * 60 * 1000)) refreshAll() }
+            Connections { target: win; function onActiveChanged() { if (win.active) root.recheck() } function onVisibleChanged() { if (win.visible) root.recheck() } }
+            Timer { interval: err !== "" ? 20 * 1000 : 15 * 60 * 1000; running: true; repeat: true; onTriggered: root.refreshAll() }
             function addPlace(p) {
                 const i = places.findIndex(x => Math.abs(x.lat - p.lat) < 0.01 && Math.abs(x.lon - p.lon) < 0.01)
                 if (i >= 0) { sel = i; return }

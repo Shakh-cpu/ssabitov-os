@@ -1,0 +1,9 @@
+#!/bin/sh
+# ssabitov-disks — список дисков и разделов в JSON (для «Файлов → Этот компьютер»)
+lsblk -J -b -o NAME,PATH,SIZE,TYPE,MOUNTPOINT,FSTYPE,LABEL,RM,MODEL,TRAN,HOTPLUG,FSUSED,FSAVAIL,RO 2>/dev/null | jq -c '
+  def part($p): {path: $p.path, name: ($p.label // $p.name), fstype: ($p.fstype // ""), size: ($p.size|tonumber? // 0),
+                 used: (($p.fsused // "0")|tonumber? // 0), avail: (($p.fsavail // "0")|tonumber? // 0), mount: ($p.mountpoint // ""), ro: ($p.ro == true or $p.ro == "1")};
+  [ .blockdevices[] | select(.type == "disk" and (.name | test("^(loop|ram|zram|sr)") | not))
+    | { path: .path, model: ((.model // "Диск") | gsub("^ +| +$"; "")), size: (.size|tonumber? // 0),
+        removable: (.rm == true or .rm == "1" or .hotplug == true or .hotplug == "1" or .tran == "usb"), tran: (.tran // ""),
+        parts: ( if (.children // []) | length > 0 then [ .children[] | select(.fstype != null and .fstype != "swap" and .fstype != "crypto_LUKS" or .mountpoint != null) | part(.) ] else [ part(.) | select(.fstype != "") ] end ) } ]'

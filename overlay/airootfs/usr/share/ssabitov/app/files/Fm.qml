@@ -9,6 +9,7 @@ Singleton {
     readonly property string home: App.home
     readonly property string trashDir: home + "/.local/share/Trash"
     readonly property string trash: "trash:"
+    readonly property string computer: "computer:"
     // папки домашнего каталога с русскими названиями (как в macOS)
     readonly property var places: [
         { path: home, name: "Домашняя", icon: "home_outline", theme: "user-home" },
@@ -22,6 +23,7 @@ Singleton {
     function placeOf(path) { for (const p of places) if (p.path === path) return p; return null }
     function displayName(path) {
         if (path === trash) return "Корзина"
+        if (path === computer) return "Этот компьютер"
         const p = placeOf(path); if (p) return p.name
         if (path === "/") return "Компьютер"
         return path.substring(path.lastIndexOf("/") + 1)
@@ -42,12 +44,13 @@ Singleton {
     }
     function goBack() { if (backStack.length === 0) return; fwdStack = [cwd].concat(fwdStack); const p = backStack[backStack.length - 1]; backStack = backStack.slice(0, -1); cwd = p; sel = ({}); refresh() }
     function goForward() { if (fwdStack.length === 0) return; backStack = backStack.concat([cwd]); const p = fwdStack[0]; fwdStack = fwdStack.slice(1); cwd = p; sel = ({}); refresh() }
-    function goUp() { if (cwd === trash || cwd === "/") return; go(cwd.substring(0, cwd.lastIndexOf("/")) || "/") }
+    function goUp() { if (cwd === trash || cwd === computer) return; if (cwd === "/") { go(computer); return }; go(cwd.substring(0, cwd.lastIndexOf("/")) || "/") }
 
     property int gen: 0
     function refresh() {
         const g = ++gen
         loading = true; error = ""
+        if (cwd === computer) { items = []; loading = false; return }
         if (cwd === trash) {
             App.qa('T="$1"; for f in "$T"/info/*.trashinfo; do [ -e "$f" ] || continue; n=$(basename "$f" .trashinfo); [ -e "$T/files/$n" ] || [ -L "$T/files/$n" ] || continue; p=$(sed -n "s/^Path=//p" "$f"); d=$(sed -n "s/^DeletionDate=//p" "$f"); if [ -d "$T/files/$n" ]; then t=d; s=0; else t=f; s=$(stat -c %s "$T/files/$n"); fi; printf "%s\\t%s\\t%s\\t%s\\t%s\\n" "$n" "$t" "$s" "$d" "$p"; done', [trashDir], out => {
                 if (g !== gen) return
@@ -278,7 +281,8 @@ done'
         stdout: SplitParser { onRead: _ => changed.restart() }
     }
     Timer { id: changed; interval: 300; onTriggered: if (!fm.busy) fm.refresh() }
-    Timer { interval: 4000; running: true; repeat: true; onTriggered: fm.refreshDisks() }
+    // флешки опрашиваем, только пока окно «Файлов» активно
+    Timer { interval: 4000; running: Qt.application.state === Qt.ApplicationActive; repeat: true; onTriggered: fm.refreshDisks() }
 
     // ---------- типы и значки ----------
     readonly property var kinds: ({

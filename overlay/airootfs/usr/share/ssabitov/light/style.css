@@ -1,0 +1,110 @@
+/* Light — оформление окна (GTK4 CSS). Цвета и размеры сняты с эталонного макета. */
+window.light { background: #0a172e; color: #ffffff; font-family: "Inter", "Noto Sans", sans-serif; }
+window.light * { outline: none; }
+window.light button { border: none; box-shadow: none; background-image: none; text-shadow: none; -gtk-icon-shadow: none; }
+window.light button:focus-visible { box-shadow: 0 0 0 2px alpha(#6aa4ff, 0.6); }
+
+/* ---------- полоса вкладок ---------- */
+.strip { background: #0a172e; min-height: 47px; }
+.strip .logo { margin: 0 22px 0 26px; }
+.tab { min-height: 43px; margin-top: 4px; border-radius: 11px 11px 0 0; background: transparent;
+       transition: background 160ms ease, box-shadow 160ms ease; }
+.tab .sep { background: #22344e; min-width: 1px; margin: 12px 0; transition: opacity 160ms ease; }
+.tab.nosep .sep { opacity: 0; }
+.tab:hover { background: alpha(#2e4161, 0.45); }
+.tab.active { background: linear-gradient(to bottom, #31456a, #2b3e5f); box-shadow: inset 0 1px alpha(#ffffff, 0.10), inset 1px 0 alpha(#ffffff, 0.05), inset -1px 0 alpha(#ffffff, 0.05); }
+.tab label.title { font-size: 16px; font-weight: 500; color: #f1f5fb; }
+.tab:not(.active) label.title { color: #e4ebf5; }
+.tab .tabicon { margin-left: 24px; margin-right: 16px; }
+.tab spinner { color: #6aa4ff; margin-left: 20px; margin-right: 16px; }
+.tab button.close { min-width: 26px; min-height: 26px; padding: 0; margin-right: 12px; border-radius: 8px; background: transparent;
+                    transition: background 140ms ease, opacity 140ms ease; }
+.tab button.close:hover { background: alpha(#ffffff, 0.12); }
+.tab button.audio { min-width: 24px; min-height: 24px; padding: 0; border-radius: 7px; background: transparent; margin-right: 2px; }
+.tab button.audio:hover { background: alpha(#ffffff, 0.12); }
+.strip button.newtab { min-width: 36px; min-height: 36px; padding: 0; margin: 4px 0 0 12px; border-radius: 10px; background: transparent;
+                       transition: background 140ms ease; }
+.strip button.newtab:hover { background: alpha(#ffffff, 0.10); }
+.strip button.wb { min-width: 58px; min-height: 46px; padding: 0; border-radius: 0; background: transparent; transition: background 120ms ease; }
+.strip button.wb:hover { background: alpha(#ffffff, 0.08); }
+.strip button.wb.closewin:hover { background: #e0444a; }
+
+/* ---------- панель инструментов ---------- */
+.toolbar { background: linear-gradient(to bottom, #0b1830, #13243f); min-height: 62px; border-top: 1px solid #1a2d48; padding: 0 6px 0 10px; }
+.toolbar button.tb { min-width: 42px; min-height: 42px; padding: 0; margin: 0 3px; border-radius: 11px; background: transparent;
+                     transition: background 140ms ease, opacity 140ms ease; }
+.toolbar button.tb:hover { background: alpha(#ffffff, 0.09); }
+.toolbar button.tb:active { background: alpha(#ffffff, 0.16); }
+.toolbar button.tb:disabled image { opacity: 0.38; }
+.toolbar button.av { min-width: 40px; min-height: 40px; padding: 0; margin: 0 8px 0 10px; border-radius: 20px; background: transparent; transition: box-shadow 160ms ease; }
+.toolbar button.av:hover { box-shadow: 0 0 0 3px alpha(#6aa4ff, 0.25); }
+.url { min-height: 39px; margin: 0 14px 0 9px; padding: 0 8px 0 9px; border-radius: 21px;
+       background: #1e3150; border: 1px solid #5d7193;
+       transition: border-color 180ms ease, box-shadow 220ms ease, background 180ms ease; }
+.url:hover { border-color: #7189b0; }
+.url:focus-within { border-color: #6aa4ff; background: #1d3354; box-shadow: 0 0 0 3px alpha(#4c8dff, 0.28); }
+.url button.pin { min-width: 34px; min-height: 34px; padding: 0; border-radius: 17px; background: transparent; transition: background 140ms ease, -gtk-icon-transform 200ms ease; }
+.url button.pin:hover { background: alpha(#ffffff, 0.09); }
+.url button.pin.pulse image { -gtk-icon-transform: scale(1.3); }
+entry.urlin { min-height: 36px; padding: 0 6px 0 7px; font-size: 18px; color: #dfe6f2; background: transparent; border: none; box-shadow: none; outline: none; caret-color: #8fb8ff; }
+entry.urlin > text > placeholder { color: #8a9bba; }
+entry.urlin > text > selection { background: alpha(#4c8dff, 0.55); color: #fff; }
+progressbar.prog { min-height: 2px; transition: opacity 400ms ease; }
+progressbar.prog trough { min-height: 2px; background: transparent; border: none; }
+progressbar.prog progress { min-height: 2px; border-radius: 2px; background: linear-gradient(to right, #4c8dff, #8fc0ff); border: none; }
+
+/* ---------- боковая панель ---------- */
+.side { background: #112242; min-width: 72px; padding: 20px 0 22px 0; }
+.side button { min-width: 46px; min-height: 46px; padding: 0; margin: 0 13px 6px 13px; border-radius: 11px; background: transparent;
+               transition: background 170ms ease; }
+.side button:hover { background: alpha(#ffffff, 0.08); }
+.side button.on { background: #36527f; box-shadow: inset 0 1px alpha(#ffffff, 0.08); }
+
+/* ---------- область страницы ---------- */
+.content { background: #040e24; border-radius: 16px 0 0 0; border-top: 1px solid #263b62; border-left: 1px solid #263b62; }
+.bubble { background: alpha(#0e1d38, 0.96); color: #dbe4f3; border-radius: 0 9px 0 0; padding: 5px 12px; font-size: 13px; border-top: 1px solid alpha(#ffffff,0.08); border-right: 1px solid alpha(#ffffff,0.08); }
+.toast { background: alpha(#152848, 0.97); color: #fff; border-radius: 14px; padding: 11px 20px; margin-bottom: 26px; font-size: 14px; font-weight: 500;
+         border: 1px solid alpha(#ffffff, 0.10); box-shadow: 0 10px 30px alpha(#000000, 0.45); }
+.findbar { background: #13264a; border-radius: 0 0 14px 14px; padding: 8px 8px 8px 14px; margin-right: 22px; border: 1px solid alpha(#ffffff,0.10); border-top: none;
+           box-shadow: 0 12px 30px alpha(#000, 0.45); }
+.findbar entry { min-height: 32px; min-width: 260px; border-radius: 9px; background: #0c1a32; border: 1px solid #3b5078; color: #fff; padding: 0 10px; }
+.findbar entry:focus-within { border-color: #6aa4ff; }
+.findbar entry.nf { border-color: #e0555a; }
+.findbar label { color: #9fb0cc; margin: 0 10px; font-size: 13px; }
+.findbar button { min-width: 32px; min-height: 32px; padding: 0; border-radius: 9px; background: transparent; }
+.findbar button:hover { background: alpha(#ffffff, 0.10); }
+
+/* ---------- подсказки адресной строки ---------- */
+popover.sugg > contents { background: #13264a; border-radius: 16px; padding: 8px; border: 1px solid alpha(#ffffff,0.10); box-shadow: 0 16px 40px alpha(#000,0.5); }
+popover.sugg list { background: transparent; }
+popover.sugg row { border-radius: 10px; padding: 8px 12px; transition: background 120ms ease; }
+popover.sugg row:selected, popover.sugg row:hover { background: alpha(#4c8dff, 0.22); }
+popover.sugg label.t { color: #eef3fb; font-size: 14px; }
+popover.sugg label.u { color: #8fa3c4; font-size: 12.5px; }
+
+/* ---------- меню ---------- */
+popover.menu > contents, popover.pane > contents { background: #13264a; border-radius: 16px; padding: 8px; border: 1px solid alpha(#ffffff,0.10); box-shadow: 0 16px 40px alpha(#000,0.5); color: #eef3fb; }
+popover.menu modelbutton { border-radius: 9px; min-height: 34px; padding: 0 14px; color: #eef3fb; transition: background 110ms ease; }
+popover.menu modelbutton:hover { background: alpha(#4c8dff, 0.22); }
+popover.menu modelbutton accelerator { color: #7f93b4; margin-left: 30px; }
+popover.menu separator { background: alpha(#ffffff, 0.08); margin: 6px 8px; }
+popover.pane label.h { font-weight: 600; font-size: 15px; }
+popover.pane label.d { color: #9fb0cc; font-size: 13px; }
+popover.pane button { border-radius: 10px; background: alpha(#ffffff,0.06); color: #eef3fb; min-height: 34px; padding: 0 12px; border: none; box-shadow: none; transition: background 120ms ease; }
+popover.pane button:hover { background: alpha(#4c8dff, 0.25); }
+popover.pane switch { border-radius: 14px; background: #2a3c5e; border: none; }
+popover.pane switch:checked { background: #4c8dff; }
+popover.pane switch slider { border-radius: 12px; background: #fff; border: none; box-shadow: none; min-width: 20px; min-height: 20px; }
+
+/* ---------- приватное окно ---------- */
+window.light.private .strip { background: #190f33; }
+window.light.private .toolbar { background: #1d1238; border-top-color: #2d1e52; }
+window.light.private .side { background: #1f1440; }
+window.light.private .tab.active { background: linear-gradient(to bottom, #45337a, #3b2b6b); }
+window.light.private .url { background: #2a1d4f; border-color: #6c55a8; }
+
+tooltip { background: #13264a; color: #eef3fb; border-radius: 8px; border: 1px solid alpha(#ffffff,0.10); padding: 4px 10px; }
+
+/* ---------- появление окна (отключается в лёгком режиме вместе со всеми анимациями GTK) ---------- */
+@keyframes lt-in { from { opacity: 0; } to { opacity: 1; } }
+window.light .strip, window.light .toolbar, window.light .side, window.light .content { animation: lt-in 260ms ease-out; }

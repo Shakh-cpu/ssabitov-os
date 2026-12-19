@@ -5,6 +5,7 @@ page=${1:-}
 RT=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
 mkdir -p "$RT/ssabitov-win"; show="$RT/ssabitov-win/settings.show"
 keep=1; [ "${SSABITOV_LITE:-0}" = 1 ] && keep=0
+[ "${SSABITOV_RESIDENT:-0}" = 1 ] || keep=0
 pre=${SSABITOV_PRELOAD:-0}
 if pgrep -fx "quickshell -p /usr/share/ssabitov/settings" >/dev/null; then
     [ "$pre" = 1 ] && exit 0

@@ -24,7 +24,7 @@ Rectangle {
         border.color: editing ? Theme.accent : "transparent"; border.width: 2
         property bool editing: false
         Behavior on color { ColorAnimation { duration: Theme.fast } }
-        MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; onClicked: { pathBox.editing = true; pin.text = Fm.cwd === Fm.trash ? "" : Fm.cwd; pin.forceActiveFocus(); pin.selectAll() } }
+        MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; onClicked: { pathBox.editing = true; pin.text = (Fm.cwd === Fm.trash || Fm.cwd === Fm.computer) ? "" : Fm.cwd; pin.forceActiveFocus(); pin.selectAll() } }
         Flickable {
             id: crumbsF
             visible: !pathBox.editing
@@ -36,6 +36,7 @@ Rectangle {
                 readonly property var parts: {
                     if (Fm.searchMode) return [{ t: "Результаты поиска «" + Fm.query + "»", p: "" }]
                     if (Fm.cwd === Fm.trash) return [{ t: "Корзина", p: Fm.trash, ic: "trash_can_outline" }]
+                    if (Fm.cwd === Fm.computer) return [{ t: "Этот компьютер", p: Fm.computer, ic: "harddisk" }]
                     const out = []
                     let base = "", rest = Fm.cwd
                     if (Fm.cwd === Fm.home || Fm.cwd.indexOf(Fm.home + "/") === 0) { out.push({ t: "Домашняя", p: Fm.home, ic: "home_outline" }); base = Fm.home; rest = Fm.cwd.substring(Fm.home.length) }
