@@ -175,7 +175,7 @@ ShellRoot {
                 Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.sep }
                 Seg { x: 14; anchors.verticalCenter: parent.verticalCenter; model: ["Процессы", "Ресурсы"]; itemWidth: 110; current: root.tab; onPicked: i => { root.tab = i; root.tick() } }
                 Row {
-                    visible: root.tab === 0
+                    visible: root.tab === 0 && win.width > 760
                     anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter; spacing: 10
                     Seg { anchors.verticalCenter: parent.verticalCenter; model: ["Мои", "Активные", "Все"]; itemWidth: 76; current: procTab.filterMode; onPicked: i => { procTab.filterMode = i; procTab.refresh() } }
                     IconBtn { anchors.verticalCenter: parent.verticalCenter; icon: "format_list_bulleted"; active: procTab.tree; tip: "Дерево процессов"; onClicked: { procTab.tree = !procTab.tree; procTab.refresh() } }
@@ -356,11 +356,11 @@ ShellRoot {
                         x: 14; y: 10; height: 44; spacing: 12
                         component Tile: Rectangle {
                             property string t; property string v; property string sub: ""; property color tint: win.hud; property real frac: -1
-                            width: Math.max(150, (bottomBar.width - 28 - 36) / 4); height: 44; radius: 9
+                            width: Math.max(96, (bottomBar.width - 28 - 36) / 4); height: 44; radius: 9
                             color: Theme.light ? "#f6faf7" : "#0a140f"; border.color: Theme.light ? "#b9d3c2" : "#17402a"
                             Text { x: 10; y: 5; text: parent.t; color: Theme.faint; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10; font.weight: Font.DemiBold }
                             Text { x: 10; y: 19; text: parent.v; color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14; font.weight: Font.DemiBold; font.features: { "tnum": 1 } }
-                            Text { anchors.right: parent.right; anchors.rightMargin: 10; y: 21; text: parent.sub; color: Theme.dim; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11 }
+                            Text { visible: parent.width > 150; anchors.right: parent.right; anchors.rightMargin: 10; y: 21; text: parent.sub; color: Theme.dim; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11 }
                             Rectangle { visible: parent.frac >= 0; x: 8; anchors.bottom: parent.bottom; anchors.bottomMargin: 4; width: parent.width - 16; height: 3; radius: 2; color: Theme.track
                                 Rectangle { width: parent.width * Math.min(1, parent.parent.frac); height: parent.height; radius: 2; color: parent.parent.tint
                                     Behavior on width { NumberAnimation { duration: Theme.slow; easing.type: Easing.OutCubic } } } }

@@ -14,8 +14,8 @@ ShellRoot {
     AppWindow {
         id: win
         appTitle: "Настройки"
-        w0: 1100
-        h0: 700
+        w0: 1180
+        h0: 680
         overlayBar: true
         ctrlRight: true
         cornerRad: 22
@@ -31,6 +31,11 @@ ShellRoot {
                         games: "PageGames", storage: "PageStorage", updates: "PageUpdates", about: "PageAbout" }
             return (m[id] || "PageAbout") + ".qml"
         }
+
+        // мягкое свечение стекла (как на макете)
+        Rectangle { visible: !Theme.light; anchors.fill: parent; radius: win.rad
+            gradient: Gradient { orientation: Gradient.Vertical
+                GradientStop { position: 0; color: "#2a3b6bff" } GradientStop { position: 0.5; color: "#00000000" } GradientStop { position: 1; color: "#337a3cff" } } }
 
         // ---------- боковая панель ----------
         Rectangle {

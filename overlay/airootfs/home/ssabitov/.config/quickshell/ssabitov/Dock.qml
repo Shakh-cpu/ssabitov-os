@@ -16,7 +16,16 @@ PanelWindow {
     implicitHeight: 150
     exclusiveZone: sz + pad * 2 + 14
     color: "transparent"
-    mask: Region { item: dockBg }
+    // окно растянули на весь экран (оно залезает в зону дока) — док уезжает вниз;
+    // подвести мышь к нижнему краю — вернётся
+    readonly property bool covered: Os.windows.some(w => w.fl && w.vis && !w.min && !w.fs && w.wsh > 0 && w.y + w.h > w.wsy + w.wsh + 6)
+    property bool peek: false
+    readonly property bool away: covered && !peek
+    onCoveredChanged: if (!covered) peek = false
+    mask: Region { item: dockWin.away ? edge : dockBg }
+    Item { id: edge; anchors.bottom: parent.bottom; width: parent.width; height: 5
+        HoverHandler { onHoveredChanged: if (hovered && dockWin.covered) dockWin.peek = true } }
+    Timer { interval: 900; repeat: true; running: dockWin.peek; onTriggered: if (!hover.hovered && !dockHover.hovered) dockWin.peek = false }
 
     // список: Launchpad + закреплённые + запущенные незакреплённые + корзина
     readonly property var pinned: Os.dock.map(n => Os.app(n)).filter(a => a)
@@ -40,7 +49,9 @@ PanelWindow {
         id: dockBg
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: 10 - 100 * (1 - dockWin.boot)
+        anchors.bottomMargin: (dockWin.away ? -(height + 30) : 10) - 100 * (1 - dockWin.boot)
+        Behavior on anchors.bottomMargin { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+        HoverHandler { id: dockHover }
         height: dockWin.sz + dockWin.pad * 2
         width: row.width + dockWin.pad * 2
         radius: Math.round(dockWin.sz * 0.48)

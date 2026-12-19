@@ -49,7 +49,7 @@ struct Ui {
     tabs: RefCell<Vec<Tab>>, cur: RefCell<Option<WebView>>, closed: RefCell<Vec<String>>,
     data: RefCell<Data>, dirty: Cell<bool>, private: bool, lite: bool,
     session: NetworkSession, ucm: UserContentManager, ctx: WebContext, settings: webkit6::Settings,
-    assets: PathBuf, store: PathBuf, toast_src: RefCell<Option<glib::SourceId>>, typing: Cell<bool>, fullscreen: Cell<bool>,
+    assets: PathBuf, store: PathBuf, toast_src: RefCell<Option<glib::SourceId>>, typing: Cell<bool>, fullscreen: Cell<bool>, maxed: Cell<bool>,
 }
 type U = Rc<Ui>;
 
@@ -250,7 +250,7 @@ fn build(app: &gtk::Application, private: bool, lite: bool) -> U {
         sugg, sugg_list: sugg_list.clone(), sugg_urls: RefCell::new(vec![]),
         tabs: RefCell::new(vec![]), cur: RefCell::new(None), closed: RefCell::new(vec![]),
         data: RefCell::new(data), dirty: Cell::new(false), private, lite,
-        session: session.clone(), ucm, ctx: ctx.clone(), settings, assets, store, toast_src: RefCell::new(None), typing: Cell::new(false), fullscreen: Cell::new(false),
+        session: session.clone(), ucm, ctx: ctx.clone(), settings, assets, store, toast_src: RefCell::new(None), typing: Cell::new(false), fullscreen: Cell::new(false), maxed: Cell::new(false),
     });
     let w: Weak<Ui> = Rc::downgrade(&u);
 
@@ -262,7 +262,7 @@ fn build(app: &gtk::Application, private: bool, lite: bool) -> U {
 
     // кнопки окна
     { let w = w.clone(); bmin.connect_clicked(move |_| if let Some(u) = w.upgrade() { winctl(&u, "min"); }); }
-    { let w = w.clone(); bmax.connect_clicked(move |_| if let Some(u) = w.upgrade() { let m = u.win.is_maximized(); winctl(&u, if m { "restore" } else { "max" }); }); }
+    { let w = w.clone(); let bmax2 = bmax.clone(); bmax.connect_clicked(move |_| if let Some(u) = w.upgrade() { let m = !u.maxed.get(); u.maxed.set(m); bmax2.set_child(Some(&icon(if m { "lt-restore" } else { "lt-max" }, 21))); winctl(&u, "toggle"); }); }
     { let w = w.clone(); bclose.connect_clicked(move |_| if let Some(u) = w.upgrade() { u.win.close(); }); }
     { let bmax = bmax.clone(); win.connect_maximized_notify(move |win| { bmax.set_child(Some(&icon(if win.is_maximized() { "lt-restore" } else { "lt-max" }, 21))); }); }
     { let w = w.clone(); win.connect_default_width_notify(move |_| if let Some(u) = w.upgrade() { layout_tabs(&u); }); }
@@ -346,7 +346,7 @@ fn winctl(u: &U, what: &str) {
     if glib::find_program_in_path("ssabitov-winctl").is_some() {
         let _ = std::process::Command::new("ssabitov-winctl").arg(what).arg(u.win.title().map(|t| t.to_string()).unwrap_or_default()).spawn();
     } else {
-        match what { "min" => u.win.minimize(), "max" => u.win.maximize(), _ => u.win.unmaximize() }
+        match what { "min" => u.win.minimize(), "max" | "toggle" => u.win.maximize(), _ => u.win.unmaximize() }
     }
 }
 

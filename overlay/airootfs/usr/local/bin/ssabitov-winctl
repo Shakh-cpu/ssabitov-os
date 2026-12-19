@@ -17,9 +17,10 @@ tree=$(swaymsg -t get_tree 2>/dev/null) || exit 0
 case "$act" in
   toggle-id) id=$arg; case "$id" in ''|*[!0-9]*) exit 0 ;; esac
              [ -f "$S/$id" ] && act=restore || act=max ;;
-  min|max|restore|full|unfull)
+  min|max|restore|full|unfull|toggle)
              id=$(printf '%s' "$tree" | jq -r --arg t "$arg" '[.. | objects | select(.focused == true and .name? == $t and .pid? != null)][0].id // empty')
-             [ -n "$id" ] || exit 0 ;;
+             [ -n "$id" ] || exit 0
+             if [ "$act" = toggle ]; then [ -f "$S/$id" ] && act=restore || act=max; fi ;;
   *) exit 0 ;;
 esac
 

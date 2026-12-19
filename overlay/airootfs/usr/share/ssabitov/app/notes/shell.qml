@@ -58,7 +58,7 @@ ShellRoot {
             // ---------- список ----------
             Rectangle {
                 id: list
-                width: 300; height: parent.height; color: Theme.light ? "#ece5d5" : "#221e18"
+                width: Math.round(Math.max(200, Math.min(300, root.width * 0.3))); height: parent.height; color: Theme.light ? "#ece5d5" : "#221e18"
                 Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Theme.sep }
                 Row {
                     x: 12; y: 12; spacing: 8
@@ -110,7 +110,7 @@ ShellRoot {
                 anchors.left: list.right; anchors.right: parent.right; height: parent.height
                 Rectangle {
                     id: etb; width: parent.width; height: 48; color: "transparent"
-                    Text { anchors.centerIn: parent; text: root.cur ? root.cur.text.length + " символов · " + new Date(root.cur.modified).toLocaleString(Qt.locale("ru_RU"), "d MMMM yyyy, HH:mm") : ""; color: Theme.faint; font.family: Theme.font; font.pixelSize: 11 }
+                    Text { visible: parent.width > 460; anchors.centerIn: parent; text: root.cur ? root.cur.text.length + " символов · " + new Date(root.cur.modified).toLocaleString(Qt.locale("ru_RU"), "d MMMM yyyy, HH:mm") : ""; color: Theme.faint; font.family: Theme.font; font.pixelSize: 11 }
                     Row {
                         anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter; spacing: 2
                         IconBtn { icon: "format_list_checks"; disabled: !root.cur; onClicked: root.toggleCheck() }
