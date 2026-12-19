@@ -1,5 +1,6 @@
 // Список с колонками: имя, дата, размер, тип
 import QtQuick
+import QtQuick.Controls.Basic
 
 Item {
     id: pane
@@ -46,6 +47,7 @@ Item {
         onWheel: w => lv.contentY = Math.max(0, Math.min(lv.contentHeight - lv.height, lv.contentY - w.angleDelta.y * 0.9))
     }
     ListView {
+        ScrollBar.vertical: ThinBar {}
         id: lv
         anchors.top: hdr.bottom; anchors.bottom: parent.bottom; anchors.left: parent.left; anchors.right: parent.right
         anchors.leftMargin: 8; anchors.rightMargin: 8; anchors.topMargin: 4

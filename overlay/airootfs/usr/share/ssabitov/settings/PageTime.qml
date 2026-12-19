@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls.Basic
 import Quickshell
 
 Page {
@@ -51,6 +52,7 @@ Page {
         Item {
             width: parent.width; height: 240
             ListView {
+                ScrollBar.vertical: ThinBar {}
                 id: zl
                 anchors.fill: parent; anchors.margins: 6; clip: true
                 model: pg.shown

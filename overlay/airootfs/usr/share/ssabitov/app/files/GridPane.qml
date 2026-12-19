@@ -1,5 +1,6 @@
 // Значки: выделение рамкой, перетаскивание, плавное появление
 import QtQuick
+import QtQuick.Controls.Basic
 
 Item {
     id: pane
@@ -53,6 +54,7 @@ Item {
         }
     }
     GridView {
+        ScrollBar.vertical: ThinBar {}
         id: grid
         anchors.fill: parent; anchors.margins: 12
         interactive: false; clip: true

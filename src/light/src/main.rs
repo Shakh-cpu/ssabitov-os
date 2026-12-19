@@ -135,14 +135,29 @@ fn build(app: &gtk::Application, private: bool, lite: bool) -> U {
     if let Some(w) = session.website_data_manager() {
         unsafe { webkit6::ffi::webkit_website_data_manager_set_favicons_enabled(glib::translate::ToGlibPtr::to_glib_none(&w).0, 1); }
     }
+    // потолок памяти WebKit: приближаясь к нему, движок сам сбрасывает кэши (≈1/6 оперативной памяти, от 256 до 1024 МБ)
+    {
+        let total = std::fs::read_to_string("/proc/meminfo").ok().and_then(|m| m.lines().next().and_then(|l| l.split_whitespace().nth(1).and_then(|v| v.parse::<u64>().ok()))).unwrap_or(4_000_000) / 1024;
+        let mut mp = webkit6::MemoryPressureSettings::new();
+        mp.set_memory_limit(((total / 6).clamp(256, 1024)) as u32);
+        mp.set_poll_interval(5.0);
+        NetworkSession::set_memory_pressure_settings(&mut mp);
+    }
     let ctx = WebContext::new();
     ctx.set_cache_model(if lite { webkit6::CacheModel::DocumentBrowser } else { webkit6::CacheModel::WebBrowser });
     if let Some(sm) = ctx.security_manager() { sm.register_uri_scheme_as_secure("light"); sm.register_uri_scheme_as_cors_enabled("light"); }
     ctx.set_spell_checking_enabled(true);
     ctx.set_spell_checking_languages(&["ru_RU", "en_US"]);
     let ucm = UserContentManager::new();
+    // тонкая полоса прокрутки справа — видна всегда, чтобы было понятно, что страницу можно листать
+    ucm.add_style_sheet(&webkit6::UserStyleSheet::new(
+        "::-webkit-scrollbar{width:9px;height:9px;background:transparent}::-webkit-scrollbar-track{background:transparent}\
+         ::-webkit-scrollbar-thumb{background:rgba(140,150,185,.42);border-radius:9px;border:2px solid transparent;background-clip:padding-box;min-height:36px}\
+         ::-webkit-scrollbar-thumb:hover{background:rgba(165,175,210,.7);background-clip:padding-box}::-webkit-scrollbar-corner{background:transparent}",
+        webkit6::UserContentInjectedFrames::AllFrames, webkit6::UserStyleLevel::User, &[], &[]));
     let settings = webkit6::Settings::new();
     settings.set_enable_developer_extras(true);
+    settings.set_enable_page_cache(false);            // страницы «Назад» не держим в памяти
     settings.set_enable_back_forward_navigation_gestures(true);
     settings.set_enable_smooth_scrolling(!lite);
     settings.set_javascript_can_open_windows_automatically(false);

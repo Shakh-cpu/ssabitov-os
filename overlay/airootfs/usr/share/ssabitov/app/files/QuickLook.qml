@@ -1,5 +1,6 @@
 // Быстрый просмотр по пробелу (как Quick Look в macOS)
 import QtQuick
+import QtQuick.Controls.Basic
 
 Item {
     id: ql
@@ -45,6 +46,7 @@ Item {
                 sourceSize: Qt.size(1600, 1600)
             }
             Flickable {
+                ScrollBar.vertical: ThinBar {}
                 anchors.fill: parent; visible: ql.item && Fm.isText(ql.item); clip: true
                 contentHeight: tx.height; boundsBehavior: Flickable.StopAtBounds
                 Text { id: tx; width: parent.width; text: ql.text; wrapMode: Text.WrapAnywhere; color: Theme.fg; font.family: Theme.mono; font.pixelSize: 12; textFormat: Text.PlainText }

@@ -3,12 +3,14 @@
 // =====================================================================
 import Quickshell
 import QtQuick
+import QtQuick.Controls.Basic
 
 ShellRoot {
     AppWindow {
         id: win
         appTitle: "Заметки"
         w0: 980; h0: 640
+        bgColor: Theme.light ? "#f6f1e6" : "#1a1713"
 
         Item {
             id: root
@@ -56,14 +58,15 @@ ShellRoot {
             // ---------- список ----------
             Rectangle {
                 id: list
-                width: 300; height: parent.height; color: Theme.sidebar
+                width: 300; height: parent.height; color: Theme.light ? "#ece5d5" : "#221e18"
                 Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Theme.sep }
                 Row {
                     x: 12; y: 12; spacing: 8
-                    SearchField { width: 236; placeholder: "Поиск"; onTextChanged: root.query = text }
+                    SrchField { width: 236; placeholder: "Поиск"; onTextChanged: root.query = text }
                     IconBtn { icon: "pencil_outline"; size: 18; onClicked: root.create("") }
                 }
                 ListView {
+                    ScrollBar.vertical: ThinBar {}
                     id: lv
                     anchors.fill: parent; anchors.topMargin: 52; anchors.leftMargin: 8; anchors.rightMargin: 8
                     clip: true; spacing: 2; boundsBehavior: Flickable.StopAtBounds
@@ -76,8 +79,10 @@ ShellRoot {
                         id: it
                         required property var modelData
                         readonly property bool sel: root.curId === modelData.id
-                        width: lv.width; height: 64; radius: 9
-                        color: sel ? (Theme.light ? "#ffd60a" : "#5e4a10") : (im.containsMouse ? Theme.hover : "transparent")
+                        width: lv.width; height: 64; radius: 14
+                        color: sel ? (Theme.light ? "#fffaf0" : "#2e281d") : (im.containsMouse ? Theme.hover : "transparent")
+                        border.width: sel ? 1 : 0; border.color: "#d9a441"
+                        Rectangle { visible: it.sel; x: 0; y: 14; width: 4; height: parent.height - 28; radius: 2; color: "#e8b04a" }
                         Behavior on color { ColorAnimation { duration: Theme.fast } }
                         Column {
                             x: 12; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 24; spacing: 2
@@ -114,6 +119,7 @@ ShellRoot {
                     }
                 }
                 Flickable {
+                    ScrollBar.vertical: ThinBar {}
                     id: ef
                     anchors.top: etb.bottom; anchors.bottom: parent.bottom; width: parent.width
                     contentHeight: ed.height + 60; clip: true; boundsBehavior: Flickable.StopAtBounds
@@ -122,11 +128,11 @@ ShellRoot {
                     TextEdit {
                         id: ed
                         objectName: "noteEditor"
-                        x: 44; width: ef.width - 88
+                        x: Math.max(44, (ef.width - 680) / 2); width: Math.min(680, ef.width - 88)
                         height: Math.max(implicitHeight, ef.height - 40)
                         wrapMode: TextEdit.Wrap; selectByMouse: true; persistentSelection: true
                         color: Theme.fg; selectionColor: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.5)
-                        font.family: Theme.font; font.pixelSize: 15
+                        font.family: "Noto Serif"; font.pixelSize: 18
                         textFormat: TextEdit.PlainText
                         property string loadedId: ""
                         onCursorRectangleChanged: ef.ensureVisible(cursorRectangle)

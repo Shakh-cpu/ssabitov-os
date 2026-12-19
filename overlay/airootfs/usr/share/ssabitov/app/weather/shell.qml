@@ -3,6 +3,7 @@
 // =====================================================================
 import Quickshell
 import QtQuick
+import QtQuick.Controls.Basic
 
 ShellRoot {
     AppWindow {
@@ -10,6 +11,7 @@ ShellRoot {
         appTitle: "Погода"
         w0: 1080; h0: 720
         color: "#1b2433"
+        cornerRad: 30
 
         Item {
             id: root
@@ -108,9 +110,10 @@ ShellRoot {
             Rectangle {
                 id: side
                 width: 280; height: parent.height; color: "#33000000"
-                SearchField { id: q; x: 14; y: 14; width: parent.width - 28; placeholder: "Поиск города"; onTextChanged: searchT.restart() }
+                SrchField { id: q; x: 14; y: 14; width: parent.width - 28; placeholder: "Поиск города"; onTextChanged: searchT.restart() }
                 Timer { id: searchT; interval: 350; onTriggered: if (q.text.trim().length >= 2) Wx.search(q.text.trim(), (r, e) => results.model = r && r.results ? r.results : []); else results.model = [] }
                 ListView {
+                    ScrollBar.vertical: ThinBar {}
                     id: plist
                     visible: q.text === ""
                     anchors.fill: parent; anchors.topMargin: 54; anchors.leftMargin: 10; anchors.rightMargin: 10
@@ -124,7 +127,7 @@ ShellRoot {
                         readonly property var dd: root.wdata[root.key(modelData)] || null
                         readonly property var ii: dd ? Wx.info(dd.current.weather_code) : ["", "", "", "clear"]
                         readonly property var cc: Wx.sky(ii[3], dd ? dd.current.is_day === 1 : true)
-                        width: plist.width; height: 96; radius: 14
+                        width: plist.width; height: 96; radius: 24
                         gradient: Gradient { GradientStop { position: 0; color: pc.cc[0] } GradientStop { position: 1; color: pc.cc[1] } }
                         border.color: root.sel === index ? "white" : "#22ffffff"; border.width: root.sel === index ? 2 : 1
                         scale: pm.pressed ? 0.97 : 1; Behavior on scale { NumberAnimation { duration: Theme.fast } }
@@ -150,6 +153,7 @@ ShellRoot {
                     }
                 }
                 ListView {
+                    ScrollBar.vertical: ThinBar {}
                     id: results
                     visible: q.text !== ""
                     anchors.fill: parent; anchors.topMargin: 54; anchors.leftMargin: 10; anchors.rightMargin: 10; clip: true
@@ -168,6 +172,7 @@ ShellRoot {
 
             // ---------- основная часть ----------
             Flickable {
+                ScrollBar.vertical: ThinBar {}
                 id: main
                 anchors.left: side.right; anchors.right: parent.right; height: parent.height
                 contentHeight: col.height + 40; clip: true; boundsBehavior: Flickable.StopAtBounds
@@ -186,7 +191,7 @@ ShellRoot {
                     component Card: Rectangle {
                         property string title; property string icon
                         default property alias body: cb.data
-                        width: parent ? parent.width : 100; height: cb.childrenRect.height + 50; radius: 16; color: "#2a000000"; border.color: "#22ffffff"
+                        width: parent ? parent.width : 100; height: cb.childrenRect.height + 50; radius: 28; color: "#26ffffff"; border.color: "#33ffffff"
                         Row { x: 14; y: 12; spacing: 6
                             Glyph { name: parent.parent.icon; size: 13; color: "#bbffffff" }
                             Text { text: parent.parent.title.toUpperCase(); color: "#bbffffff"; font.family: Theme.font; font.pixelSize: 11; font.weight: Font.DemiBold } }
@@ -263,7 +268,7 @@ ShellRoot {
                         component Tile: Rectangle {
                             property string title; property string icon; property string big; property string sub
                             default property alias extra: ex.data
-                            width: tiles.tw; height: tiles.tw * 0.9; radius: 16; color: "#2a000000"; border.color: "#22ffffff"
+                            width: tiles.tw; height: tiles.tw * 0.9; radius: 28; color: "#26ffffff"; border.color: "#33ffffff"
                             Row { x: 12; y: 12; spacing: 5
                                 Glyph { name: parent.parent.icon; size: 13; color: "#bbffffff" }
                                 Text { text: parent.parent.title.toUpperCase(); color: "#bbffffff"; font.family: Theme.font; font.pixelSize: 10; font.weight: Font.DemiBold } }

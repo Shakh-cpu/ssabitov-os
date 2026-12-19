@@ -4,6 +4,7 @@
 import Quickshell
 import Quickshell.Io
 import QtQuick
+import QtQuick.Controls.Basic
 
 ShellRoot {
     IpcHandler {
@@ -14,7 +15,7 @@ ShellRoot {
         id: win
         appTitle: "Настройки"
         w0: 1100
-        h0: 720
+        h0: 700
         overlayBar: true
         ctrlRight: true
         cornerRad: 22
@@ -31,76 +32,48 @@ ShellRoot {
             return (m[id] || "PageAbout") + ".qml"
         }
 
-        // ---------- логотип в шапке ----------
-        Row {
-            id: brand
-            x: 24; y: 10; spacing: 12
-            Image {
-                source: Theme.assets + "logo-app.svg"; sourceSize: Qt.size(96, 96); width: 44; height: 44; smooth: true
-                anchors.verticalCenter: parent.verticalCenter
-                NumberAnimation on rotation { from: -25; to: 0; duration: 700; easing.type: Easing.OutBack }
-            }
-            Column {
-                anchors.verticalCenter: parent.verticalCenter
-                Text { text: "Ssabitov"; color: Theme.fg; font.family: Theme.font; font.pixelSize: 21; font.weight: Font.Bold }
-                Text { text: "Настройки"; color: Theme.dim; font.family: Theme.font; font.pixelSize: 13 }
-            }
-        }
-
         // ---------- боковая панель ----------
         Rectangle {
             id: side
-            x: 14; y: 70; width: 282; height: parent.height - 70 - 14
-            radius: 20
+            x: 0; y: 0; width: 304; height: parent.height
+            radius: win.rad
             color: Sys.panelBg
             border.width: 1; border.color: Sys.cardLine
 
-            // карточка пользователя
-            Rectangle {
+            // логотип и имя — как на макете
+            Item {
                 id: me
-                x: 10; y: 10; width: parent.width - 20; height: 84; radius: 16
-                color: um.containsMouse ? "#22ffffff" : "#12ffffff"
-                border.width: 1; border.color: Sys.cardLine
-                Behavior on color { ColorAnimation { duration: 140 } }
-                Rectangle {
-                    id: av
-                    x: 12; anchors.verticalCenter: parent.verticalCenter
-                    width: 62; height: 62; radius: 31
-                    gradient: Gradient { GradientStop { position: 0; color: "#7a1218" } GradientStop { position: 1; color: "#14080a" } }
-                    border.width: 1; border.color: "#33ff5a5a"
-                    Image { anchors.centerIn: parent; source: Theme.assets + "logo-mark.svg"; sourceSize: Qt.size(120, 90); width: 38; height: 28; smooth: true }
+                x: 22; y: 24; width: parent.width - 44; height: 84
+                Image {
+                    id: lg
+                    source: Theme.assets + "logo-app.svg"; sourceSize: Qt.size(160, 160); width: 80; height: 80; smooth: true
+                    anchors.verticalCenter: parent.verticalCenter
                 }
-                Column {
-                    x: 86; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 86 - 34
-                    spacing: 2
-                    Text { width: parent.width; elide: Text.ElideRight; text: Sys.realName || Sys.user; color: Theme.fg; font.family: Theme.font; font.pixelSize: 17; font.weight: Font.DemiBold }
-                    Text { text: "Учётная запись Ssabitov"; color: Theme.dim; font.family: Theme.font; font.pixelSize: 12 }
-                }
-                Text { anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter; text: "›"; color: Theme.dim; font.pixelSize: 24 }
-                MouseArea { id: um; anchors.fill: parent; hoverEnabled: true; onClicked: Sys.page = "user" }
+                Text { x: 96; anchors.verticalCenter: parent.verticalCenter; text: "Ssabitov"; color: Theme.fg; font.family: Theme.font; font.pixelSize: 30; font.weight: Font.Bold }
             }
             // поиск
             Rectangle {
                 id: searchBox
-                x: 10; anchors.top: me.bottom; anchors.topMargin: 10
-                width: parent.width - 20; height: 42; radius: 13
-                color: "#14ffffff"
+                x: 20; anchors.top: me.bottom; anchors.topMargin: 14
+                width: parent.width - 40; height: 54; radius: 18
+                color: "#1cffffff"
                 border.color: si.activeFocus ? Theme.accent : Sys.cardLine; border.width: si.activeFocus ? 2 : 1
-                Image { x: 14; anchors.verticalCenter: parent.verticalCenter; source: Theme.assets + "icons/search.svg"; sourceSize: Qt.size(40, 40); width: 18; height: 18; opacity: 0.85 }
+                Image { x: 18; anchors.verticalCenter: parent.verticalCenter; source: Theme.assets + "icons/search.svg"; sourceSize: Qt.size(40, 40); width: 24; height: 24; opacity: 0.9 }
                 TextInput {
                     id: si
-                    x: 44; width: parent.width - 56; anchors.verticalCenter: parent.verticalCenter
-                    color: Theme.fg; font.family: Theme.font; font.pixelSize: 15; clip: true; selectionColor: Theme.accent
+                    x: 54; width: parent.width - 70; anchors.verticalCenter: parent.verticalCenter
+                    color: Theme.fg; font.family: Theme.font; font.pixelSize: 17; clip: true; selectionColor: Theme.accent
                     onTextChanged: { win.query = text; const f = win.shown.filter(p => !p.group); if (text !== "" && f.length > 0) Sys.page = f[0].id }
                     Keys.onEscapePressed: text = ""
                 }
-                Text { x: 44; anchors.verticalCenter: parent.verticalCenter; visible: si.text === ""; text: "Поиск"; color: Theme.dim; font.family: Theme.font; font.pixelSize: 15 }
+                Text { x: 54; anchors.verticalCenter: parent.verticalCenter; visible: si.text === ""; text: "Поиск…"; color: Theme.dim; font.family: Theme.font; font.pixelSize: 17 }
             }
             ListView {
+                ScrollBar.vertical: ThinBar {}
                 id: nav
-                anchors.top: searchBox.bottom; anchors.topMargin: 6
-                anchors.bottom: parent.bottom; anchors.bottomMargin: 10
-                x: 10; width: parent.width - 20
+                anchors.top: searchBox.bottom; anchors.topMargin: 10
+                anchors.bottom: parent.bottom; anchors.bottomMargin: 14
+                x: 16; width: parent.width - 32
                 clip: true; boundsBehavior: Flickable.StopAtBounds
                 model: win.shown
                 currentIndex: win.shown.findIndex(p => p.id === Sys.page)
@@ -108,38 +81,39 @@ ShellRoot {
                 highlightMoveDuration: Theme.normal
                 highlightMoveVelocity: -1
                 highlight: Rectangle {
-                    radius: 12
-                    gradient: Gradient { GradientStop { position: 0; color: Qt.lighter(Theme.accent, 1.12) } GradientStop { position: 1; color: Qt.darker(Theme.accent, 1.12) } }
-                    border.width: 1; border.color: "#44ffffff"
-                    width: nav.width; height: 40
+                    radius: 16
+                    gradient: Gradient { GradientStop { position: 0; color: Qt.lighter(Theme.accent, 1.18) } GradientStop { position: 1; color: Qt.darker(Theme.accent, 1.05) } }
+                    border.width: 1; border.color: "#55ffffff"
+                    width: nav.width; height: 50
                 }
                 delegate: Item {
                     id: it
                     required property var modelData
                     readonly property bool cur: Sys.page === modelData.id
-                    width: nav.width; height: modelData.group ? 34 : 40
-                    Text { visible: !!it.modelData.group; x: 10; anchors.bottom: parent.bottom; anchors.bottomMargin: 6; text: it.modelData.group || ""; color: Theme.dim; font.family: Theme.font; font.pixelSize: 13 }
+                    width: nav.width; height: modelData.group ? 42 : 50
+                    Text { visible: !!it.modelData.group; x: 12; anchors.bottom: parent.bottom; anchors.bottomMargin: 6; text: it.modelData.group || ""; color: Theme.dim; font.family: Theme.font; font.pixelSize: 17 }
                     Rectangle {
                         visible: !it.modelData.group && !it.cur && nm.containsMouse
-                        anchors.fill: parent; radius: 12; color: "#14ffffff"
+                        anchors.fill: parent; radius: 16; color: "#14ffffff"
                     }
                     Rectangle {
                         visible: !it.modelData.group
-                        x: 8; anchors.verticalCenter: parent.verticalCenter
-                        width: 30; height: 30; radius: 9
+                        x: 12; anchors.verticalCenter: parent.verticalCenter
+                        width: 38; height: 38; radius: 11
                         gradient: Gradient { GradientStop { position: 0; color: Qt.lighter(it.modelData.c || "#888", 1.2) } GradientStop { position: 1; color: Qt.darker(it.modelData.c || "#888", 1.15) } }
                         border.width: 1; border.color: "#2effffff"
                         scale: it.cur ? 1.06 : 1
                         Behavior on scale { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutBack } }
-                        Image { anchors.centerIn: parent; source: it.modelData.i ? Theme.iconW(it.modelData.i) : ""; sourceSize: Qt.size(40, 40); width: 17; height: 17; smooth: true }
+                        Image { anchors.centerIn: parent; source: it.modelData.i ? Theme.iconW(it.modelData.i) : ""; sourceSize: Qt.size(40, 40); width: 22; height: 22; smooth: true }
                     }
                     Text {
                         visible: !it.modelData.group
-                        x: 48; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 56; elide: Text.ElideRight
+                        x: 62; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 66; elide: Text.ElideRight
                         text: it.modelData.t || ""
                         color: it.cur ? "white" : Theme.fg
-                        font.family: Theme.font; font.pixelSize: 15; font.weight: it.cur ? Font.DemiBold : Font.Normal
+                        font.family: Theme.font; font.pixelSize: 17; font.weight: it.cur ? Font.DemiBold : Font.Normal
                     }
+                    Text { visible: it.cur; anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter; text: "›"; color: "white"; font.pixelSize: 26 }
                     MouseArea { id: nm; anchors.fill: parent; enabled: !it.modelData.group; hoverEnabled: true; onClicked: Sys.page = it.modelData.id }
                 }
             }
@@ -148,7 +122,7 @@ ShellRoot {
         // ---------- содержимое ----------
         Item {
             id: content
-            anchors.left: side.right; anchors.right: parent.right; anchors.top: parent.top; anchors.bottom: parent.bottom; anchors.leftMargin: 6
+            anchors.left: side.right; anchors.right: parent.right; anchors.top: parent.top; anchors.bottom: parent.bottom; anchors.leftMargin: 0
             Loader {
                 id: loader
                 anchors.fill: parent

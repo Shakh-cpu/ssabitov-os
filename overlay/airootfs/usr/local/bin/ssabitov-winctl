@@ -29,7 +29,8 @@ case "$act" in
   unfull) swaymsg "[con_id=$id] fullscreen disable" >/dev/null ;;
   max)
     # рабочая область (без панелей), на которой лежит окно
-    ws=$(printf '%s' "$tree" | jq -r --argjson id "$id" '[.nodes[] | select(.type=="output") | .nodes[]? | select(.type=="workspace") | select([.. | objects | select(.id? == $id)] | length > 0)][0].rect | "\(.x) \(.y) \(.width) \(.height)"' 2>/dev/null)
+    # «растянуть»: весь экран, кроме верхней панели (dock остаётся поверх окна)
+    ws=$(printf '%s' "$tree" | jq -r --argjson id "$id" '[.nodes[] | select(.type=="output") as $o | $o.nodes[]? | select(.type=="workspace") | select([.. | objects | select(.id? == $id)] | length > 0) | [$o.rect.x, .rect.y, $o.rect.width, ($o.rect.y + $o.rect.height - .rect.y)]][0] | join(" ")' 2>/dev/null)
     cur=$(printf '%s' "$tree" | jq -r --argjson id "$id" '[.. | objects | select(.id? == $id)][0].rect | "\(.x) \(.y) \(.width) \(.height)"' 2>/dev/null)
     [ -n "$ws" ] && [ "$ws" != "null" ] || exit 0
     [ -f "$S/$id" ] || printf '%s\n' "$cur" > "$S/$id"

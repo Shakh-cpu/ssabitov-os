@@ -11,8 +11,8 @@ PanelWindow {
     readonly property int pad: Math.round(sz * 0.3)
     WlrLayershell.namespace: "ssabitov-dock"
     WlrLayershell.layer: Os.panel === "launcher" ? WlrLayer.Overlay : WlrLayer.Top
-    anchors { bottom: true }
-    implicitWidth: dockBg.width + 80
+    // окно на всю ширину экрана (клики принимает только сам док — см. mask): окно не меняет размер, поэтому док не дрожит
+    anchors { bottom: true; left: true; right: true }
     implicitHeight: 150
     exclusiveZone: sz + pad * 2 + 14
     color: "transparent"
@@ -50,7 +50,9 @@ PanelWindow {
 
     Row {
         id: row
-        anchors.horizontalCenter: dockBg.horizontalCenter
+        // по центру плавно, с той же кривой, что и фон и значки: иначе при закрытии окна ряд «подпрыгивает»
+        x: Math.round((dockWin.width - width) / 2)
+        Behavior on x { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
         anchors.bottom: dockBg.bottom; anchors.bottomMargin: dockWin.pad
         spacing: Math.round(dockWin.sz * 0.34)
         HoverHandler { id: hover }

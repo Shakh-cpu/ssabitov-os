@@ -60,7 +60,7 @@ Singleton {
         return windows.filter(w => {
             const a = appById(w.app, w.title)
             if (a) return a.name === app.name
-            return (app.ids || []).indexOf((w.app || "").toLowerCase()) !== -1
+            return (app.ids || []).some(i => i.toLowerCase() === (w.app || "").toLowerCase())
         })
     }
     function swaymsg(cmd) { run(["swaymsg", cmd]) }
@@ -256,7 +256,7 @@ Singleton {
         { name: "Light",       icon: "light",                    ids: ["org.ssabitov.Light", "ssabitov-light", "light"], cmd: ["ssabitov-browser"] },
         { name: "Файлы",       icon: "folder-download",          title: "Файлы",              cmd: ["ssabitov-run", "files"] },
         { name: "Терминал",    icon: "utilities-terminal",       ids: ["foot", "footclient"], cmd: ["foot"] },
-        { name: "Фото",        icon: "multimedia-photo-viewer",  title: "Просмотр",           cmd: ["ssabitov-run", "viewer"] },
+        { name: "Фото",        icon: "multimedia-photo-viewer",  title: "Просмотр",           cmd: ["ssabitov-run", "viewer"], hidden: true },
         { name: "Музыка",      icon: "multimedia-audio-player",  title: "Музыка",             cmd: ["ssabitov-run", "music"] },
         { name: "Заметки",     icon: "gnote",                    title: "Заметки",            cmd: ["ssabitov-run", "notes"] },
         { name: "Калькулятор", icon: "accessories-calculator",   title: "Калькулятор",        cmd: ["ssabitov-run", "calc"] },
@@ -266,7 +266,7 @@ Singleton {
         { name: "Настройки",   icon: "preferences-system",       title: "Настройки",          ids: ["ssabitov-settings"], cmd: ["ssabitov-settings"] },
         { name: "Установка",   icon: "system-os-installer",      ids: [],                     cmd: ["foot", "sudo", "ssabitov-install"], liveOnly: true }
     ]
-    readonly property var dock: ["Light", "Файлы", "Терминал", "Фото", "Настройки"]
+    readonly property var dock: ["Light", "Файлы", "Терминал", "Настройки"]
     property var installed: ({})          // имя команды → true, если установлена
     function app(name) { for (const a of apps) if (a.name === name) return a; return null }
     function appById(id, title) {
@@ -276,7 +276,7 @@ Singleton {
             for (const a of apps) if (a.title && (a.title === title || a.title === t)) return a
             return null
         }
-        for (const a of apps) if ((a.ids || []).indexOf(l) !== -1) return a
+        for (const a of apps) if ((a.ids || []).some(i => i.toLowerCase() === l)) return a
         return null
     }
     function isInstalled(a) { return !!(a && a.cmd && (installed[a.cmd[0]] || a.cmd[0].indexOf("ssabitov") === 0)) }

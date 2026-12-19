@@ -35,7 +35,7 @@ Item {
             id: cc; x: 18; y: 18; width: parent.width - 36; spacing: 12
             Text { width: parent.width; text: d.title; color: Theme.fg; font.family: Theme.font; font.pixelSize: 15; font.weight: Font.DemiBold; wrapMode: Text.Wrap }
             Text { width: parent.width; visible: d.text !== ""; text: d.text; color: Theme.dim; font.family: Theme.font; font.pixelSize: 12; wrapMode: Text.Wrap }
-            SearchFieldPlain { id: fld; visible: d.input; width: parent.width; onAccepted: d.accept() }
+            SrchFieldPlain { id: fld; visible: d.input; width: parent.width; onAccepted: d.accept() }
             Row {
                 anchors.right: parent.right; spacing: 8
                 Btn { text: "Отмена"; onClicked: d.shown = false }

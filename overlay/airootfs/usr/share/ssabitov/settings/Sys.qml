@@ -14,7 +14,6 @@ Singleton {
     // ---------- settings.json ----------
     property var cfg: ({})
     readonly property var pageDefs: [
-        { group: "Подключения" },
         { id: "wifi", t: "Wi-Fi и сеть", i: "wifi", c: "#0a84ff", k: "интернет вайфай сеть ip кабель ethernet" },
         { id: "bt", t: "Bluetooth", i: "bluetooth", c: "#0a84ff", k: "блютуз наушники колонка мышь" },
         { group: "Система" },
@@ -24,8 +23,7 @@ Singleton {
         { id: "desktop", t: "Рабочий стол и Dock", i: "dock", c: "#64d2ff", k: "док панель часы значки размер" },
         { id: "notif", t: "Уведомления", i: "bell", c: "#ff453a", k: "не беспокоить уведомления" },
         { id: "energy", t: "Аккумулятор и питание", i: "battery", c: "#30d158", k: "батарея питание сон блокировка экран выключение" },
-        { group: "Пользователь" },
-        { id: "user", t: "Пользователь и пароль", i: "user", c: "#8e8e93", k: "пароль имя аккаунт" },
+        { id: "user", t: "Пользователь", i: "user", c: "#8e8e93", k: "пароль имя аккаунт" },
         { id: "lang", t: "Язык и регион", i: "globe", c: "#0a84ff", k: "язык русский английский раскладка регион" },
         { id: "time", t: "Дата и время", i: "clock", c: "#ff9f0a", k: "время дата часовой пояс алматы" },
         { id: "security", t: "Безопасность", i: "shield", c: "#30d158", k: "файрвол защита шифрование блокировка" },
@@ -44,10 +42,10 @@ Singleton {
     ]
 
     // палитра «Настроек»
-    readonly property color winBg: Theme.light ? "#f4f5f9" : "#f2101322"
-    readonly property color panelBg: Theme.light ? "#e9eaf0" : "#b3181c30"
-    readonly property color cardBg: Theme.light ? "#ffffff" : "#99202642"
-    readonly property color cardLine: Theme.light ? "#14000000" : "#1affffff"
+    readonly property color winBg: Theme.light ? "#f4f5f9" : "#cf0a0e24"
+    readonly property color panelBg: Theme.light ? "#e9eaf0" : "#611a2144"
+    readonly property color cardBg: Theme.light ? "#ffffff" : "#6b1c2348"
+    readonly property color cardLine: Theme.light ? "#14000000" : "#24ffffff"
     function lighter(c, f) { return Qt.lighter(c, f) }
     function pageInfo(id) { for (const p of pageDefs) if (p.id === id) return p; return pageDefs[1] }
     function get(k, d) { return cfg[k] !== undefined ? cfg[k] : d }

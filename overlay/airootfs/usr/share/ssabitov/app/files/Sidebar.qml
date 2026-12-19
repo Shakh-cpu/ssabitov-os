@@ -1,9 +1,10 @@
 // Боковая панель: избранное, места, диски
 import QtQuick
+import QtQuick.Controls.Basic
 
 Rectangle {
     id: sb
-    color: Theme.sidebar
+    color: Theme.light ? "#e3e6ec" : "#0f1216"
     property string dropPath: ""
     signal menuFor(string path, real x, real y)
     // путь папки под точкой (для перетаскивания)
@@ -14,6 +15,7 @@ Rectangle {
     }
     Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Theme.sep }
     Flickable {
+        ScrollBar.vertical: ThinBar {}
         anchors.fill: parent; anchors.margins: 10; anchors.topMargin: 8
         contentHeight: col.height; clip: true; boundsBehavior: Flickable.StopAtBounds
         Column {
@@ -22,6 +24,7 @@ Rectangle {
             Repeater {
                 model: Fm.places
                 SideItem {
+                pill: true
                     required property var modelData
                     property string target: modelData.path
                     icon: modelData.icon; text: modelData.name
@@ -33,12 +36,14 @@ Rectangle {
             }
             SideTitle { text: "Места" }
             SideItem {
+                pill: true
                 property string target: ""
                 icon: "harddisk"; iconColor: Theme.accent; text: "Этот компьютер"
                 selected: Fm.cwd === Fm.computer
                 onClicked: Fm.go(Fm.computer)
             }
             SideItem {
+                pill: true
                 property string target: Fm.trash
                 icon: "trash_can_outline"; iconColor: Theme.dim; text: "Корзина"
                 selected: Fm.cwd === Fm.trash
@@ -50,6 +55,7 @@ Rectangle {
             Repeater {
                 model: Fm.disks
                 SideItem {
+                    pill: true
                     required property string modelData
                     property string target: modelData
                     icon: "usb_flash_drive_outline"; iconColor: Theme.orange

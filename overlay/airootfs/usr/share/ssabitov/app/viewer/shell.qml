@@ -3,6 +3,7 @@
 // =====================================================================
 import Quickshell
 import QtQuick
+import QtQuick.Controls.Basic
 import QtMultimedia
 
 ShellRoot {
@@ -11,6 +12,8 @@ ShellRoot {
         appTitle: "Просмотр"
         w0: 1100; h0: 720
         color: "#0e0f13"
+        cornerRad: 4
+        ctrlRight: true
 
         Item {
             id: root
@@ -63,9 +66,10 @@ ShellRoot {
                 visible: opacity > 0; opacity: root.library ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: Theme.normal } }
                 Rectangle { anchors.fill: parent; color: Theme.window }
-                Text { x: 24; y: 18; text: "Медиатека"; color: Theme.fg; font.family: Theme.font; font.pixelSize: 26; font.weight: Font.Bold }
+                Text { x: 24; y: 18; text: "Медиатека"; color: Theme.fg; font.family: "Noto Serif"; font.pixelSize: 34; font.weight: Font.Bold; font.italic: true }
                 Text { x: 26; y: 54; text: root.lib.length + " фото и видео"; color: Theme.dim; font.family: Theme.font; font.pixelSize: 12 }
                 GridView {
+                    ScrollBar.vertical: ThinBar {}
                     id: lg
                     anchors.fill: parent; anchors.topMargin: 84; anchors.leftMargin: 20; anchors.rightMargin: 20
                     clip: true; boundsBehavior: Flickable.StopAtBounds
@@ -78,7 +82,7 @@ ShellRoot {
                         required property int index
                         width: lg.cellWidth; height: lg.cellHeight
                         Rectangle {
-                            anchors.fill: parent; anchors.margins: 3; radius: 6; color: Theme.card; clip: true
+                            anchors.fill: parent; anchors.margins: 3; radius: 2; color: Theme.card; clip: true
                             Image { anchors.fill: parent; source: root.isVideo(tile.modelData) ? "" : root.url(tile.modelData); fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize: Qt.size(380, 380); cache: true
                                 opacity: status === Image.Ready ? 1 : 0; Behavior on opacity { NumberAnimation { duration: Theme.normal } } }
                             Glyph { anchors.centerIn: parent; visible: root.isVideo(tile.modelData); name: "filmstrip"; size: 34; color: Theme.dim }

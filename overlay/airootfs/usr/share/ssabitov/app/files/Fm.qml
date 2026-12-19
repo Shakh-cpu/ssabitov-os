@@ -282,7 +282,7 @@ done'
     }
     Timer { id: changed; interval: 300; onTriggered: if (!fm.busy) fm.refresh() }
     // флешки опрашиваем, только пока окно «Файлов» активно
-    Timer { interval: 4000; running: Qt.application.state === Qt.ApplicationActive; repeat: true; onTriggered: fm.refreshDisks() }
+    Timer { interval: 10000; running: Qt.application.state === Qt.ApplicationActive; repeat: true; onTriggered: fm.refreshDisks() }
 
     // ---------- типы и значки ----------
     readonly property var kinds: ({

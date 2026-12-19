@@ -9,6 +9,7 @@
 // =====================================================================
 import Quickshell
 import QtQuick
+import QtQuick.Controls.Basic
 
 ShellRoot {
     AppWindow {
@@ -16,6 +17,10 @@ ShellRoot {
         appTitle: "Мониторинг системы"
         w0: 1100; h0: 700
         minimumSize: Qt.size(640, 420)
+        bgColor: Theme.light ? "#e8efe9" : "#050b08"
+        cornerRad: 6
+        ctrlRight: true
+        readonly property color hud: Theme.light ? "#0a8f4a" : "#39ff88"
 
         Item {
             id: root
@@ -174,7 +179,7 @@ ShellRoot {
                     anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter; spacing: 10
                     Seg { anchors.verticalCenter: parent.verticalCenter; model: ["Мои", "Активные", "Все"]; itemWidth: 76; current: procTab.filterMode; onPicked: i => { procTab.filterMode = i; procTab.refresh() } }
                     IconBtn { anchors.verticalCenter: parent.verticalCenter; icon: "format_list_bulleted"; active: procTab.tree; tip: "Дерево процессов"; onClicked: { procTab.tree = !procTab.tree; procTab.refresh() } }
-                    SearchField { id: sf; anchors.verticalCenter: parent.verticalCenter; width: Math.max(150, Math.min(240, root.width * 0.2)); placeholder: "Поиск процесса"; onTextChanged: procTab.refresh() }
+                    SrchField { id: sf; anchors.verticalCenter: parent.verticalCenter; width: Math.max(150, Math.min(240, root.width * 0.2)); placeholder: "Поиск процесса"; onTextChanged: procTab.refresh() }
                 }
             }
 
@@ -259,7 +264,7 @@ ShellRoot {
                         width: cw; height: 30; visible: cw > 0
                         Text { anchors.verticalCenter: parent.verticalCenter; x: parent.alignRight ? parent.width - width - 12 : 10
                             text: parent.label + (procTab.sortKey === parent.key ? (procTab.asc ? "  ▲" : "  ▼") : "")
-                            color: procTab.sortKey === parent.key ? Theme.accent : Theme.dim; font.family: Theme.font; font.pixelSize: 11; font.weight: Font.DemiBold }
+                            color: procTab.sortKey === parent.key ? win.hud : Theme.dim; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11; font.weight: Font.DemiBold }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                             onClicked: { if (procTab.sortKey === parent.key) procTab.asc = !procTab.asc; else { procTab.sortKey = parent.key; procTab.asc = ["name", "user", "cmd"].indexOf(parent.key) !== -1 } procTab.refresh() } }
                     }
@@ -278,6 +283,7 @@ ShellRoot {
                 }
 
                 ListView {
+                    ScrollBar.vertical: ThinBar {}
                     id: plist
                     anchors.top: hdr.bottom; anchors.bottom: bottomBar.top; width: parent.width
                     clip: true; model: lm; cacheBuffer: 600
@@ -297,7 +303,7 @@ ShellRoot {
                         required property int depth
                         readonly property bool sel: procTab.selPid === pid
                         width: plist.width; height: 28
-                        color: sel ? Theme.accent : (hm.containsMouse ? Theme.hover : (index % 2 ? (Theme.light ? "#06000000" : "#06ffffff") : "transparent"))
+                        color: sel ? win.hud : (hm.containsMouse ? Theme.hover : (index % 2 ? (Theme.light ? "#06000000" : "#06ffffff") : "transparent"))
                         readonly property color ink: sel ? "white" : Theme.fg
                         readonly property color ink2: sel ? "#e6ffffff" : Theme.dim
                         MouseArea { id: hm; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.RightButton
@@ -312,25 +318,25 @@ ShellRoot {
                                 width: procTab.wName; height: parent.height
                                 Image { x: 4 + Math.min(pr.depth, 8) * 14; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; sourceSize: Qt.size(32, 32); asynchronous: true
                                     source: { const p = Quickshell.iconPath(pr.name.toLowerCase(), true); return p !== "" ? p : Theme.assets + "apps/application-x-executable.svg" } }
-                                Text { x: 26 + Math.min(pr.depth, 8) * 14; width: parent.width - x - 6; anchors.verticalCenter: parent.verticalCenter; text: pr.name; elide: Text.ElideRight; color: pr.ink; font.family: Theme.font; font.pixelSize: 13 }
+                                Text { x: 26 + Math.min(pr.depth, 8) * 14; width: parent.width - x - 6; anchors.verticalCenter: parent.verticalCenter; text: pr.name; elide: Text.ElideRight; color: pr.ink; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 13 }
                             }
                             Item { width: procTab.wCpu; height: parent.height
                                 Rectangle { anchors.right: parent.right; anchors.rightMargin: 4; anchors.verticalCenter: parent.verticalCenter; height: 18; radius: 4
                                     width: (procTab.wCpu - 8) * Math.min(1, pr.cpu / 100)
-                                    color: pr.sel ? "#33ffffff" : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22) }
+                                    color: pr.sel ? "#33ffffff" : Qt.rgba(win.hud.r, win.hud.g, win.hud.b, 0.22) }
                                 Text { anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter
                                     text: pr.cpu.toFixed(1).replace(".", ",") + " %"
-                                    color: pr.cpu > 50 && !pr.sel ? Theme.orange : pr.ink; font.family: Theme.font; font.pixelSize: 12; font.features: { "tnum": 1 } } }
-                            Text { width: procTab.wMem; horizontalAlignment: Text.AlignRight; rightPadding: 12; anchors.verticalCenter: parent.verticalCenter; text: App.humanSize(pr.mem); color: pr.ink; font.family: Theme.font; font.pixelSize: 12; font.features: { "tnum": 1 } }
+                                    color: pr.cpu > 50 && !pr.sel ? Theme.orange : pr.ink; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; font.features: { "tnum": 1 } } }
+                            Text { width: procTab.wMem; horizontalAlignment: Text.AlignRight; rightPadding: 12; anchors.verticalCenter: parent.verticalCenter; text: App.humanSize(pr.mem); color: pr.ink; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; font.features: { "tnum": 1 } }
                             Item { width: procTab.wState; height: parent.height; visible: width > 0
                                 Row { x: 10; anchors.verticalCenter: parent.verticalCenter; spacing: 6
                                     Rectangle { width: 7; height: 7; radius: 4; anchors.verticalCenter: parent.verticalCenter; color: pr.sel ? "white" : root.stateColor(pr.st) }
-                                    Text { text: root.stateName(pr.st); color: pr.ink2; font.family: Theme.font; font.pixelSize: 12 } } }
-                            Text { width: procTab.wPid; horizontalAlignment: Text.AlignRight; rightPadding: 12; anchors.verticalCenter: parent.verticalCenter; text: pr.pid; color: pr.ink2; font.family: Theme.font; font.pixelSize: 12; font.features: { "tnum": 1 } }
-                            Text { width: procTab.wUser; visible: width > 0; leftPadding: 10; anchors.verticalCenter: parent.verticalCenter; text: pr.user; elide: Text.ElideRight; color: pr.ink2; font.family: Theme.font; font.pixelSize: 12 }
-                            Text { width: procTab.wThr; visible: width > 0; horizontalAlignment: Text.AlignRight; rightPadding: 12; anchors.verticalCenter: parent.verticalCenter; text: pr.thr; color: pr.ink2; font.family: Theme.font; font.pixelSize: 12 }
-                            Text { width: procTab.wNice; visible: width > 0; horizontalAlignment: Text.AlignRight; rightPadding: 12; anchors.verticalCenter: parent.verticalCenter; text: pr.nice; color: pr.nice > 0 ? Theme.orange : pr.ink2; font.family: Theme.font; font.pixelSize: 12 }
-                            Text { width: procTab.wCmd; visible: width > 0; leftPadding: 10; anchors.verticalCenter: parent.verticalCenter; text: pr.cmd; elide: Text.ElideRight; color: pr.ink2; font.family: Theme.font; font.pixelSize: 11 }
+                                    Text { text: root.stateName(pr.st); color: pr.ink2; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12 } } }
+                            Text { width: procTab.wPid; horizontalAlignment: Text.AlignRight; rightPadding: 12; anchors.verticalCenter: parent.verticalCenter; text: pr.pid; color: pr.ink2; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; font.features: { "tnum": 1 } }
+                            Text { width: procTab.wUser; visible: width > 0; leftPadding: 10; anchors.verticalCenter: parent.verticalCenter; text: pr.user; elide: Text.ElideRight; color: pr.ink2; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12 }
+                            Text { width: procTab.wThr; visible: width > 0; horizontalAlignment: Text.AlignRight; rightPadding: 12; anchors.verticalCenter: parent.verticalCenter; text: pr.thr; color: pr.ink2; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12 }
+                            Text { width: procTab.wNice; visible: width > 0; horizontalAlignment: Text.AlignRight; rightPadding: 12; anchors.verticalCenter: parent.verticalCenter; text: pr.nice; color: pr.nice > 0 ? Theme.orange : pr.ink2; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12 }
+                            Text { width: procTab.wCmd; visible: width > 0; leftPadding: 10; anchors.verticalCenter: parent.verticalCenter; text: pr.cmd; elide: Text.ElideRight; color: pr.ink2; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11 }
                         }
                     }
                     Rectangle { // тонкий индикатор прокрутки
@@ -338,7 +344,7 @@ ShellRoot {
                         y: plist.visibleArea.yPosition * plist.height; height: Math.max(24, plist.visibleArea.heightRatio * plist.height)
                         visible: plist.visibleArea.heightRatio < 0.999; opacity: plist.moving || plist.flicking ? 0.7 : 0.25
                         Behavior on opacity { NumberAnimation { duration: 250 } } }
-                    Text { anchors.centerIn: parent; visible: lm.count === 0; text: sf.text !== "" ? "Ничего не найдено" : "Нет процессов"; color: Theme.faint; font.family: Theme.font; font.pixelSize: 13 }
+                    Text { anchors.centerIn: parent; visible: lm.count === 0; text: sf.text !== "" ? "Ничего не найдено" : "Нет процессов"; color: Theme.faint; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 13 }
                 }
 
                 // нижняя панель: сводка слева, действия справа
@@ -349,17 +355,17 @@ ShellRoot {
                     Row {
                         x: 14; y: 10; height: 44; spacing: 12
                         component Tile: Rectangle {
-                            property string t; property string v; property string sub: ""; property color tint: Theme.accent; property real frac: -1
+                            property string t; property string v; property string sub: ""; property color tint: win.hud; property real frac: -1
                             width: Math.max(150, (bottomBar.width - 28 - 36) / 4); height: 44; radius: 9
-                            color: Theme.card; border.color: Theme.stroke
-                            Text { x: 10; y: 5; text: parent.t; color: Theme.faint; font.family: Theme.font; font.pixelSize: 10; font.weight: Font.DemiBold }
-                            Text { x: 10; y: 19; text: parent.v; color: Theme.fg; font.family: Theme.font; font.pixelSize: 14; font.weight: Font.DemiBold; font.features: { "tnum": 1 } }
-                            Text { anchors.right: parent.right; anchors.rightMargin: 10; y: 21; text: parent.sub; color: Theme.dim; font.family: Theme.font; font.pixelSize: 11 }
+                            color: Theme.light ? "#f6faf7" : "#0a140f"; border.color: Theme.light ? "#b9d3c2" : "#17402a"
+                            Text { x: 10; y: 5; text: parent.t; color: Theme.faint; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10; font.weight: Font.DemiBold }
+                            Text { x: 10; y: 19; text: parent.v; color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14; font.weight: Font.DemiBold; font.features: { "tnum": 1 } }
+                            Text { anchors.right: parent.right; anchors.rightMargin: 10; y: 21; text: parent.sub; color: Theme.dim; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11 }
                             Rectangle { visible: parent.frac >= 0; x: 8; anchors.bottom: parent.bottom; anchors.bottomMargin: 4; width: parent.width - 16; height: 3; radius: 2; color: Theme.track
                                 Rectangle { width: parent.width * Math.min(1, parent.parent.frac); height: parent.height; radius: 2; color: parent.parent.tint
                                     Behavior on width { NumberAnimation { duration: Theme.slow; easing.type: Easing.OutCubic } } } }
                         }
-                        Tile { t: "ПРОЦЕССОР"; v: root.cpu.toFixed(0) + " %"; sub: root.ncpu + " ядер"; frac: root.cpu / 100; tint: Theme.accent }
+                        Tile { t: "ПРОЦЕССОР"; v: root.cpu.toFixed(0) + " %"; sub: root.ncpu + " ядер"; frac: root.cpu / 100; tint: win.hud }
                         Tile { t: "ПАМЯТЬ"; v: App.humanSize((root.mem[0] - root.mem[1]) * 1024); sub: "из " + App.humanSize(root.mem[0] * 1024); frac: root.mem[0] ? (root.mem[0] - root.mem[1]) / root.mem[0] : 0; tint: Theme.green }
                         Tile { t: "ПОДКАЧКА"; v: root.mem[2] > 0 ? App.humanSize((root.mem[2] - root.mem[3]) * 1024) : "нет"; sub: root.mem[2] > 0 ? "из " + App.humanSize(root.mem[2] * 1024) : ""; frac: root.mem[2] ? (root.mem[2] - root.mem[3]) / root.mem[2] : -1; tint: Theme.orange }
                         Tile { t: "ЗАДАЧИ"; v: root.procCount + " процессов"; sub: root.runCount + " активных"; tint: Theme.purple }
@@ -368,7 +374,7 @@ ShellRoot {
                     Row {
                         x: 14; y: 58; height: 28; spacing: 8
                         Text { anchors.verticalCenter: parent.verticalCenter; width: Math.min(260, bottomBar.width * 0.28); elide: Text.ElideRight
-                            text: procTab.sel ? procTab.sel.name + " · PID " + procTab.sel.pid : "Выберите процесс"; color: procTab.sel ? Theme.fg : Theme.faint; font.family: Theme.font; font.pixelSize: 12; font.weight: Font.DemiBold }
+                            text: procTab.sel ? procTab.sel.name + " · PID " + procTab.sel.pid : "Выберите процесс"; color: procTab.sel ? Theme.fg : Theme.faint; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; font.weight: Font.DemiBold }
                         Btn { text: "Завершить"; danger: true; disabled: !procTab.sel; onClicked: root.askKill(procTab.sel, false) }
                         Btn { text: "Убить"; disabled: !procTab.sel; onClicked: root.askKill(procTab.sel, true) }
                         Btn { text: procTab.sel && procTab.sel.st === "T" ? "Продолжить" : "Приостановить"; disabled: !procTab.sel
@@ -380,6 +386,7 @@ ShellRoot {
 
             // ---------- вкладка «Ресурсы» ----------
             Flickable {
+                ScrollBar.vertical: ThinBar {}
                 id: perfTab
                 visible: root.tab === 1
                 anchors.top: header.bottom; anchors.bottom: parent.bottom; width: parent.width
@@ -387,18 +394,18 @@ ShellRoot {
                 readonly property bool two: width > 820
                 readonly property real cardW: two ? (width - 48) / 2 : width - 32
                 component Card: Rectangle {
-                    property string title; property string big; property string sub; property color tint: Theme.accent
+                    property string title; property string big; property string sub; property color tint: win.hud
                     default property alias body: bd.data
-                    width: perfTab.cardW; height: 200; radius: 14; color: Theme.card; border.color: Theme.stroke
-                    Text { x: 16; y: 14; text: parent.title; color: Theme.dim; font.family: Theme.font; font.pixelSize: 12; font.weight: Font.DemiBold }
-                    Text { x: 16; y: 32; text: parent.big; color: parent.tint; font.family: Theme.font; font.pixelSize: 26; font.weight: Font.Bold; font.features: { "tnum": 1 } }
-                    Text { anchors.right: parent.right; anchors.rightMargin: 16; y: 18; width: parent.width * 0.55; horizontalAlignment: Text.AlignRight; elide: Text.ElideRight; text: parent.sub; color: Theme.faint; font.family: Theme.font; font.pixelSize: 11 }
+                    width: perfTab.cardW; height: 200; radius: 14; color: Theme.light ? "#f6faf7" : "#0a140f"; border.color: Theme.light ? "#b9d3c2" : "#17402a"
+                    Text { x: 16; y: 14; text: parent.title; color: Theme.dim; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; font.weight: Font.DemiBold }
+                    Text { x: 16; y: 32; text: parent.big; color: parent.tint; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 26; font.weight: Font.Bold; font.features: { "tnum": 1 } }
+                    Text { anchors.right: parent.right; anchors.rightMargin: 16; y: 18; width: parent.width * 0.55; horizontalAlignment: Text.AlignRight; elide: Text.ElideRight; text: parent.sub; color: Theme.faint; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11 }
                     Item { id: bd; x: 12; y: 76; width: parent.width - 24; height: parent.height - 88 }
                 }
                 Flow {
                     id: pcol; x: 16; y: 16; spacing: 16; width: parent.width - 32
-                    Card { title: "Процессор"; big: root.cpu.toFixed(0) + " %"; sub: root.cpuName; tint: Theme.accent
-                        Graph { anchors.fill: parent; values: root.cpuHist; lineColor: Theme.accent; active: perfTab.visible } }
+                    Card { title: "Процессор"; big: root.cpu.toFixed(0) + " %"; sub: root.cpuName; tint: win.hud
+                        Graph { anchors.fill: parent; values: root.cpuHist; lineColor: win.hud; active: perfTab.visible } }
                     Card { title: "Память"; tint: Theme.green
                         big: App.humanSize((root.mem[0] - root.mem[1]) * 1024)
                         sub: "из " + App.humanSize(root.mem[0] * 1024) + (root.mem[2] > 0 ? " · zram " + App.humanSize((root.mem[2] - root.mem[3]) * 1024) : "")
@@ -410,10 +417,10 @@ ShellRoot {
                         Graph { anchors.fill: parent; values: root.diskHist; lineColor: Theme.orange; maxV: Math.max(1048576, ...root.diskHist); active: perfTab.visible } }
                     // ядра процессора
                     Rectangle {
-                        width: parent.width; radius: 14; color: Theme.card; border.color: Theme.stroke
+                        width: parent.width; radius: 14; color: Theme.light ? "#f6faf7" : "#0a140f"; border.color: Theme.light ? "#b9d3c2" : "#17402a"
                         readonly property int cols: Math.max(2, Math.min(root.cores.length || 1, Math.floor((width - 32) / 92)))
                         height: 52 + Math.ceil(root.cores.length / cols) * 46
-                        Text { x: 16; y: 14; text: "Ядра процессора · " + root.cores.length; color: Theme.dim; font.family: Theme.font; font.pixelSize: 12; font.weight: Font.DemiBold }
+                        Text { x: 16; y: 14; text: "Ядра процессора · " + root.cores.length; color: Theme.dim; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; font.weight: Font.DemiBold }
                         Grid {
                             x: 16; y: 42; columns: parent.cols; spacing: 10
                             Repeater {
@@ -423,21 +430,21 @@ ShellRoot {
                                     required property int index
                                     width: (parent.parent.width - 32 - (parent.parent.cols - 1) * 10) / parent.parent.cols; height: 36
                                     Rectangle { anchors.fill: parent; radius: 8; color: Theme.track }
-                                    Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: Math.max(3, parent.height * modelData / 100); radius: 8; color: Theme.accent; opacity: 0.85
+                                    Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: Math.max(3, parent.height * modelData / 100); radius: 8; color: win.hud; opacity: 0.85
                                         Behavior on height { NumberAnimation { duration: Theme.slow; easing.type: Easing.OutCubic } } }
-                                    Text { anchors.centerIn: parent; text: Math.round(modelData) + "%"; color: Theme.fg; font.family: Theme.font; font.pixelSize: 11; font.weight: Font.DemiBold }
+                                    Text { anchors.centerIn: parent; text: Math.round(modelData) + "%"; color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11; font.weight: Font.DemiBold }
                                 }
                             }
                         }
                     }
                     Rectangle {
                         readonly property bool wide: width > 760
-                        width: parent.width; height: wide ? 96 : 150; radius: 14; color: Theme.card; border.color: Theme.stroke
+                        width: parent.width; height: wide ? 96 : 150; radius: 14; color: Theme.light ? "#f6faf7" : "#0a140f"; border.color: Theme.light ? "#b9d3c2" : "#17402a"
                         Grid {
                             anchors.centerIn: parent; columns: parent.wide ? 4 : 2; columnSpacing: 44; rowSpacing: 16
                             component Stat: Column { property string t; property string v; spacing: 4
-                                Text { text: parent.t; color: Theme.faint; font.family: Theme.font; font.pixelSize: 11 }
-                                Text { text: parent.v || "—"; color: Theme.fg; font.family: Theme.font; font.pixelSize: 15; font.weight: Font.DemiBold } }
+                                Text { text: parent.t; color: Theme.faint; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11 }
+                                Text { text: parent.v || "—"; color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 15; font.weight: Font.DemiBold } }
                             Stat { t: "Работает"; v: root.uptime }
                             Stat { t: "Нагрузка (1/5/15 мин)"; v: root.load }
                             Stat { t: "Температура"; v: root.temp }
@@ -477,11 +484,11 @@ ShellRoot {
                     MouseArea { anchors.fill: parent }
                     Column {
                         id: icol; x: 18; y: 18; width: parent.width - 36; spacing: 7
-                        Text { text: info.p ? info.p.name : ""; color: Theme.fg; font.family: Theme.font; font.pixelSize: 16; font.weight: Font.DemiBold }
+                        Text { text: info.p ? info.p.name : ""; color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 16; font.weight: Font.DemiBold }
                         Repeater { model: info.rows
                             Row { required property var modelData
-                                Text { width: 130; text: modelData[0]; color: Theme.faint; font.family: Theme.font; font.pixelSize: 12 }
-                                Text { width: icol.width - 130; text: modelData[1]; wrapMode: Text.WrapAnywhere; maximumLineCount: 4; elide: Text.ElideRight; color: Theme.fg; font.family: Theme.font; font.pixelSize: 12 } } }
+                                Text { width: 130; text: modelData[0]; color: Theme.faint; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12 }
+                                Text { width: icol.width - 130; text: modelData[1]; wrapMode: Text.WrapAnywhere; maximumLineCount: 4; elide: Text.ElideRight; color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12 } } }
                         Row { anchors.right: parent.right; spacing: 8
                             Btn { text: "Завершить"; danger: true; onClicked: { info.shown = false; root.askKill(info.p, false) } }
                             Btn { text: "Готово"; primary: true; onClicked: info.shown = false } }
@@ -500,7 +507,7 @@ ShellRoot {
                 color: Theme.light ? "#ee1d1d1f" : "#eef2f2f7"
                 Behavior on y { NumberAnimation { duration: Theme.spring; easing.type: Easing.OutBack; easing.overshoot: Theme.overshoot } }
                 Behavior on opacity { NumberAnimation { duration: Theme.normal } }
-                Text { id: tt; anchors.centerIn: parent; text: toast.text; color: Theme.light ? "white" : "#1d1d1f"; font.family: Theme.font; font.pixelSize: 12 }
+                Text { id: tt; anchors.centerIn: parent; text: toast.text; color: Theme.light ? "white" : "#1d1d1f"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12 }
                 function show(t) { text = t; on = true; th.restart() }
                 Timer { id: th; interval: 2200; onTriggered: toast.on = false }
             }

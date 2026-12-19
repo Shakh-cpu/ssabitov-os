@@ -1,6 +1,7 @@
 // Выбор картинки (обои): папки слева, картинки плиткой — нажал и готово.
 // Открывается поверх окна «Настроек»: Sys.imageChooser.open(путь => ...)
 import QtQuick
+import QtQuick.Controls.Basic
 
 Item {
     id: ic
@@ -86,6 +87,7 @@ Item {
 
         // ----- плитки -----
         GridView {
+            ScrollBar.vertical: ThinBar {}
             id: gv
             x: 200; y: 52; width: parent.width - 212; height: parent.height - 52 - 56
             clip: true

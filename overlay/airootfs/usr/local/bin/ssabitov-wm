@@ -37,6 +37,34 @@ fix_top() {
     else swaymsg "[con_id=$id] resize set height $h px, move absolute position $x px $y px" >/dev/null 2>&1; fi
   done
 }
+
+# ---- «помнить место и размер окна»: при закрытии сохраняем, при открытии возвращаем ----
+POS="$HOME/.config/ssabitov/winpos.json"; WS="${XDG_RUNTIME_DIR:-/tmp}/ssabitov-win"
+KEY='(if ((.app // "") | test("quickshell")) then ((.title // "") | sub("^.* — "; "")) else (.app // "") end)'
+wjson() { printf '%s\n' "$1" | sed -n 's/^W //p'; }
+remember() {   # $1 — прежнее состояние, $2 — новое: окна, которых больше нет, запоминаем (кроме растянутых и полноэкранных)
+  local a b
+  a=$(wjson "$1"); b=$(wjson "$2"); [ -n "$a" ] && [ -n "$b" ] || return 0
+  jq -nr --argjson a "$a" --argjson b "$b" "(\$b | map(.id)) as \$ids | \$a[] | select(.fl and .vis and (.fs | not) and (.min | not) and .w > 100 and ((.id as \$i | \$ids | index(\$i)) == null)) | [.id, $KEY, .x, .y, .w, (.h - .dh)] | @tsv" 2>/dev/null |
+  while IFS=$'\t' read -r id key x y w h; do
+    [ -n "$key" ] || continue
+    [ -e "$WS/$id" ] && continue                      # окно было растянуто — прежний размер уже сохранён
+    mkdir -p "${POS%/*}"; [ -s "$POS" ] || echo '{}' > "$POS"
+    jq --arg k "$key" --argjson v "[$x,$y,$w,$h]" '.[$k] = $v' "$POS" > "$POS.tmp" 2>/dev/null && mv "$POS.tmp" "$POS"
+  done
+}
+restore_new() {   # новые плавающие окна — на прежнее место и в прежнем размере
+  local a b
+  [ -s "$POS" ] || return 0
+  a=$(wjson "$1"); b=$(wjson "$2"); [ -n "$a" ] && [ -n "$b" ] || return 0
+  jq -nr --argjson a "$a" --argjson b "$b" "(\$a | map(.id)) as \$ids | \$b[] | select(.fl and (.min | not) and ((.id as \$i | \$ids | index(\$i)) == null)) | [.id, $KEY] | @tsv" 2>/dev/null |
+  while IFS=$'\t' read -r id key; do
+    g=$(jq -r --arg k "$key" '.[$k] // empty | @tsv' "$POS" 2>/dev/null); [ -n "$g" ] || continue
+    set -- $g
+    [ "${3:-0}" -ge 200 ] && [ "${4:-0}" -ge 120 ] || continue
+    swaymsg "[con_id=$id] resize set width $3 px height $4 px, move absolute position $1 px $2 px" >/dev/null 2>&1
+  done
+}
 fifo=$(mktemp -u); mkfifo "$fifo"
 swaymsg -m -t subscribe '["window","workspace","input"]' >"$fifo" 2>/dev/null &
 exec 3<"$fifo"; rm -f "$fifo"
@@ -46,7 +74,9 @@ while :; do
   [ "$mode" = full ] && getlay
   cur=$(state)
   if [ "$cur" != "$last" ]; then
-    printf '%s\n' "$cur"; last=$cur
+    printf '%s\n' "$cur"
+    if [ -n "$last" ]; then remember "$last" "$cur"; restore_new "$last" "$cur"; fi
+    last=$cur
     bad=$(clamp "$cur")
     if [ -n "$bad" ]; then   # подождать: возможно, окно ещё тянут; если не сдвинулось — вернуть
       sleep 0.5; again=$(clamp "$(state)")

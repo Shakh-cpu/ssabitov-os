@@ -6,7 +6,7 @@ Canvas {
     property var values: []
     property var values2: []           // вторая линия (например, отдача по сети)
     property real maxV: 100
-    property color lineColor: Theme.accent
+    property color lineColor: (Theme.light ? "#0a8f4a" : "#39ff88")
     property color line2Color: Theme.orange
     property bool active: true               // скрытый график ничего не рисует
     onActiveChanged: if (active) requestPaint()

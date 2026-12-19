@@ -3,6 +3,7 @@
 // =====================================================================
 import Quickshell
 import QtQuick
+import QtQuick.Controls.Basic
 
 ShellRoot {
     AppWindow {
@@ -10,7 +11,7 @@ ShellRoot {
         appTitle: "Калькулятор"
         w0: 780; h0: 600
         minimumSize: Qt.size(360, 440)
-        color: Theme.light ? "#f2f2f5" : "#18191e"
+        bgColor: Theme.light ? "#e6e2d8" : "#151517"
 
         Item {
             id: root
@@ -85,8 +86,13 @@ ShellRoot {
             Item {
                 id: screen
                 width: root.width - (root.hist ? root.histW : 0); height: Math.max(120, Math.min(230, root.height * 0.27))
+                Rectangle {   // углублённый «дисплей» в корпусе
+                    x: 12; y: 8; width: parent.width - 24; height: parent.height - 8; radius: 24
+                    gradient: Gradient { GradientStop { position: 0; color: Theme.light ? "#cfcbc0" : "#0b0b0c" } GradientStop { position: 1; color: Theme.light ? "#dbd7cc" : "#141416" } }
+                    border.width: 1; border.color: Theme.light ? "#b9b5a9" : "#2b2c30"
+                }
                 Row {
-                    x: 10; y: 8; spacing: 2
+                    x: 24; y: 18; spacing: 2
                     IconBtn { icon: "calculator"; active: root.sci; onClicked: root.sci = !root.sci }
                     IconBtn { icon: "clock_outline"; active: root.hist; onClicked: root.hist = !root.hist }
                     Rectangle {
@@ -96,18 +102,18 @@ ShellRoot {
                     }
                 }
                 Text {
-                    anchors.right: parent.right; anchors.rightMargin: 20; y: 46; width: parent.width - 40
+                    anchors.right: parent.right; anchors.rightMargin: 36; y: 54; width: parent.width - 72
                     horizontalAlignment: Text.AlignRight; elide: Text.ElideLeft
                     text: root.expr.replace(/([+−×÷^])/g, " $1 ") || " "
-                    color: Theme.dim; font.family: Theme.font; font.pixelSize: Math.max(16, Math.min(26, screen.height * 0.13))
+                    color: Theme.dim; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: Math.max(15, Math.min(22, screen.height * 0.11))
                 }
                 Text {
                     id: big
-                    anchors.right: parent.right; anchors.rightMargin: 18; anchors.bottom: parent.bottom; anchors.bottomMargin: 6
-                    width: parent.width - 36; horizontalAlignment: Text.AlignRight
+                    anchors.right: parent.right; anchors.rightMargin: 36; anchors.bottom: parent.bottom; anchors.bottomMargin: 16
+                    width: parent.width - 72; horizontalAlignment: Text.AlignRight
                     text: root.justDone ? root.result : root.curNum
                     color: root.error ? Theme.red : Theme.fg
-                    font.family: Theme.font; font.weight: Font.Light
+                    font.family: "JetBrainsMono Nerd Font"; font.weight: Font.Light
                     readonly property real basePx: Math.max(40, Math.min(92, screen.height * 0.45))
                     font.pixelSize: Math.max(22, Math.min(basePx, basePx * 11 / Math.max(11, text.length)))
                     fontSizeMode: Text.HorizontalFit; minimumPixelSize: 18; elide: Text.ElideLeft
@@ -147,14 +153,18 @@ ShellRoot {
                         readonly property bool op: ["÷", "×", "−", "+", "="].indexOf(modelData) !== -1
                         readonly property bool fn: ["AC", "±", "%", "⌫"].indexOf(modelData) !== -1
                         readonly property bool sciK: pad.sciKeys.indexOf(modelData) !== -1 && pad.basic.indexOf(modelData) === -1
-                        width: pad.cw; height: pad.ch; radius: Math.min(width, height) * 0.2
-                        color: op ? Theme.orange : fn ? (Theme.light ? "#d4d4d9" : "#5a5b63") : sciK ? (Theme.light ? "#e4e4e9" : "#2c2d34") : (Theme.light ? "#ffffff" : "#3a3b43")
-                        border.color: Theme.light ? "#14000000" : "transparent"
+                        readonly property bool num: !op && !fn && !sciK
+                        width: pad.cw; height: pad.ch; radius: Math.min(width, height) * (op ? 0.5 : 0.3)
+                        gradient: Gradient {
+                            GradientStop { position: 0; color: key.op ? "#ff9f3a" : key.fn ? (Theme.light ? "#bdb9ad" : "#46474d") : key.sciK ? (Theme.light ? "#d3cfc4" : "#2a2b30") : (Theme.light ? "#fbf9f3" : "#efeadd") }
+                            GradientStop { position: 1; color: key.op ? "#f0781a" : key.fn ? (Theme.light ? "#aaa699" : "#383940") : key.sciK ? (Theme.light ? "#c5c1b6" : "#202125") : (Theme.light ? "#e9e5da" : "#d6d0c0") }
+                        }
+                        border.width: 1; border.color: key.num ? (Theme.light ? "#d2cec2" : "#f6f2e8") : (Theme.light ? "#14000000" : "#18ffffff")
                         Text {
                             anchors.centerIn: parent
                             text: key.modelData === "AC" && root.expr !== "" && !root.justDone ? "C" : key.modelData
-                            color: key.op ? "white" : Theme.fg
-                            font.family: Theme.font; font.pixelSize: Math.max(13, Math.min(key.sciK ? 24 : 38, key.height * (key.sciK ? 0.3 : 0.36))); font.weight: key.sciK ? Font.Normal : Font.Medium
+                            color: key.op ? "white" : key.num ? "#1c1c1f" : Theme.fg
+                            font.family: key.sciK ? "JetBrainsMono Nerd Font" : Theme.font; font.pixelSize: Math.max(13, Math.min(key.sciK ? 22 : 34, key.height * (key.sciK ? 0.28 : 0.34))); font.weight: key.sciK ? Font.Normal : Font.DemiBold
                         }
                         Rectangle { anchors.fill: parent; radius: parent.radius; color: "white"; opacity: km.pressed ? 0.25 : (km.containsMouse ? 0.08 : 0); Behavior on opacity { NumberAnimation { duration: Theme.fast } } }
                         scale: km.pressed ? 0.93 : 1
@@ -174,6 +184,7 @@ ShellRoot {
                 Text { anchors.right: parent.right; anchors.rightMargin: 14; y: 16; text: "Очистить"; color: Theme.accent; font.family: Theme.font; font.pixelSize: 12; visible: root.history.length > 0
                     MouseArea { anchors.fill: parent; onClicked: { root.history = []; root.save() } } }
                 ListView {
+                    ScrollBar.vertical: ThinBar {}
                     anchors.fill: parent; anchors.topMargin: 46; clip: true; spacing: 2
                     model: root.history
                     delegate: Rectangle {

@@ -3,6 +3,7 @@
 // =====================================================================
 import Quickshell
 import QtQuick
+import QtQuick.Controls.Basic
 import QtMultimedia
 
 ShellRoot {
@@ -10,11 +11,17 @@ ShellRoot {
         id: win
         appTitle: "Музыка"
         w0: 1060; h0: 680
+        bgColor: Theme.light ? "#f4eaf6" : "#120a1c"
+        cornerRad: 28
 
         Item {
             id: root
             anchors.fill: parent
             focus: true
+            Rectangle { z: -1; anchors.fill: parent; visible: !Theme.light   // студийная подсветка
+                gradient: Gradient { orientation: Gradient.Vertical
+                    GradientStop { position: 0; color: "#2a0f46" } GradientStop { position: 0.55; color: "#150a24" } GradientStop { position: 1; color: "#0b0612" } } }
+            Rectangle { z: -1; visible: !Theme.light; x: -140; y: -160; width: 520; height: 520; radius: 260; color: "#33ff2d95"; opacity: 0.35 }
             readonly property var exts: ["mp3", "flac", "ogg", "opus", "m4a", "aac", "wav", "wma", "alac", "ape"]
             readonly property string coverDir: App.dataDir + "/covers"
             function url(p) { return "file://" + p.split("/").map(encodeURIComponent).join("/") }
@@ -139,7 +146,7 @@ ShellRoot {
                 Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Theme.sep }
                 Column {
                     x: 10; y: 10; width: parent.width - 20; spacing: 1
-                    SearchField { width: parent.width; placeholder: "Поиск музыки"; onTextChanged: root.query = text }
+                    SrchField { width: parent.width; placeholder: "Поиск музыки"; onTextChanged: root.query = text }
                     SideTitle { text: "Медиатека" }
                     SideItem { icon: "music_note"; iconColor: Theme.red; text: "Песни"; badge: root.tracks.length; selected: root.view === "songs"; onClicked: root.view = "songs" }
                     SideItem { icon: "album"; iconColor: Theme.red; text: "Альбомы"; selected: root.view === "albums" || root.view.indexOf("album:") === 0; onClicked: root.view = "albums" }
@@ -174,6 +181,7 @@ ShellRoot {
                 }
                 // список песен
                 ListView {
+                    ScrollBar.vertical: ThinBar {}
                     id: songs
                     visible: !main.grid
                     anchors.fill: parent; anchors.topMargin: 92; anchors.leftMargin: 14; anchors.rightMargin: 14
@@ -210,6 +218,7 @@ ShellRoot {
                 }
                 // сетка альбомов / исполнителей
                 GridView {
+                    ScrollBar.vertical: ThinBar {}
                     id: ag
                     visible: main.grid
                     anchors.fill: parent; anchors.topMargin: 84; anchors.leftMargin: 16; anchors.rightMargin: 16

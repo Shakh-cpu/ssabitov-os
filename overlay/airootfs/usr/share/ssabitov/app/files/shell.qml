@@ -9,6 +9,8 @@ ShellRoot {
         id: win
         appTitle: "Файлы"
         w0: 1060; h0: 680
+        bgColor: Theme.light ? "#eef0f3" : "#14171c"
+        cornerRad: 18
 
         Item {
             id: root

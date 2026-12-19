@@ -4,7 +4,7 @@ import QtQuick
 Rectangle {
     id: tb
     height: 52
-    color: Theme.toolbar
+    color: Theme.light ? "#eef0f3" : "#14171c"
     property alias search: sf
     signal sortMenu(real x, real y)
     signal newMenu(real x, real y)
@@ -19,8 +19,8 @@ Rectangle {
         id: pathBox
         anchors.left: nav.right; anchors.leftMargin: 10; anchors.right: tools.left; anchors.rightMargin: 10
         anchors.verticalCenter: parent.verticalCenter
-        height: 30; radius: 8
-        color: editing ? Theme.field : (pm.containsMouse ? Theme.hover : "transparent")
+        height: 34; radius: 17
+        color: editing ? Theme.field : (pm.containsMouse ? Theme.hover : (Theme.light ? "#e1e4ea" : "#1f242c"))
         border.color: editing ? Theme.accent : "transparent"; border.width: 2
         property bool editing: false
         Behavior on color { ColorAnimation { duration: Theme.fast } }
@@ -89,7 +89,7 @@ Rectangle {
         IconBtn { id: sortB; icon: "sort"; onClicked: { const p = mapToItem(tb, 0, height + 4); tb.sortMenu(p.x, p.y) } }
         IconBtn { id: newB; icon: "folder_plus_outline"; disabled: Fm.cwd === Fm.trash || Fm.searchMode; onClicked: { const p = mapToItem(tb, 0, height + 4); tb.newMenu(p.x, p.y) } }
         Item { width: 4; height: 1 }
-        SearchField { id: sf; width: 190; placeholder: "Поиск"; onTextChanged: Fm.query = text }
+        SrchField { id: sf; width: 190; placeholder: "Поиск"; onTextChanged: Fm.query = text }
     }
     Connections { target: Fm; function onCwdChanged() { if (sf.text !== "") sf.text = "" } }
 }

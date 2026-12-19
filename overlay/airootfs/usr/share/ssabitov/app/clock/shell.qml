@@ -3,6 +3,7 @@
 // =====================================================================
 import Quickshell
 import QtQuick
+import QtQuick.Controls.Basic
 import QtMultimedia
 
 ShellRoot {
@@ -10,6 +11,8 @@ ShellRoot {
         id: win
         appTitle: "Часы"
         w0: 900; h0: 620
+        bgColor: Theme.light ? "#e9edf7" : "#080c1a"
+        cornerRad: 24
 
         Item {
             id: root
@@ -90,6 +93,7 @@ ShellRoot {
             Page {
                 idx: 0
                 GridView {
+                    ScrollBar.vertical: ThinBar {}
                     id: wg
                     anchors.fill: parent; anchors.margins: 18
                     readonly property int cols: Math.max(2, Math.floor(width / 200))
@@ -121,6 +125,7 @@ ShellRoot {
             Page {
                 idx: 1
                 ListView {
+                    ScrollBar.vertical: ThinBar {}
                     id: al
                     anchors.fill: parent; anchors.margins: 18; spacing: 10; clip: true
                     model: root.alarms
@@ -132,7 +137,7 @@ ShellRoot {
                         width: al.width; height: 92; radius: 14; color: Theme.card; border.color: Theme.stroke
                         Column {
                             x: 22; anchors.verticalCenter: parent.verticalCenter
-                            Text { text: App.pad(ar.modelData.h) + ":" + App.pad(ar.modelData.m); color: ar.modelData.on ? Theme.fg : Theme.faint; font.family: Theme.font; font.pixelSize: 44; font.weight: Font.Light; font.features: { "tnum": 1 } }
+                            Text { text: App.pad(ar.modelData.h) + ":" + App.pad(ar.modelData.m); color: ar.modelData.on ? Theme.fg : Theme.faint; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 44; font.weight: Font.Light; font.features: { "tnum": 1 } }
                             Text { text: (ar.modelData.label || "Будильник") + " · " + root.daysText(ar.modelData.days) + (ar.modelData.on ? " · " + root.untilText(ar.modelData) : ""); color: Theme.dim; font.family: Theme.font; font.pixelSize: 12 }
                         }
                         Toggle { anchors.right: parent.right; anchors.rightMargin: 22; anchors.verticalCenter: parent.verticalCenter; on: ar.modelData.on
@@ -168,7 +173,7 @@ ShellRoot {
                 Text {
                     id: swt; anchors.horizontalCenter: parent.horizontalCenter; y: 40
                     text: parent.fmt(sw.elapsed())
-                    color: Theme.fg; font.family: Theme.font; font.pixelSize: 86; font.weight: Font.Thin; font.features: { "tnum": 1 }
+                    color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 86; font.weight: Font.Thin; font.features: { "tnum": 1 }
                 }
                 Row {
                     anchors.horizontalCenter: parent.horizontalCenter; y: 170; spacing: 220
@@ -186,6 +191,7 @@ ShellRoot {
                     Round { label: sw.running ? "Стоп" : "Старт"; tint: sw.running ? Theme.red : Theme.green; ink: sw.running ? Theme.red : Theme.green; onHit: sw.toggle() }
                 }
                 ListView {
+                    ScrollBar.vertical: ThinBar {}
                     anchors.top: parent.top; anchors.topMargin: 280; anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter
                     width: Math.min(parent.width - 60, 520); clip: true
                     model: sw.running || sw.laps.length ? [sw.elapsed() - sw.lapStart].concat(sw.laps) : []
@@ -257,7 +263,7 @@ ShellRoot {
                     }
                     Column {
                         anchors.centerIn: parent; spacing: 4
-                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: tp.fmt(tp.remain); color: Theme.fg; font.family: Theme.font; font.pixelSize: 60; font.weight: Font.Light; font.features: { "tnum": 1 } }
+                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: tp.fmt(tp.remain); color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 60; font.weight: Font.Light; font.features: { "tnum": 1 } }
                         Row { anchors.horizontalCenter: parent.horizontalCenter; spacing: 4
                             Glyph { name: "bell_outline"; size: 14; color: Theme.dim }
                             Text { text: { const e = new Date(tp.paused ? Date.now() + tp.leftMs : tp.endAt); return App.pad(e.getHours()) + ":" + App.pad(e.getMinutes()) } color: Theme.dim; font.family: Theme.font; font.pixelSize: 14 } }
@@ -283,7 +289,7 @@ ShellRoot {
                 visible: shown || dc.opacity > 0
                 Rectangle { anchors.fill: parent; color: "#66000000"; opacity: done.shown ? 1 : 0; Behavior on opacity { NumberAnimation { duration: Theme.normal } } }
                 Rectangle {
-                    id: dc; anchors.centerIn: parent; width: 300; height: 200; radius: 18; color: Theme.light ? "#fbfbfd" : "#2a2b33"
+                    id: dc; anchors.centerIn: parent; width: 300; height: 200; radius: 18; color: Theme.light ? "#fbfbfd" : "#121a33"
                     opacity: done.shown ? 1 : 0; scale: done.shown ? 1 : 0.8
                     Behavior on opacity { NumberAnimation { duration: Theme.normal } }
                     Behavior on scale { NumberAnimation { duration: Theme.spring; easing.type: Easing.OutBack; easing.overshoot: Theme.overshoot } }
@@ -305,14 +311,15 @@ ShellRoot {
                 Rectangle { anchors.fill: parent; color: "#55000000"; opacity: picker.shown ? 1 : 0; Behavior on opacity { NumberAnimation { duration: Theme.normal } }
                     MouseArea { anchors.fill: parent; enabled: picker.shown; onClicked: picker.shown = false } }
                 Rectangle {
-                    id: pc; anchors.centerIn: parent; width: 360; height: 440; radius: 14; color: Theme.light ? "#fbfbfd" : "#2a2b33"; border.color: Theme.stroke
+                    id: pc; anchors.centerIn: parent; width: 360; height: 440; radius: 14; color: Theme.light ? "#fbfbfd" : "#121a33"; border.color: Theme.stroke
                     opacity: picker.shown ? 1 : 0; scale: picker.shown ? 1 : 0.9
                     Behavior on opacity { NumberAnimation { duration: Theme.normal } }
                     Behavior on scale { NumberAnimation { duration: Theme.spring; easing.type: Easing.OutBack; easing.overshoot: Theme.overshoot } }
                     MouseArea { anchors.fill: parent }
                     Text { x: 16; y: 14; text: "Добавить город"; color: Theme.fg; font.family: Theme.font; font.pixelSize: 15; font.weight: Font.DemiBold }
-                    SearchField { id: pq; x: 14; y: 44; width: parent.width - 28; placeholder: "Город" }
+                    SrchField { id: pq; x: 14; y: 44; width: parent.width - 28; placeholder: "Город" }
                     ListView {
+                        ScrollBar.vertical: ThinBar {}
                         anchors.fill: parent; anchors.topMargin: 82; anchors.bottomMargin: 10; anchors.leftMargin: 8; anchors.rightMargin: 8; clip: true
                         model: root.catalog.filter(c => c[0].toLowerCase().indexOf(pq.text.toLowerCase()) !== -1)
                         delegate: Rectangle {
@@ -343,7 +350,7 @@ ShellRoot {
                 Rectangle { anchors.fill: parent; color: "#55000000"; opacity: alarmEd.shown ? 1 : 0; Behavior on opacity { NumberAnimation { duration: Theme.normal } }
                     MouseArea { anchors.fill: parent; enabled: alarmEd.shown; onClicked: alarmEd.shown = false } }
                 Rectangle {
-                    id: ae; anchors.centerIn: parent; width: 380; height: 420; radius: 16; color: Theme.light ? "#fbfbfd" : "#2a2b33"; border.color: Theme.stroke
+                    id: ae; anchors.centerIn: parent; width: 380; height: 420; radius: 16; color: Theme.light ? "#fbfbfd" : "#121a33"; border.color: Theme.stroke
                     opacity: alarmEd.shown ? 1 : 0; scale: alarmEd.shown ? 1 : 0.9
                     Behavior on opacity { NumberAnimation { duration: Theme.normal } }
                     Behavior on scale { NumberAnimation { duration: Theme.spring; easing.type: Easing.OutBack; easing.overshoot: Theme.overshoot } }

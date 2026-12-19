@@ -22,7 +22,7 @@ PanelWindow {
     readonly property int cols: width < 1200 ? 5 : 6
     readonly property int rows: height < 760 ? 3 : 4
     readonly property int perPage: cols * rows
-    readonly property var list: Os.apps.filter(a => (!a.liveOnly || Os.isLive) && a.name.toLowerCase().indexOf(query.toLowerCase()) !== -1)
+    readonly property var list: Os.apps.filter(a => !a.hidden && (!a.liveOnly || Os.isLive) && a.name.toLowerCase().indexOf(query.toLowerCase()) !== -1)
     readonly property int pages: Math.max(1, Math.ceil(list.length / perPage))
     property real stag: 0                 // каскадное появление
     property var hovered: null

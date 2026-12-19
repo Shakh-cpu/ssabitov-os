@@ -25,11 +25,11 @@ Column {
     }
     Text {
         visible: g.title !== ""; leftPadding: 4
-        text: g.title; color: Theme.fg; font.family: Theme.font; font.pixelSize: 17; font.weight: Font.DemiBold
+        text: g.title; color: Theme.fg; font.family: Theme.font; font.pixelSize: 19; font.weight: Font.DemiBold
     }
     Rectangle {
         width: parent.width; height: box.height
-        radius: 18
+        radius: 24
         color: Sys.cardBg
         border.color: Sys.cardLine; border.width: 1
         Column { id: box; width: parent.width }

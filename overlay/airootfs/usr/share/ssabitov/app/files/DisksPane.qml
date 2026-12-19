@@ -1,5 +1,6 @@
 // «Этот компьютер»: оперативная память, все диски и разделы, свободное место; подключить/извлечь съёмные
 import QtQuick
+import QtQuick.Controls.Basic
 
 Item {
     id: dp
@@ -37,6 +38,7 @@ Item {
     function diskUsed(d) { let u = 0; for (const p of d.parts) u += p.used; return u }
 
     Flickable {
+        ScrollBar.vertical: ThinBar {}
         anchors.fill: parent
         contentHeight: col.height + 40; clip: true; boundsBehavior: Flickable.StopAtBounds
         Column {
