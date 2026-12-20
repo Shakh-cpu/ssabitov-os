@@ -64,6 +64,39 @@ Overlay {
                 }
             }
 
+            // игровой режим — одна кнопка: процессор на максимум, без анимаций и уведомлений, MangoHud + GameMode
+            Rectangle {
+                id: gmTile
+                width: parent.width; height: 62; radius: 16
+                readonly property bool on: Os.gameMode
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0; color: gmTile.on ? "#ff375f" : (gmMa.containsMouse ? Theme.cardHi : Theme.card) }
+                    GradientStop { position: 1; color: gmTile.on ? "#bf5af2" : (gmMa.containsMouse ? Theme.cardHi : Theme.card) }
+                }
+                scale: gmMa.pressed ? 0.97 : 1
+                Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack } }
+                Rectangle {
+                    id: gmDot
+                    x: 11; anchors.verticalCenter: parent.verticalCenter
+                    width: 38; height: 38; radius: 19
+                    color: gmTile.on ? "#33ffffff" : (Theme.light ? "#22000000" : "#40ffffff")
+                    Image { anchors.centerIn: parent; source: gmTile.on ? Theme.iconW("gamepad") : Theme.icon("gamepad"); sourceSize: Qt.size(40, 40); width: 20; height: 20 }
+                }
+                Column {
+                    anchors.left: gmDot.right; anchors.leftMargin: 10; anchors.right: gmSw.left; anchors.rightMargin: 10
+                    anchors.verticalCenter: parent.verticalCenter
+                    Text { text: "Игровой режим"; color: gmTile.on ? "white" : Theme.fg; font.family: Theme.font; font.pixelSize: 13; font.weight: Font.DemiBold }
+                    Text {
+                        width: parent.width; elide: Text.ElideRight
+                        text: gmTile.on ? "Максимум FPS · без анимаций · MangoHud" : "Процессор на максимум, фон на паузу"
+                        color: gmTile.on ? "#e6ffffff" : Theme.dim; font.family: Theme.font; font.pixelSize: 11
+                    }
+                }
+                Toggle { id: gmSw; anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter; on: gmTile.on; onToggled: Os.setGameMode(!Os.gameMode) }
+                MouseArea { id: gmMa; anchors.fill: parent; anchors.rightMargin: 64; hoverEnabled: true; onClicked: Os.setGameMode(!Os.gameMode) }
+            }
+
             Text { text: "Звук"; color: Theme.dim; font.family: Theme.font; font.pixelSize: 12; font.weight: Font.DemiBold }
             SSlider {
                 tick: true; width: parent.width; icon: "speaker-dark"

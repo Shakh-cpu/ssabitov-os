@@ -87,3 +87,10 @@ gst-plugins-base
 gst-plugins-good
 gst-plugins-bad
 gst-libav
+# 2.0: буфер обмена (Win+V), снимки с пометками, Store, Face ID
+cliphist
+wtype
+satty
+flatpak
+python-opencv
+python-numpy

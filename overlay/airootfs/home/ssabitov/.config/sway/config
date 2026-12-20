@@ -69,6 +69,9 @@ exec /usr/bin/foot --server
 exec ssabitov-preload
 # звук входа
 exec ssabitov-sound login
+# история буфера обмена (Win+V): текст и картинки, последние 200 записей
+exec wl-paste --type text --watch cliphist -max-items 200 store
+exec wl-paste --type image --watch cliphist -max-items 200 store
 # автоблокировку и выключение экрана запускает оболочка (настраивается в «Настройках»)
 # закрыли крышку ноутбука — экран блокировки (можно выключить в «Настройках»)
 bindswitch --locked lid:on exec $shell lid
@@ -92,10 +95,26 @@ bindsym $mod+q kill
 bindsym Mod1+F4 kill
 bindsym $mod+m move scratchpad
 bindsym $mod+f fullscreen toggle
-bindsym $mod+Up floating toggle
+# Win+стрелки — как в Windows: половина экрана, развернуть, вернуть/свернуть
+bindsym $mod+Left exec ssabitov-winctl snap-left
+bindsym $mod+Right exec ssabitov-winctl snap-right
+bindsym $mod+Up exec ssabitov-winctl snap-up
+bindsym $mod+Down exec ssabitov-winctl snap-down
+bindsym $mod+Shift+Up floating toggle
+# поиск (Spotlight), буфер обмена, быстрые настройки, игровой режим
+bindsym $mod+space exec $shell spotlight
+bindsym $mod+s exec $shell spotlight
+bindsym $mod+v exec $shell clipboard
+bindsym $mod+a exec $shell control
+bindsym $mod+g exec $shell gamemode toggle
+# снимки экрана (как в Windows): Print Screen, Win+Print Screen — весь экран;
+# Shift+Print Screen — область; Alt+Print Screen — окно; Win+Shift+S — область с пометками
 bindsym Print exec ssabitov-shot full
+bindsym $mod+Print exec ssabitov-shot full
 bindsym Shift+Print exec ssabitov-shot area
-bindsym $mod+Shift+s exec ssabitov-shot area
+bindsym Mod1+Print exec ssabitov-shot window
+bindsym $mod+Shift+s exec ssabitov-shot edit
+bindsym Ctrl+Print exec ssabitov-shot edit
 
 # громкость и яркость (с индикатором на экране)
 bindsym --locked XF86AudioRaiseVolume exec $shell volume up
@@ -115,8 +134,21 @@ bindsym $mod+Shift+2 move container to workspace number 2
 bindsym $mod+Shift+3 move container to workspace number 3
 bindsym $mod+Shift+4 move container to workspace number 4
 bindsym $mod+Shift+5 move container to workspace number 5
-bindsym $mod+Left focus left
-bindsym $mod+Right focus right
+# соседний рабочий стол: Win+Ctrl+стрелки (как в Windows); Win+Shift+стрелки — перенести окно туда
+bindsym $mod+Ctrl+Left workspace prev_on_output
+bindsym $mod+Ctrl+Right workspace next_on_output
+bindsym $mod+Shift+Left move container to workspace prev_on_output, workspace prev_on_output
+bindsym $mod+Shift+Right move container to workspace next_on_output, workspace next_on_output
+
+# ---------- жесты тачпада ----------
+# три пальца влево/вправо — соседний рабочий стол; вверх — все окна; вниз — приложения
+bindgesture swipe:3:left workspace next_on_output
+bindgesture swipe:3:right workspace prev_on_output
+bindgesture swipe:3:up exec $shell overview
+bindgesture swipe:3:down exec $shell launcher
+# четыре пальца вверх — поиск, щипок — приложения
+bindgesture swipe:4:up exec $shell spotlight
+bindgesture pinch:4:inward exec $shell launcher
 
 include /etc/sway/config.d/*
 # настройки из приложения «Настройки» (экран, клавиатура, мышь, тема окон)

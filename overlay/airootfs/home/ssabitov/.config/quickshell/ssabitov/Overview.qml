@@ -26,7 +26,7 @@ PanelWindow {
     Item {
         anchors.fill: parent
         opacity: ov.t
-        Image { anchors.fill: parent; source: "file://" + Os.wallpaper; sourceSize: Qt.size(96, 54); fillMode: Image.PreserveAspectCrop; smooth: true }
+        Image { anchors.fill: parent; source: Os.wallStill !== "" ? "file://" + Os.wallStill : ""; sourceSize: Qt.size(96, 54); fillMode: Image.PreserveAspectCrop; smooth: true }
         Rectangle { anchors.fill: parent; color: "#000000"; opacity: 0.4 }
     }
     MouseArea { anchors.fill: parent; onClicked: Os.close() }

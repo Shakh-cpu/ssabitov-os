@@ -1,7 +1,44 @@
 #!/bin/sh
-# ssabitov-shot full|area — скриншот в ~/Pictures/Screenshots + в буфер обмена
+# =====================================================================
+#  ssabitov-shot full|area|window|edit — снимок экрана
+#   full    весь экран                       (Print Screen, Win+Print Screen)
+#   area    выделенная область               (Shift+Print Screen)
+#   window  активное окно                    (Alt+Print Screen)
+#   edit    область + редактор с пометками   (Win+Shift+S, как «Ножницы» в Windows):
+#           стрелки, рамки, текст, маркер, размытие; Enter/Ctrl+C — в буфер обмена
+#  Снимок всегда сохраняется в ~/Pictures/Screenshots и копируется в буфер обмена.
+# =====================================================================
 dir="$HOME/Pictures/Screenshots"; mkdir -p "$dir"
 f="$dir/Снимок $(date '+%Y-%m-%d %H.%M.%S').png"
-if [ "$1" = area ]; then g=$(slurp 2>/dev/null) || exit 0; grim -g "$g" "$f"; else grim "$f"; fi || exit 1
-wl-copy < "$f" 2>/dev/null
-notify-send -a "Скриншот" -i "$f" "Снимок экрана сохранён" "$(basename "$f") — скопирован в буфер обмена"
+mode=${1:-full}
+# дать оболочке спрятать меню/кнопку, с которой вызвали снимок
+sleep 0.15
+done_msg() {
+    wl-copy --type image/png < "$f" 2>/dev/null
+    ssabitov-sound shot >/dev/null 2>&1 &
+    notify-send -a "Скриншот" -i "$f" "Снимок экрана сохранён" "Скопирован в буфер обмена — вставьте Ctrl+V"
+}
+case "$mode" in
+full)
+    grim "$f" || exit 1; done_msg ;;
+area)
+    g=$(slurp -d -b '#00000066' -c '#0a84ffff' -s '#0a84ff22' -w 2 2>/dev/null) || exit 0
+    grim -g "$g" "$f" || exit 1; done_msg ;;
+window)
+    g=$(swaymsg -t get_tree | jq -r '.. | objects | select(.focused == true and .pid? != null) | .rect | "\(.x),\(.y) \(.width)x\(.height)"' | head -n1)
+    [ -n "$g" ] || g=$(swaymsg -t get_outputs | jq -r '.[] | select(.focused) | .rect | "\(.x),\(.y) \(.width)x\(.height)"')
+    grim -g "$g" "$f" || exit 1; done_msg ;;
+edit)
+    g=$(slurp -d -b '#00000066' -c '#0a84ffff' -s '#0a84ff22' -w 2 2>/dev/null) || exit 0
+    if command -v satty >/dev/null; then
+        # редактор пометок: результат — в файл и в буфер обмена
+        grim -g "$g" - | satty --filename - --output-filename "$f" --copy-command wl-copy --early-exit || exit 0
+        # скопировали без сохранения — берём картинку из буфера обмена
+        [ -f "$f" ] || wl-paste --type image/png > "$f" 2>/dev/null || true
+        [ -s "$f" ] || { rm -f "$f"; exit 0; }
+        notify-send -a "Скриншот" -i "$f" "Снимок с пометками сохранён" "$(basename "$f")"
+    else
+        grim -g "$g" "$f" || exit 1; done_msg
+    fi ;;
+*) echo "использование: ssabitov-shot full|area|window|edit"; exit 2 ;;
+esac

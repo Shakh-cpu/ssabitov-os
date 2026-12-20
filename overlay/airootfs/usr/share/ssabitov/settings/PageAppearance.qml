@@ -8,10 +8,21 @@ Page {
     property string wall: ""
     readonly property var accents: [["#0a84ff", "Синий"], ["#bf5af2", "Фиолетовый"], ["#ff375f", "Розовый"], ["#ff453a", "Красный"], ["#ff9f0a", "Оранжевый"], ["#ffd60a", "Жёлтый"], ["#30d158", "Зелёный"], ["#8e8e93", "Графит"]]
     Component.onCompleted: {
-        Sys.q('mkdir -p "$HOME/Pictures/Wallpapers"; echo "C:$(cat "$HOME/.config/ssabitov/wallpaper" 2>/dev/null)"; for f in /usr/share/backgrounds/ssabitov/* "$HOME"/Pictures/Wallpapers/*; do [ -f "$f" ] || continue; case "$f" in */lock.png) continue ;; *.[pP][nN][gG]|*.[jJ][pP][gG]|*.[jJ][pP][eE][gG]|*.[wW][eE][bB][pP]) echo "W:$f" ;; esac; done', out => {
+        pg.loadWalls()
+    }
+    property var thumbs: ({})
+    function isVideo(p) { return /\.(mp4|webm|mkv|mov|m4v)$/i.test(p || "") }
+    function thumb(p) { return isVideo(p) ? (thumbs[p] || "") : p }
+    function loadWalls() {
+        Sys.q('mkdir -p "$HOME/Pictures/Wallpapers"; echo "C:$(cat "$HOME/.config/ssabitov/wallpaper" 2>/dev/null)"; for f in /usr/share/backgrounds/ssabitov/* "$HOME"/Pictures/Wallpapers/*; do [ -f "$f" ] || continue; case "$f" in */lock.png) continue ;; *.[pP][nN][gG]|*.[jJ][pP][gG]|*.[jJ][pP][eE][gG]|*.[wW][eE][bB][pP]) echo "W:$f" ;; *.[mM][pP]4|*.[wW][eE][bB][mM]|*.[mM][kK][vV]|*.[mM][oO][vV]|*.[mM]4[vV]) ssabitov-thumb "$f" | sed "s/^/V:/" ;; esac; done', out => {
             pg.wall = "/usr/share/backgrounds/ssabitov/default.png"
-            let l = []
-            for (const x of out) { if (x.startsWith("C:") && x.length > 2) pg.wall = x.slice(2); else if (x.startsWith("W:")) l.push(x.slice(2)) }
+            let l = [], th = {}
+            for (const x of out) {
+                if (x.startsWith("C:") && x.length > 2) pg.wall = x.slice(2)
+                else if (x.startsWith("W:")) l.push(x.slice(2))
+                else if (x.startsWith("V:")) { const p = x.slice(2).split("\t"); if (p.length >= 2) { l.push(p[0]); th[p[0]] = p[1] } }
+            }
+            pg.thumbs = th
             pg.walls = l
         })
     }
@@ -22,8 +33,8 @@ Page {
                 const t = out[0] || path
                 pg.wall = t
                 Sys.setWall(t)
-                if (pg.walls.indexOf(t) < 0) pg.walls = pg.walls.concat([t])
-                Sys.toast("Обои установлены")
+                if (pg.walls.indexOf(t) < 0) pg.loadWalls()
+                Sys.toast(pg.isVideo(t) ? "Видеообои установлены" : "Обои установлены")
             })
     }
     function setTheme(light) {
@@ -90,7 +101,7 @@ Page {
     }
     Group {
         title: "Обои"
-        footer: "Свои картинки кладите в «Изображения → Wallpapers» — они появятся здесь."
+        footer: "Свои картинки и видео (MP4, WebM, MKV) кладите в «Изображения → Wallpapers» — они появятся здесь. Видеообои идут без звука и сами встают на паузу, когда их не видно: окно на весь экран, игровой режим, экран блокировки или батарея меньше 20%."
         Item {
             width: parent.width; height: grid.height + 24
             Grid {
@@ -105,17 +116,56 @@ Page {
                         color: Theme.card; border.color: cur ? Theme.accent : "transparent"; border.width: 3
                         scale: wm.containsMouse ? 1.04 : 1
                         Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
-                        Image { anchors.fill: parent; anchors.margins: 4; source: "file://" + modelData; sourceSize: Qt.size(260, 146); fillMode: Image.PreserveAspectCrop; asynchronous: true }
+                        Image { anchors.fill: parent; anchors.margins: 4; source: pg.thumb(modelData) !== "" ? "file://" + pg.thumb(modelData) : ""; sourceSize: Qt.size(260, 146); fillMode: Image.PreserveAspectCrop; asynchronous: true }
+                        Rectangle {
+                            visible: pg.isVideo(modelData)
+                            x: 9; y: parent.height - 27; width: vtx.width + 14; height: 19; radius: 9.5; color: "#a6000000"
+                            Text { id: vtx; anchors.centerIn: parent; text: "▶ Видео"; color: "white"; font.family: Theme.font; font.pixelSize: 10; font.weight: Font.DemiBold }
+                        }
                         MouseArea { id: wm; anchors.fill: parent; hoverEnabled: true; onClicked: { pg.wall = modelData; Sys.setWall(modelData) } }
                     }
                 }
             }
         }
         SRow {
-            title: "Своя картинка"; sub: "Выберите любое фото JPG или PNG — оно станет обоями"
-            Btn { text: "Выбрать фото…"; primary: true; onClicked: if (Sys.imageChooser) Sys.imageChooser.open(path => pg.useImage(path)) }
+            title: "Свои обои"; sub: "Любое фото (JPG, PNG, WebP) или видео (MP4, WebM, MKV)"
+            Btn { text: "Выбрать фото или видео…"; primary: true; onClicked: if (Sys.imageChooser) { Sys.imageChooser.videos = true; Sys.imageChooser.open(path => pg.useImage(path)) } }
         }
         SRow { title: "Папка с обоями"; Btn { text: "Открыть"; onClicked: Sys.run(["ssabitov-run", "files", Sys.home + "/Pictures/Wallpapers"]) } }
+    }
+    Group {
+        title: "Карусель обоев"
+        footer: "Обои сами меняются в случайном порядке — из всех вариантов выше (системные и ваши из «Изображения → Wallpapers»)."
+        SRow {
+            first: true; icon: "image"; iconBg: "#bf5af2"; title: "Менять обои автоматически"
+            sub: Sys.get("wallRotate", false) ? "Каждые " + Sys.get("wallInterval", 15) + " мин., случайно" : "Выключено"
+            Toggle { on: Sys.get("wallRotate", false); onToggled: Sys.set("wallRotate", !Sys.get("wallRotate", false)) }
+        }
+        SRow {
+            visible: Sys.get("wallRotate", false)
+            title: "Как часто"
+            Seg {
+                model: ["1 мин", "5 мин", "15 мин", "30 мин", "1 час"]
+                current: [1, 5, 15, 30, 60].indexOf(Sys.get("wallInterval", 15))
+                onPicked: i => Sys.set("wallInterval", [1, 5, 15, 30, 60][i])
+            }
+        }
+        SRow {
+            visible: Sys.get("wallRotate", false)
+            title: "Включать в карусель видеообои"; sub: "Видео нагружают слабые компьютеры сильнее картинок"
+            Toggle { on: Sys.get("wallRotateVideo", false); onToggled: Sys.set("wallRotateVideo", !Sys.get("wallRotateVideo", false)) }
+        }
+        SRow {
+            visible: Sys.get("wallRotate", false)
+            title: "Следующие обои"
+            Btn {
+                text: "Сменить сейчас"
+                onClicked: {
+                    const pool = pg.walls.filter(p => p !== pg.wall && (Sys.get("wallRotateVideo", false) || !pg.isVideo(p)))
+                    if (pool.length > 0) { const n = pool[Math.floor(Math.random() * pool.length)]; pg.wall = n; Sys.setWall(n) }
+                }
+            }
+        }
     }
     Group {
         title: "Движение"

@@ -17,6 +17,10 @@ Item {
     property string shownError: ""         // то, что реально показано под полем
     property bool startInLogin: false      // экран входа сразу показывает поле пароля
     signal submit(string password)
+    // Face ID: "" — выключено, scan — ищем лицо, ok — узнали, fail — не узнали, nocam — нет камеры
+    property string faceState: ""
+    property bool faceRetry: true          // показывать «попробовать ещё раз» (на экране входа — нет)
+    signal woke()
 
     // ---------- адаптивные размеры ----------
     readonly property real u: Math.max(0.45, portrait ? Math.min(width / 1080, height / 1920) * 1.25 : Math.min(width / 1920, height / 1080))
@@ -30,7 +34,7 @@ Item {
     NumberAnimation on intro { from: 0; to: 1; duration: 900; easing.type: Easing.OutCubic }
 
     function backOut(p) { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2) }
-    function showLogin() { if (!login) { login = true; idle.restart() } pw.forceActiveFocus() }
+    function showLogin() { if (!login) { login = true; idle.restart(); lv.woke() } pw.forceActiveFocus() }
     function trySubmit() { if (pw.text.length > 0 && !busy) lv.submit(pw.text) }
 
     onErrorTextChanged: { shownError = errorText; if (errorText !== "") { shake.restart(); pw.text = ""; pw.forceActiveFocus() } }
@@ -301,7 +305,55 @@ Item {
                 color: "#ff7b7b"
                 font.family: "Inter"; font.pixelSize: Math.max(12, 15 * lv.u)
                 opacity: lv.shownError !== "" ? 1 : 0
+                visible: lv.shownError !== "" || lv.faceState === ""
                 Behavior on opacity { NumberAnimation { duration: 200 } }
+            }
+            // Face ID: значок-рамка лица + подсказка
+            Row {
+                anchors.horizontalCenter: parent.horizontalCenter
+                visible: lv.faceState !== "" && lv.shownError === ""
+                spacing: 10 * lv.u
+                Item {
+                    id: faceIc
+                    width: Math.max(20, 26 * lv.u); height: width
+                    anchors.verticalCenter: parent.verticalCenter
+                    readonly property color ink: lv.faceState === "ok" ? "#30d158" : lv.faceState === "fail" ? "#ff9f0a" : "#ffffff"
+                    // четыре уголка рамки, как у Face ID
+                    Repeater {
+                        model: 4
+                        Item {
+                            required property int index
+                            width: parent.width * 0.34; height: width
+                            x: index % 2 === 0 ? 0 : parent.width - width
+                            y: index < 2 ? 0 : parent.height - height
+                            Rectangle { width: parent.width; height: Math.max(2, parent.width * 0.2); radius: height / 2; color: faceIc.ink; y: index < 2 ? 0 : parent.height - height }
+                            Rectangle { height: parent.height; width: Math.max(2, parent.width * 0.2); radius: width / 2; color: faceIc.ink; x: index % 2 === 0 ? 0 : parent.width - width }
+                        }
+                    }
+                    Text { anchors.centerIn: parent; text: lv.faceState === "ok" ? "✓" : "☺"; color: faceIc.ink; font.pixelSize: faceIc.width * 0.5 }
+                    SequentialAnimation on opacity {
+                        running: lv.faceState === "scan"; loops: Animation.Infinite
+                        NumberAnimation { to: 0.35; duration: 600; easing.type: Easing.InOutSine }
+                        NumberAnimation { to: 1; duration: 600; easing.type: Easing.InOutSine }
+                        onStopped: faceIc.opacity = 1
+                    }
+                }
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: lv.faceState === "scan" ? "Face ID: смотрите в камеру…"
+                        : lv.faceState === "ok" ? "Лицо распознано"
+                        : lv.faceState === "nocam" ? "Камера не найдена — введите пароль"
+                        : "Лицо не распознано — введите пароль"
+                    color: lv.faceState === "ok" ? "#30d158" : "#e6ffffff"
+                    font.family: "Inter"; font.pixelSize: Math.max(12, 15 * lv.u)
+                }
+            }
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                visible: lv.faceRetry && lv.faceState === "fail" && lv.shownError === ""
+                text: "Нажмите, чтобы попробовать ещё раз"
+                color: "#99ffffff"; font.family: "Inter"; font.pixelSize: Math.max(11, 13 * lv.u); font.underline: retryMa.containsMouse
+                MouseArea { id: retryMa; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: lv.woke() }
             }
         }
 

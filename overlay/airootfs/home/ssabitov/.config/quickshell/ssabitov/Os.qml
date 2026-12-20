@@ -92,7 +92,39 @@ Singleton {
         wallpaper = path
         run(["sh", "-c", 'mkdir -p "$HOME/.config/ssabitov" && printf "%s" "$1" > "$HOME/.config/ssabitov/wallpaper"', "sh", path])
     }
-    function refreshWallpapers() { scanWalls.acc = []; scanWalls.running = true }
+    function refreshWallpapers() { scanWalls.acc = []; scanWalls.thumbs = {}; scanWalls.running = true }
+    function isVideo(p) { return /\.(mp4|webm|mkv|mov|m4v)$/i.test(p || "") }
+    property var wallThumbs: ({})         // видео → картинка-миниатюра
+    function wallThumb(p) { return isVideo(p) ? (wallThumbs[p] || "") : p }
+    // картинка для фона панелей (Launchpad, обзор окон): у видеообоев — их кадр
+    readonly property string wallStill: isVideo(wallpaper) ? (wallThumbs[wallpaper] || "") : wallpaper
+    onWallpaperChanged: if (isVideo(wallpaper) && !wallThumbs[wallpaper]) { thumbOne.acc = []; thumbOne.running = true }
+    Process {
+        id: thumbOne
+        property var acc: []
+        command: ["ssabitov-thumb", st.wallpaper]
+        stdout: SplitParser { onRead: data => thumbOne.acc.push(data) }
+        onExited: {
+            const m = Object.assign({}, st.wallThumbs)
+            for (const l of thumbOne.acc) { const p = l.split("\t"); if (p.length >= 2) m[p[0]] = p[1] }
+            st.wallThumbs = m
+        }
+    }
+    // карусель обоев: каждые N минут — случайные другие обои (только картинки, видео — по выбору)
+    Timer {
+        id: carousel
+        running: Theme.opt("wallRotate", false) && !st.locked
+        repeat: true
+        interval: Math.max(1, Theme.opt("wallInterval", 15)) * 60000
+        onRunningChanged: if (running && st.wallpapers.length === 0) st.refreshWallpapers()
+        onTriggered: st.nextWallpaper()
+    }
+    function nextWallpaper() {
+        const vids = Theme.opt("wallRotateVideo", false)
+        const pool = wallpapers.filter(p => p !== wallpaper && (vids || !isVideo(p)))
+        if (pool.length === 0) { refreshWallpapers(); return }
+        setWallpaper(pool[Math.floor(Math.random() * pool.length)])
+    }
 
     // ---------- звук / яркость ----------
     property int volume: 50
@@ -198,6 +230,32 @@ Singleton {
     function saveCfg(k, v) {
         Quickshell.execDetached(["sh", "-c", 'f="$HOME/.config/ssabitov/settings.json"; t="$f.tmp"; [ -s "$f" ] || echo "{}" > "$f"; jq --arg k "$1" --argjson v "$2" \'.[$k]=$v\' "$f" > "$t" && mv "$t" "$f"', "sh", k, JSON.stringify(v)])
     }
+    // несколько настроек одной записью (иначе параллельные записи теряют друг друга)
+    function saveCfgMany(obj) {
+        Quickshell.execDetached(["sh", "-c", 'f="$HOME/.config/ssabitov/settings.json"; t="$f.tmp"; [ -s "$f" ] || echo "{}" > "$f"; jq --argjson o "$1" \'. + $o\' "$f" > "$t" && mv "$t" "$f"', "sh", JSON.stringify(obj)])
+    }
+
+    // ---------- игровой режим ----------
+    // вкл: процессор performance, фоновые обновления на паузу, без анимаций и уведомлений,
+    //      видеообои на паузу, игры и программы запускаются через gamemoderun + MangoHud
+    property bool gameMode: false
+    function setGameMode(on) {
+        if (on === gameMode) return
+        gameMode = on
+        if (on) {
+            saveCfgMany({ gameMode: true, gmPrevMotion: Theme.reduceMotion, gmPrevDnd: dnd, reduceMotion: true, dnd: true })
+            dnd = true
+            run(["sudo", "-n", "/usr/local/bin/ssabitov-root", "gamemode", "on"])
+            toast("Игровой режим включён — максимум производительности")
+        } else {
+            const pm = Theme.opt("gmPrevMotion", false), pd = Theme.opt("gmPrevDnd", false)
+            saveCfgMany({ gameMode: false, reduceMotion: pm, dnd: pd })
+            dnd = pd
+            run(["sudo", "-n", "/usr/local/bin/ssabitov-root", "gamemode", "off"])
+            toast("Игровой режим выключен")
+        }
+    }
+
     // в полноэкранной игре всплывающие уведомления не показываются
     readonly property bool fullscreenActive: windows.some(w => w.fs && w.vis && !w.min)
     property var history: []            // центр уведомлений
@@ -264,11 +322,33 @@ Singleton {
         { name: "Погода",      icon: "weather",                  title: "Погода",             cmd: ["ssabitov-run", "weather"] },
         { name: "Мониторинг",  icon: "utilities-system-monitor", title: "Мониторинг системы", cmd: ["ssabitov-run", "monitor"] },
         { name: "Настройки",   icon: "preferences-system",       title: "Настройки",          ids: ["ssabitov-settings"], cmd: ["ssabitov-settings"] },
-        { name: "Установка",   icon: "system-os-installer",      ids: [],                     cmd: ["foot", "sudo", "ssabitov-install"], liveOnly: true }
+        { name: "Store",       icon: "system-software-install",  title: "Ssabitov Store",     cmd: ["ssabitov-store"] },
+        { name: "Установка",   icon: "system-os-installer",      title: "Установка Ssabitov", cmd: ["ssabitov-installer"], liveOnly: true }
     ]
-    readonly property var dock: ["Light", "Файлы", "Терминал", "Настройки"]
+    // программы, поставленные из Store (pacman/Flatpak): берём их ярлыки .desktop
+    readonly property var extApps: {
+        const out = [], seen = {}
+        for (const a of apps) seen[a.name.toLowerCase()] = true
+        const list = (typeof DesktopEntries !== "undefined" && DesktopEntries.applications) ? DesktopEntries.applications.values : []
+        for (const e of list) {
+            if (!e || e.noDisplay) continue
+            const id = (e.id || "").replace(/\.desktop$/, "")
+            const l = id.toLowerCase()
+            if (l.indexOf("ssabitov") === 0 || l === "light" || l.indexOf("org.ssabitov") === 0) continue
+            const n = (e.name || id).trim()
+            if (n === "" || seen[n.toLowerCase()]) continue
+            seen[n.toLowerCase()] = true
+            out.push({ name: n, icon: e.icon || "", ids: [id, id.toLowerCase(), (e.startupClass || "")].filter(x => x !== ""), entry: e, ext: true,
+                       kw: ((e.genericName || "") + " " + (e.comment || "") + " " + (e.keywords || []).join(" ")).toLowerCase() })
+        }
+        out.sort((a, b) => a.name.localeCompare(b.name))
+        return out
+    }
+    readonly property var allApps: apps.concat(extApps)
+    function entryCommand(e) { return (e.command || []).filter(x => !/^%[a-zA-Z]$/.test(x)) }
+    readonly property var dock: ["Light", "Файлы", "Терминал", "Store", "Настройки"]
     property var installed: ({})          // имя команды → true, если установлена
-    function app(name) { for (const a of apps) if (a.name === name) return a; return null }
+    function app(name) { for (const a of allApps) if (a.name === name) return a; return null }
     function appById(id, title) {
         const l = (id || "").toLowerCase()
         if (l.indexOf("quickshell") !== -1) {      // встроенные приложения узнаём по заголовку окна
@@ -276,10 +356,10 @@ Singleton {
             for (const a of apps) if (a.title && (a.title === title || a.title === t)) return a
             return null
         }
-        for (const a of apps) if ((a.ids || []).some(i => i.toLowerCase() === l)) return a
+        for (const a of allApps) if ((a.ids || []).some(i => i.toLowerCase() === l)) return a
         return null
     }
-    function isInstalled(a) { return !!(a && a.cmd && (installed[a.cmd[0]] || a.cmd[0].indexOf("ssabitov") === 0)) }
+    function isInstalled(a) { return !!(a && (a.entry || a.cmd && (installed[a.cmd[0]] || a.cmd[0].indexOf("ssabitov") === 0))) }
     function checkInstalled() { instProc.acc = []; instProc.running = true }
 
     signal launched(string name)
@@ -292,10 +372,17 @@ Singleton {
         close()
         const w = appWindows(a)
         if (w.length > 0) { focusWindow(w.find(x => x.focused) || w[0]); return }
+        if (a.entry) {
+            const c = entryCommand(a.entry)
+            if (gameMode && c.length > 0) run(["env", "MANGOHUD=1", "gamemoderun"].concat(a.entry.runInTerminal ? ["foot"].concat(c) : c))
+            else a.entry.execute()
+            launched(a.name); return
+        }
         if (a.cmd && (installed[a.cmd[0]] || a.cmd[0] === "foot" || a.cmd[0].indexOf("ssabitov") === 0)) { run(a.cmd); launched(a.name); return }
         toast(a.name + " ещё не установлено")
     }
     function uninstall(a) {
+        if (a && a.entry) { run(["ssabitov-store", "installed"]); close(); return }
         if (!isInstalled(a)) { toast(a.name + " не установлено — удалять нечего"); return }
         confirm("Удалить " + a.name + "?", "Приложение будет полностью удалено из системы вместе с ненужными зависимостями. Понадобится пароль.",
                 "Удалить", true, () => { st.run(["foot", "sudo", "ssabitov-app", "remove", a.cmd[0]]) })
@@ -413,9 +500,16 @@ Singleton {
     Process {
         id: scanWalls
         property var acc: []
-        command: ["sh", "-c", 'mkdir -p "$HOME/Pictures/Wallpapers"; ls -1d /usr/share/backgrounds/ssabitov/* "$HOME"/Pictures/Wallpapers/* 2>/dev/null | grep -iE "\\.(png|jpe?g|webp)$" | grep -v "/lock\\.png$"']
-        stdout: SplitParser { onRead: data => scanWalls.acc.push(data) }
-        onExited: st.wallpapers = scanWalls.acc.slice()
+        property var thumbs: ({})
+        command: ["sh", "-c", 'mkdir -p "$HOME/Pictures/Wallpapers"; ls -1d /usr/share/backgrounds/ssabitov/* "$HOME"/Pictures/Wallpapers/* 2>/dev/null | grep -iE "\\.(png|jpe?g|webp|mp4|webm|mkv|mov|m4v)$" | grep -v "/lock\\.png$" | while IFS= read -r f; do case "$f" in *.[mM][pP]4|*.[wW][eE][bB][mM]|*.[mM][kK][vV]|*.[mM][oO][vV]|*.[mM]4[vV]) ssabitov-thumb "$f" | sed "s/^/V\t/" ;; *) printf "I\t%s\n" "$f" ;; esac; done']
+        stdout: SplitParser {
+            onRead: data => {
+                const p = data.split("\t")
+                if (p[0] === "I") scanWalls.acc.push(p[1])
+                else if (p[0] === "V" && p.length >= 3) { scanWalls.acc.push(p[1]); scanWalls.thumbs[p[1]] = p[2] }
+            }
+        }
+        onExited: { st.wallThumbs = scanWalls.thumbs; st.wallpapers = scanWalls.acc.slice() }
     }
     FileView {
         path: st.home + "/.config/ssabitov/wallpaper"

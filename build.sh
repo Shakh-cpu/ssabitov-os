@@ -19,6 +19,8 @@ cp -r /usr/share/archiso/configs/releng/. "$PROFILE/"
 cp -r overlay/airootfs/. "$ROOT/"
 grep -v '^#' overlay/packages.extra | grep -v '^$' >> "$PROFILE/packages.x86_64"
 sort -u -o "$PROFILE/packages.x86_64" "$PROFILE/packages.x86_64"
+# список пакетов самой системы: Store их не показывает в «Установленных» и не даёт удалить
+mkdir -p "$ROOT/usr/share/ssabitov"; cp "$PROFILE/packages.x86_64" "$ROOT/usr/share/ssabitov/base-packages"
 # grml-zsh-config кладёт свой /etc/skel/.zshrc и конфликтует с нашим
 sed -i '/^grml-zsh-config$/d' "$PROFILE/packages.x86_64"
 
@@ -55,7 +57,7 @@ cp "$ROOT/usr/share/ssabitov/qml/LockView.qml" "$ROOT/etc/ssabitov/greeter/LockV
 SH="$ROOT/home/ssabitov/.config/quickshell/ssabitov"
 for c in Theme AppIcon Toggle SSlider; do cp "$SH/$c.qml" "$ROOT/usr/share/ssabitov/settings/$c.qml"; done
 cp "$ROOT/usr/share/ssabitov/kit/AppWindow.qml" "$ROOT/usr/share/ssabitov/settings/AppWindow.qml"
-for a in "$ROOT"/usr/share/ssabitov/app/*/; do
+for a in "$ROOT"/usr/share/ssabitov/app/*/ "$ROOT"/usr/share/ssabitov/store/ "$ROOT"/usr/share/ssabitov/installer/; do
   cp "$ROOT"/usr/share/ssabitov/kit/*.qml "$a"
   for c in Theme AppIcon Toggle SSlider; do cp "$SH/$c.qml" "$a"; done
 done
@@ -65,10 +67,16 @@ for d in Desktop Documents Downloads Pictures Music Videos; do mkdir -p "$ROOT/h
 mkdir -p "$ROOT/usr/local/share/applications"
 for f in foot footclient foot-server org.codeberg.dnkl.foot org.codeberg.dnkl.footclient org.codeberg.dnkl.foot-server wine winecfg wine-winecfg \
          avahi-discover bssh bvnc qv4l2 qvidcap lstopo xgps xgpsspeed vim nvim htop btop lf ranger nm-connection-editor \
-         electron org.gnome.Extensions gcr-prompter gcr-viewer; do
+         electron org.gnome.Extensions gcr-prompter gcr-viewer satty com.gabm.satty; do
   printf '[Desktop Entry]\nType=Application\nName=%s\nNoDisplay=true\n' "$f" > "$ROOT/usr/local/share/applications/$f.desktop"
 done
 mkdir -p "$ROOT/etc/ssabitov"; printf 'ssabitov\nSsabitov\n' > "$ROOT/etc/ssabitov/user"
+# графический установщик: в live-режиме запускается без пароля (на установленной системе этого файла нет)
+printf '%%wheel ALL=(root) NOPASSWD: /usr/local/bin/ssabitov-install\n' > "$ROOT/etc/sudoers.d/30-ssabitov-live"
+# Face ID: модели распознавания лиц на месте?
+for m in face_detection_yunet_2023mar.onnx face_recognition_sface_2021dec.onnx; do
+  [ -s "$ROOT/usr/share/ssabitov/face/$m" ] || { echo "::error::нет модели Face ID: $m"; exit 1; }
+done
 # новые пользователи (после установки) получают те же настройки
 mkdir -p "$ROOT/etc/skel"
 cp -r "$ROOT/home/ssabitov/." "$ROOT/etc/skel/"
@@ -83,7 +91,7 @@ mkdir -p "$ROOT/etc/sysusers.d"
 printf 'm ssabitov wheel\nm ssabitov audio\nm ssabitov video\nm ssabitov input\nm ssabitov storage\n' > "$ROOT/etc/sysusers.d/ssabitov-live.conf"
 
 # ---------- 5. права ----------
-perms='  ["/home/ssabitov"]="1000:1000:750"\n  ["/home/ssabitov/Desktop"]="1000:1000:755"\n  ["/home/ssabitov/Documents"]="1000:1000:755"\n  ["/home/ssabitov/Downloads"]="1000:1000:755"\n  ["/home/ssabitov/Pictures"]="1000:1000:755"\n  ["/home/ssabitov/Music"]="1000:1000:755"\n  ["/home/ssabitov/Videos"]="1000:1000:755"\n  ["/etc/sudoers.d"]="0:0:750"\n  ["/etc/sudoers.d/10-wheel"]="0:0:440"\n  ["/etc/sudoers.d/20-ssabitov"]="0:0:440"'
+perms='  ["/home/ssabitov"]="1000:1000:750"\n  ["/home/ssabitov/Desktop"]="1000:1000:755"\n  ["/home/ssabitov/Documents"]="1000:1000:755"\n  ["/home/ssabitov/Downloads"]="1000:1000:755"\n  ["/home/ssabitov/Pictures"]="1000:1000:755"\n  ["/home/ssabitov/Music"]="1000:1000:755"\n  ["/home/ssabitov/Videos"]="1000:1000:755"\n  ["/etc/sudoers.d"]="0:0:750"\n  ["/etc/sudoers.d/10-wheel"]="0:0:440"\n  ["/etc/sudoers.d/20-ssabitov"]="0:0:440"\n  ["/etc/sudoers.d/30-ssabitov-live"]="0:0:440"'
 for f in "$ROOT"/usr/local/bin/ssabitov-* "$ROOT"/usr/local/bin/foot; do
   perms="$perms\n  [\"/usr/local/bin/$(basename "$f")\"]=\"0:0:755\""
 done

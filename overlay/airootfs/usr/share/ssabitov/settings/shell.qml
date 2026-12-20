@@ -144,6 +144,8 @@ ShellRoot {
 
         // ---------- выбор картинки (обои) ----------
         ImageChooser { id: imgChooser; anchors.fill: parent; Component.onCompleted: Sys.imageChooser = imgChooser }
+        // ---------- Face ID: добавление лица ----------
+        FaceSetup { id: faceSetup; anchors.fill: parent; Component.onCompleted: Sys.faceSetup = faceSetup }
 
         // ---------- всплывающий список для Pick ----------
         Item {

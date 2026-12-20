@@ -17,6 +17,15 @@ Page {
         })
     }
     Group {
+        title: "Игровой режим"
+        footer: "Одна кнопка: процессор на максимум (performance), фоновые обновления на паузу, без анимаций и уведомлений, видеообои на паузу; программы и игры из Launchpad запускаются через GameMode с MangoHud. Также: Win+G или плитка в Пункте управления. После выключения всё возвращается как было."
+        SRow {
+            first: true; icon: "gamepad"; iconBg: "#ff375f"; title: "Игровой режим"
+            sub: Sys.get("gameMode", false) ? "Включён — максимум FPS" : "Выключен"
+            Toggle { on: Sys.get("gameMode", false); onToggled: Sys.run(["ssabitov-shell", "gamemode", Sys.get("gameMode", false) ? "off" : "on"]) }
+        }
+    }
+    Group {
         title: "Производительность"
         SRow {
             first: true; icon: "gamepad"; iconBg: "#ff375f"; title: "Максимальная частота процессора"
@@ -50,7 +59,7 @@ Page {
         title: "Игровые платформы"
         SRow {
             first: true; icon: "gamepad"; iconBg: "#1b2838"; title: "Steam"; sub: pg.steam ? "Установлен · Proton запускает Windows-игры" : "Магазин игр со встроенным Proton для Windows-игр"
-            Btn { visible: !pg.steam; text: "Установить Steam"; primary: true; onClicked: Sys.terminal("sudo ssabitov-root multilib && sudo pacman -Sy --needed steam") }
+            Btn { visible: !pg.steam; text: "Установить из Store"; primary: true; onClicked: Sys.run(["ssabitov-store"]) }
             Btn { visible: pg.steam; text: "Открыть"; onClicked: Sys.run(["steam"]) }
         }
         SRow { title: "Windows-игры и программы (.exe)"; sub: "Открываются через Wine двойным кликом. Настройка Wine:"; Btn { text: "Настроить Wine"; onClicked: Sys.run(["winecfg"]) } }

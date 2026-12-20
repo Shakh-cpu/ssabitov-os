@@ -11,6 +11,10 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     anchors { top: true; bottom: true; left: true; right: true }
     color: "black"
+    readonly property bool isVid: Os.isVideo(Os.wallpaper)
+    // видео не видно или батарея садится — пауза
+    readonly property bool vidPaused: Os.locked || Os.gameMode || (Os.battery >= 0 && Os.battery < 20 && !Os.charging)
+        || Os.windows.some(x => x.vis && !x.min && (x.fs || (x.w >= w.width * 0.95 && x.h >= w.height * 0.85)))
     Item {
         anchors.fill: parent
         opacity: w.boot
@@ -21,7 +25,7 @@ PanelWindow {
             fillMode: Image.PreserveAspectCrop
             sourceSize: Qt.size(w.width, w.height)       // декодируем ровно под экран — меньше памяти
             asynchronous: true; cache: false; smooth: true
-            Component.onCompleted: source = "file://" + Os.wallpaper
+            Component.onCompleted: source = w.isVid ? "" : "file://" + Os.wallpaper
             onStatusChanged: if (status === Image.Error && Os.wallpaper !== Os.defaultWall) Os.wallpaper = Os.defaultWall
         }
         Image {
@@ -41,7 +45,25 @@ PanelWindow {
         }
         Connections {
             target: Os
-            function onWallpaperChanged() { b.source = "file://" + Os.wallpaper }
+            function onWallpaperChanged() {
+                if (Os.isVideo(Os.wallpaper)) { freeImg.restart(); return }
+                freeImg.stop()
+                if (a.source.toString() === "") { a.source = "file://" + Os.wallpaper; return }
+                b.source = "file://" + Os.wallpaper
+            }
+        }
+        // включили видео — картинка больше не нужна, освобождаем память
+        Timer { id: freeImg; interval: 1500; onTriggered: { a.source = ""; b.source = "" } }
+        Loader {
+            id: vid
+            anchors.fill: parent
+            active: w.isVid
+            source: "WallVideo.qml"
+            onLoaded: {
+                item.path = Qt.binding(() => Os.wallpaper)
+                item.paused = Qt.binding(() => w.vidPaused)
+                item.failed.connect(() => { Os.toast("Видео не воспроизводится — включены обычные обои"); Os.setWallpaper(Os.defaultWall) })
+            }
         }
     }
 }

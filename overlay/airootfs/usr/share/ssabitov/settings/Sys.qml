@@ -26,7 +26,7 @@ Singleton {
         { id: "user", t: "Пользователь", i: "user", c: "#8e8e93", k: "пароль имя аккаунт" },
         { id: "lang", t: "Язык и регион", i: "globe", c: "#0a84ff", k: "язык русский английский раскладка регион" },
         { id: "time", t: "Дата и время", i: "clock", c: "#ff9f0a", k: "время дата часовой пояс алматы" },
-        { id: "security", t: "Безопасность", i: "shield", c: "#30d158", k: "файрвол защита шифрование блокировка" },
+        { id: "security", t: "Безопасность", i: "shield", c: "#30d158", k: "файрвол защита шифрование блокировка face id лицо распознавание камера luks" },
         { group: "Ввод" },
         { id: "keyboard", t: "Клавиатура", i: "keyboard", c: "#8e8e93", k: "клавиатура раскладка повтор язык переключение" },
         { id: "mouse", t: "Мышь и тачпад", i: "mouse", c: "#8e8e93", k: "мышь тачпад скорость прокрутка курсор" },
@@ -105,6 +105,7 @@ Singleton {
     property string page: Quickshell.env("SSABITOV_SETTINGS_PAGE") || "wifi"
     property var picker: null          // всплывающий список окна
     property var imageChooser: null    // окно выбора картинки (обои)
+    property var faceSetup: null       // мастер добавления лица (Face ID)
     Component.onCompleted: refreshIdentity()
     function refreshIdentity() {
         q('cat /etc/hostname 2>/dev/null; getent passwd "$USER" | cut -d: -f5 | cut -d, -f1; test -d /run/archiso && echo LIVE', out => {

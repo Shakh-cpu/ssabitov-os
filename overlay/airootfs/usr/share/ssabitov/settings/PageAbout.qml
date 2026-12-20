@@ -12,7 +12,7 @@ Page {
             Image { anchors.horizontalCenter: parent.horizontalCenter; source: Theme.assets + "logo-app.svg"; sourceSize: Qt.size(240, 240); width: 110; height: 110
                 NumberAnimation on rotation { from: -20; to: 0; duration: 700; easing.type: Easing.OutBack } }
             Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Ssabitov OS"; color: Theme.fg; font.family: Theme.font; font.pixelSize: 28; font.weight: Font.Bold }
-            Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Версия 1.8 «Eclipse»" + (Sys.isLive ? " · live" : ""); color: Theme.dim; font.family: Theme.font; font.pixelSize: 13 }
+            Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Версия 2.0 «Nova»" + (Sys.isLive ? " · live" : ""); color: Theme.dim; font.family: Theme.font; font.pixelSize: 13 }
         }
     }
     Group {

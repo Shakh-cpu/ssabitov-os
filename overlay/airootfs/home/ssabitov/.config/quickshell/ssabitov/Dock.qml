@@ -14,11 +14,14 @@ PanelWindow {
     // окно на всю ширину экрана (клики принимает только сам док — см. mask): окно не меняет размер, поэтому док не дрожит
     anchors { bottom: true; left: true; right: true }
     implicitHeight: 150
-    exclusiveZone: sz + pad * 2 + 14
+    // место под док НЕ резервируем: развёрнутое окно занимает весь экран до низа,
+    // а док прячется и выезжает, когда мышь у нижнего края (как в macOS)
+    exclusiveZone: 0
+    readonly property int zone: sz + pad * 2 + 14
     color: "transparent"
     // окно растянули на весь экран (оно залезает в зону дока) — док уезжает вниз;
     // подвести мышь к нижнему краю — вернётся
-    readonly property bool covered: Os.windows.some(w => w.fl && w.vis && !w.min && !w.fs && w.wsh > 0 && w.y + w.h > w.wsy + w.wsh + 6)
+    readonly property bool covered: Os.windows.some(w => w.fl && w.vis && !w.min && !w.fs && w.wsh > 0 && w.y + w.h > w.wsy + w.wsh - zone + 6)
     property bool peek: false
     readonly property bool away: covered && !peek
     onCoveredChanged: if (!covered) peek = false

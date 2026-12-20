@@ -224,8 +224,14 @@ Scope {
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
                         Image {
                             anchors.fill: parent; anchors.margins: 5
-                            source: "file://" + wc.modelData; sourceSize: Qt.size(320, 180)
+                            source: Os.wallThumb(wc.modelData) !== "" ? "file://" + Os.wallThumb(wc.modelData) : ""; sourceSize: Qt.size(320, 180)
                             fillMode: Image.PreserveAspectCrop; asynchronous: true
+                        }
+                        Rectangle {
+                            visible: Os.isVideo(wc.modelData)
+                            anchors.left: parent.left; anchors.bottom: parent.bottom; anchors.margins: 12
+                            width: vl.width + 18; height: 22; radius: 11; color: "#99000000"
+                            Text { id: vl; anchors.centerIn: parent; text: "▶ Видео"; color: "white"; font.family: Theme.font; font.pixelSize: 11; font.weight: Font.DemiBold }
                         }
                     }
                     MouseArea { id: wm; anchors.fill: parent; hoverEnabled: true; onClicked: Os.setWallpaper(wc.modelData) }

@@ -46,9 +46,32 @@ governor)
     case "$arg" in performance|powersave|schedutil|ondemand) ;; *) die "Недопустимый режим" ;; esac
     ok=0; for g in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do [ -w "$g" ] && echo "$arg" > "$g" 2>/dev/null && ok=1; done
     [ $ok = 1 ] || die "Процессор не поддерживает смену режима (виртуальная машина?)" ;;
+gamemode)
+    # игровой режим: процессор на максимум, фоновые задачи на паузу
+    case "$arg" in
+    on)  for g in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do [ -w "$g" ] && echo performance > "$g" 2>/dev/null; done
+         for e in /sys/devices/system/cpu/cpu*/cpufreq/energy_performance_preference; do [ -w "$e" ] && echo performance > "$e" 2>/dev/null; done
+         command -v powerprofilesctl >/dev/null && powerprofilesctl set performance 2>/dev/null
+         systemctl stop ssabitov-autoupdate.timer ssabitov-autoupdate.service man-db.timer fstrim.timer 2>/dev/null
+         echo 10 > /proc/sys/vm/swappiness 2>/dev/null
+         echo on ;;
+    off) g=schedutil; grep -qw schedutil /sys/devices/system/cpu/cpu0/cpufreq/scaling_available_governors 2>/dev/null || g=powersave
+         for f in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do [ -w "$f" ] && echo $g > "$f" 2>/dev/null; done
+         for e in /sys/devices/system/cpu/cpu*/cpufreq/energy_performance_preference; do [ -w "$e" ] && echo balance_performance > "$e" 2>/dev/null; done
+         command -v powerprofilesctl >/dev/null && powerprofilesctl set balanced 2>/dev/null
+         [ -f /etc/ssabitov/autoupdate.off ] || [ -d /run/archiso ] || systemctl start ssabitov-autoupdate.timer 2>/dev/null
+         systemctl start fstrim.timer 2>/dev/null
+         sysctl -q -p /etc/sysctl.d/99-ssabitov.conf 2>/dev/null
+         echo off ;;
+    *) die "on|off" ;; esac ;;
+face-remove)
+    [ -n "${SUDO_USER:-}" ] && exec /usr/local/bin/ssabitov-face remove; die "нет пользователя" ;;
+luks-status)
+    lsblk -prno NAME,TYPE,MOUNTPOINT | awk '$2=="crypt"{print "crypt " $1 " " $3}'
+    for d in $(lsblk -prno NAME,FSTYPE | awk '$2=="crypto_LUKS"{print $1}'); do echo "luks $d"; done ;;
 clean-cache)
     if command -v paccache >/dev/null; then paccache -rk1 >/dev/null; paccache -ruk0 >/dev/null; else pacman -Sc --noconfirm >/dev/null; fi ;;
 multilib)
     grep -q '^\[multilib\]' /etc/pacman.conf || printf '\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' >> /etc/pacman.conf ;;
-*) die "использование: ssabitov-root realname|locale|timezone|ntp|settime|hostname|firewall|governor|autoupdate|clean-cache|multilib" ;;
+*) die "использование: ssabitov-root realname|locale|timezone|ntp|settime|hostname|firewall|governor|gamemode|autoupdate|clean-cache|multilib|luks-status" ;;
 esac

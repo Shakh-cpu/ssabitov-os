@@ -12,6 +12,8 @@ Item {
     property var entries: []
     property bool loading: false
     property var cb: null
+    property bool videos: false        // показывать и видео (для видеообоев)
+    property var thumbs: ({})
     readonly property var places: [
         { t: "Изображения", p: Sys.home + "/Pictures" },
         { t: "Обои", p: Sys.home + "/Pictures/Wallpapers" },
@@ -28,10 +30,16 @@ Item {
     }
     function go(d) {
         dir = d; picked = ""; loading = true
-        Sys.query(["sh", "-c", 'cd "$1" 2>/dev/null || exit 0; find . -maxdepth 1 -mindepth 1 ! -name ".*" \\( -type d -printf "D\\t%f\\n" -o -type f \\( -iname "*.png" -o -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.webp" -o -iname "*.bmp" -o -iname "*.gif" \\) -printf "F\\t%f\\n" \\) | LC_ALL=C sort -f', "sh", dir],
+        Sys.query(["sh", "-c", 'cd "$1" 2>/dev/null || exit 0; find . -maxdepth 1 -mindepth 1 ! -name ".*" \\( -type d -printf "D\\t%f\\n" -o -type f \\( -iname "*.png" -o -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.webp" -o -iname "*.bmp" -o -iname "*.gif" \\) -printf "F\\t%f\\n" \\) | LC_ALL=C sort -f; if [ "$2" = 1 ]; then find . -maxdepth 1 -type f \\( -iname "*.mp4" -o -iname "*.webm" -o -iname "*.mkv" -o -iname "*.mov" -o -iname "*.m4v" \\) -printf "%f\\n" | LC_ALL=C sort -f | while IFS= read -r v; do t=$(ssabitov-thumb "$1/$v" | cut -f2); printf "V\\t%s\\t%s\\n" "$v" "$t"; done; fi', "sh", dir, videos ? "1" : "0"],
             out => {
-                const r = []
-                for (const l of out) { const i = l.indexOf("\t"); if (i > 0) r.push({ dir: l.slice(0, i) === "D", name: l.slice(i + 1) }) }
+                const r = [], th = {}
+                for (const l of out) {
+                    const p = l.split("\t")
+                    if (p.length < 2) continue
+                    if (p[0] === "V") { r.push({ dir: false, name: p[1], video: true }); th[p[1]] = p[2] || "" }
+                    else r.push({ dir: p[0] === "D", name: p[1] })
+                }
+                ic.thumbs = th
                 ic.entries = r; ic.loading = false
             })
     }
@@ -108,7 +116,7 @@ Item {
                         Image {
                             visible: !modelData.dir
                             anchors.fill: parent
-                            source: modelData.dir ? "" : "file://" + ic.dir + "/" + modelData.name
+                            source: modelData.dir ? "" : modelData.video ? (ic.thumbs[modelData.name] ? "file://" + ic.thumbs[modelData.name] : "") : "file://" + ic.dir + "/" + modelData.name
                             sourceSize: Qt.size(240, 170)
                             fillMode: Image.PreserveAspectCrop
                             asynchronous: true; cache: false
@@ -132,7 +140,7 @@ Item {
             }
             Text {
                 visible: !ic.loading && ic.entries.length === 0
-                anchors.centerIn: parent; text: "Здесь нет картинок"
+                anchors.centerIn: parent; text: ic.videos ? "Здесь нет картинок и видео" : "Здесь нет картинок"
                 color: Theme.faint; font.family: Theme.font; font.pixelSize: 13
             }
         }

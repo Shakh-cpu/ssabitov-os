@@ -2,6 +2,7 @@
 # =====================================================================
 #  ssabitov-winctl <min|max|restore|full|unfull> <заголовок окна>
 #  ssabitov-winctl toggle-id <номер окна sway>
+#  ssabitov-winctl snap-left|snap-right|snap-up|snap-down   (Win+стрелки, окно в фокусе)
 #  Сворачивает / разворачивает / возвращает окно. Окно ищется среди
 #  окон с ТОЧНО таким заголовком и только если оно в фокусе (то есть
 #  на него только что нажали) — поэтому просьба от приложения не может
@@ -21,10 +22,26 @@ case "$act" in
              id=$(printf '%s' "$tree" | jq -r --arg t "$arg" '[.. | objects | select(.focused == true and .name? == $t and .pid? != null)][0].id // empty')
              [ -n "$id" ] || exit 0
              if [ "$act" = toggle ]; then [ -f "$S/$id" ] && act=restore || act=max; fi ;;
+  # Win+стрелки: действуют на окно в фокусе (как в Windows)
+  snap-left|snap-right|snap-up|snap-down)
+             id=$(printf '%s' "$tree" | jq -r '[.. | objects | select(.focused == true and .pid? != null and (.type == "con" or .type == "floating_con"))][0].id // empty')
+             [ -n "$id" ] || exit 0
+             case "$act" in
+               snap-up) act=max ;;
+               snap-down) if [ -f "$S/$id" ]; then act=restore; else act=min; fi ;;
+             esac ;;
   *) exit 0 ;;
 esac
 
 case "$act" in
+  snap-left|snap-right)
+    ws=$(printf '%s' "$tree" | jq -r --argjson id "$id" '[.nodes[] | select(.type=="output") as $o | $o.nodes[]? | select(.type=="workspace") | select([.. | objects | select(.id? == $id)] | length > 0) | [$o.rect.x, .rect.y, $o.rect.width, ($o.rect.y + $o.rect.height - .rect.y)]][0] | join(" ")' 2>/dev/null)
+    cur=$(printf '%s' "$tree" | jq -r --argjson id "$id" '[.. | objects | select(.id? == $id)][0].rect | "\(.x) \(.y) \(.width) \(.height)"' 2>/dev/null)
+    [ -n "$ws" ] && [ "$ws" != "null" ] || exit 0
+    [ -f "$S/$id" ] || printf '%s\n' "$cur" > "$S/$id"
+    set -- $ws
+    half=$(( $3 / 2 )); x=$1; [ "$act" = snap-right ] && x=$(( $1 + $3 - half ))
+    swaymsg "[con_id=$id] floating enable, resize set width $half px height $4 px, move absolute position $x px $2 px" >/dev/null ;;
   min) swaymsg "[con_id=$id] move scratchpad" >/dev/null ;;
   full) swaymsg "[con_id=$id] fullscreen enable" >/dev/null ;;
   unfull) swaymsg "[con_id=$id] fullscreen disable" >/dev/null ;;

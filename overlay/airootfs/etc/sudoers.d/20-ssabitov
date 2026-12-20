@@ -3,5 +3,9 @@
 Cmnd_Alias SSABITOV_SAFE = /usr/local/bin/ssabitov-root realname *, /usr/local/bin/ssabitov-root locale *, \
     /usr/local/bin/ssabitov-root timezone *, /usr/local/bin/ssabitov-root ntp on, /usr/local/bin/ssabitov-root hostname *, \
     /usr/local/bin/ssabitov-root firewall status, /usr/local/bin/ssabitov-root firewall on, \
-    /usr/local/bin/ssabitov-root governor *, /usr/local/bin/ssabitov-root autoupdate status, /usr/local/bin/ssabitov-root autoupdate on, /usr/local/bin/ssabitov-root autoupdate now, /usr/local/bin/ssabitov-root clean-cache
+    /usr/local/bin/ssabitov-root governor *, /usr/local/bin/ssabitov-root autoupdate status, /usr/local/bin/ssabitov-root autoupdate on, /usr/local/bin/ssabitov-root autoupdate now, /usr/local/bin/ssabitov-root clean-cache, \
+    /usr/local/bin/ssabitov-root gamemode on, /usr/local/bin/ssabitov-root gamemode off, /usr/local/bin/ssabitov-root luks-status, \
+    /usr/local/bin/ssabitov-face remove, /usr/local/bin/ssabitov-pkg setup
 %wheel ALL=(root) NOPASSWD: SSABITOV_SAFE
+# Face ID: добавить лицо — только с паролем пользователя (Настройки передают его sudo).
+# Установка и удаление программ из «Ssabitov Store» — тоже с паролем (обычное правило wheel).

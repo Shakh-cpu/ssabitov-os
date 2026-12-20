@@ -1,0 +1,441 @@
+#!/usr/bin/python3
+# =====================================================================
+#  ssabitov-face — Face ID для Ssabitov OS (вход и разблокировка по лицу)
+#
+#  Нейросети OpenCV: YuNet (поиск лица и 5 опорных точек) +
+#  SFace (128-мерный «отпечаток» лица). Всё работает локально,
+#  фото лица НИКУДА не сохраняются и не отправляются — на диске лежат
+#  только числовые отпечатки: /var/lib/ssabitov/face/<пользователь>.npz
+#
+#   ssabitov-face enroll --preview ФАЙЛ   добавить лицо (через sudo, после пароля)
+#   ssabitov-face verify [--timeout С]     проверить лицо текущего пользователя
+#   ssabitov-face pam                      для pam_exec (экран входа greetd)
+#   ssabitov-face remove                   удалить лицо (через sudo)
+#   ssabitov-face status [ПОЛЬЗОВАТЕЛЬ]    enrolled N | none ; camera yes|no
+#
+#  Для проверки без камеры: SSABITOV_FACE_SOURCE=картинка_или_видео
+# =====================================================================
+import os, sys, time, glob, pwd, re
+os.environ.setdefault("OPENCV_LOG_LEVEL", "ERROR")
+
+MODELS = os.environ.get("SSABITOV_FACE_MODELS", "/usr/share/ssabitov/face")
+DATA = os.environ.get("SSABITOV_FACE_DATA", "/var/lib/ssabitov/face")
+RUN = "/run/ssabitov-face"
+DET_MODEL = os.path.join(MODELS, "face_detection_yunet_2023mar.onnx")
+REC_MODEL = os.path.join(MODELS, "face_recognition_sface_2021dec.onnx")
+
+MATCH = 0.45          # косинусное сходство SFace (порог авторов — 0.363; берём строже)
+MATCH_FRAMES = 2      # столько кадров подряд должны совпасть
+MIN_FACE = 64         # минимальный размер лица в пикселях
+FAIL_COOLDOWN = 25    # после неудачи на экране входа — сразу пароль, без камеры (сек.)
+
+
+def out(*a):
+    print(*a, flush=True)
+
+
+def user_ok(u):
+    if not u or not re.match(r"^[a-z_][a-z0-9_-]{0,31}$", u):
+        return False
+    try:
+        pwd.getpwnam(u)
+        return True
+    except KeyError:
+        return False
+
+
+def data_path(u):
+    return os.path.join(DATA, u + ".npz")
+
+
+def cameras():
+    devs = []
+    for d in sorted(glob.glob("/dev/video*"), key=lambda s: int(re.sub(r"\D", "", s) or 0)):
+        # у веб-камер второй узел — служебный (метаданные); оставляем только узлы захвата
+        n = os.path.basename(d)
+        try:
+            with open(f"/sys/class/video4linux/{n}/index") as f:
+                if f.read().strip() != "0":
+                    continue
+        except OSError:
+            pass
+        devs.append(d)
+    return devs
+
+
+class Engine:
+    def __init__(self):
+        import cv2, numpy as np
+        self.cv2, self.np = cv2, np
+        cv2.setNumThreads(2)
+        self.det = cv2.FaceDetectorYN.create(DET_MODEL, "", (320, 240), 0.82, 0.3, 5000)
+        self.rec = cv2.FaceRecognizerSF.create(REC_MODEL, "")
+        self.cap = None
+        self.src_img = None
+
+    # ---------- камера ----------
+    def open(self):
+        cv2 = self.cv2
+        src = os.environ.get("SSABITOV_FACE_SOURCE")
+        if src:
+            if re.search(r"\.(png|jpe?g|webp|bmp)$", src, re.I):
+                self.src_img = cv2.imread(src)
+                return self.src_img is not None
+            self.cap = cv2.VideoCapture(src)
+            return self.cap.isOpened()
+        for d in cameras():
+            cap = cv2.VideoCapture(d, cv2.CAP_V4L2)
+            if not cap.isOpened():
+                cap.release(); continue
+            cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
+            cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
+            cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+            ok, fr = cap.read()
+            if ok and fr is not None:
+                self.cap = cap
+                for _ in range(3):           # первые кадры у веб-камер тёмные (автоэкспозиция)
+                    cap.read()
+                return True
+            cap.release()
+        return False
+
+    def frame(self):
+        if self.src_img is not None:
+            time.sleep(0.05)
+            return self.src_img.copy()
+        ok, fr = self.cap.read()
+        if not ok and os.environ.get("SSABITOV_FACE_SOURCE"):
+            self.cap.set(self.cv2.CAP_PROP_POS_FRAMES, 0)
+            ok, fr = self.cap.read()
+        return fr if ok else None
+
+    def close(self):
+        if self.cap is not None:
+            self.cap.release()
+
+    # ---------- лицо ----------
+    def brighten(self, img):
+        np, cv2 = self.np, self.cv2
+        m = float(img.mean())
+        if m < 75:     # тёмная комната: поднимаем яркость, чтобы нейросеть видела лицо
+            g = max(0.35, min(1.0, m / 110))
+            lut = (np.power(np.arange(256) / 255.0, g) * 255).astype("uint8")
+            img = cv2.LUT(img, lut)
+        return img
+
+    def faces(self, img):
+        h, w = img.shape[:2]
+        s = 320.0 / w
+        small = self.cv2.resize(img, (320, int(h * s))) if w > 360 else img
+        if small is img:
+            s = 1.0
+        self.det.setInputSize((small.shape[1], small.shape[0]))
+        _, f = self.det.detect(small)
+        if f is None:
+            return []
+        f = f.copy()
+        f[:, :14] /= s
+        return sorted(f, key=lambda r: -r[2] * r[3])
+
+    def embed(self, img, face):
+        al = self.rec.alignCrop(img, face)
+        e = self.rec.feature(al).flatten().astype("float32")
+        return e / (self.np.linalg.norm(e) + 1e-9)
+
+    def sharp(self, img, face):
+        x, y, w, h = [int(v) for v in face[:4]]
+        roi = img[max(0, y):y + h, max(0, x):x + w]
+        if roi.size == 0:
+            return 0.0
+        g = self.cv2.cvtColor(roi, self.cv2.COLOR_BGR2GRAY)
+        return float(self.cv2.Laplacian(g, self.cv2.CV_64F).var())
+
+    @staticmethod
+    def pose(face):
+        # опорные точки YuNet: правый глаз, левый глаз, кончик носа, углы рта
+        rex, rey, lex, ley, nx, ny, rmx, rmy, lmx, lmy = face[4:14]
+        ed = max(1.0, abs(lex - rex))
+        yaw = (nx - (rex + lex) / 2) / ed
+        eye_y = (rey + ley) / 2
+        mouth_y = (rmy + lmy) / 2
+        pitch = (ny - eye_y) / max(1.0, mouth_y - eye_y) - 0.55
+        return float(yaw), float(pitch)
+
+    def preview(self, img, path, face=None):
+        if not path:
+            return
+        cv2 = self.cv2
+        h, w = img.shape[:2]
+        side = min(h, w)
+        cx, cy = w // 2, h // 2
+        if face is not None:          # кадр следует за лицом — оно всегда в центре круга
+            cx = int(face[0] + face[2] / 2)
+            cy = int(face[1] + face[3] / 2)
+            side = int(min(min(h, w), max(face[2], face[3]) * 2.3))
+        x0 = max(0, min(w - side, cx - side // 2))
+        y0 = max(0, min(h - side, cy - side // 2))
+        crop = img[y0:y0 + side, x0:x0 + side]
+        crop = cv2.flip(cv2.resize(crop, (360, 360), interpolation=cv2.INTER_AREA), 1)   # зеркально, как в зеркале
+        # круглый кадр с прозрачными углами (PNG) — окну не нужна маска
+        if not hasattr(self, "_mask"):
+            m = self.np.zeros((360, 360), "uint8")
+            cv2.circle(m, (180, 180), 179, 255, -1, cv2.LINE_AA)
+            self._mask = m
+        rgba = cv2.cvtColor(crop, cv2.COLOR_BGR2BGRA)
+        rgba[:, :, 3] = self._mask
+        tmp = path + ".tmp.png"
+        cv2.imwrite(tmp, rgba, [cv2.IMWRITE_PNG_COMPRESSION, 1])
+        os.replace(tmp, path)
+
+
+# ---------------------------------------------------------------------
+def load(u):
+    import numpy as np
+    p = data_path(u)
+    if not os.path.isfile(p):
+        return None
+    try:
+        with np.load(p) as z:
+            e = z["emb"].astype("float32")
+        return e if e.ndim == 2 and e.shape[1] == 128 and len(e) > 0 else None
+    except Exception:
+        return None
+
+
+def verify(u, timeout=4.0, quiet=False):
+    known = load(u)
+    if known is None:
+        if not quiet: out("NOFACE")
+        return 3
+    if not os.path.exists(DET_MODEL) or not os.path.exists(REC_MODEL):
+        if not quiet: out("NOMODEL")
+        return 4
+    eng = Engine()
+    if not eng.open():
+        if not quiet: out("NOCAMERA")
+        return 5
+    streak, best, seen = 0, 0.0, False
+    t0 = time.time()
+    try:
+        while time.time() - t0 < timeout:
+            img = eng.frame()
+            if img is None:
+                break
+            img = eng.brighten(img)
+            fs = eng.faces(img)
+            if not fs or fs[0][2] < MIN_FACE * 0.8:
+                streak = 0
+                continue
+            seen = True
+            e = eng.embed(img, fs[0])
+            score = float((known @ e).max())
+            best = max(best, score)
+            if score >= MATCH:
+                streak += 1
+                if streak >= MATCH_FRAMES:
+                    if not quiet: out(f"MATCH {score:.3f}")
+                    return 0
+            else:
+                streak = 0
+    finally:
+        eng.close()
+    if not quiet: out(("NOMATCH %.3f" % best) if seen else "NOTSEEN")
+    return 1
+
+
+STAGES = [
+    ("center", "Смотрите прямо в камеру", 6),
+    ("side1", "Медленно поверните голову в сторону", 4),
+    ("side2", "Теперь — в другую сторону", 4),
+    ("tilt", "Слегка поднимите или опустите подбородок", 3),
+    ("final", "И снова прямо в камеру", 3),
+]
+
+
+def enroll(u, preview, timeout_stage=25.0):
+    import numpy as np
+    if not os.path.exists(DET_MODEL) or not os.path.exists(REC_MODEL):
+        out("ERROR Модели распознавания лиц не найдены"); return 4
+    eng = Engine()
+    if not eng.open():
+        out("ERROR Камера не найдена или занята другой программой"); return 5
+    total = sum(s[2] for s in STAGES)
+    got = []
+    side_sign = 0
+    last = None
+    try:
+        for si, (key, text, need) in enumerate(STAGES):
+            out(f"STAGE {si + 1} {len(STAGES)} {text}")
+            n, t0, hint_t = 0, time.time(), 0
+            while n < need:
+                if time.time() - t0 > timeout_stage:
+                    out("ERROR Не удалось увидеть лицо. Сядьте прямо перед камерой при хорошем свете и попробуйте ещё раз")
+                    return 1
+                img = eng.frame()
+                if img is None:
+                    out("ERROR Камера перестала отдавать изображение"); return 5
+                img = eng.brighten(img)
+                fs = eng.faces(img)
+                face = fs[0] if fs else None
+                eng.preview(img, preview, face)
+                hint = ""
+                if face is None:
+                    hint = "Лицо не видно"
+                elif len(fs) > 1 and fs[1][2] > fs[0][2] * 0.6:
+                    hint = "В кадре должно быть только одно лицо"
+                elif face[2] < MIN_FACE:
+                    hint = "Придвиньтесь ближе к камере"
+                elif face[14] < 0.88:
+                    hint = "Лицо видно плохо — нужно больше света"
+                elif eng.sharp(img, face) < 18:
+                    hint = "Изображение размыто — держите голову неподвижно"
+                if hint:
+                    if time.time() - hint_t > 0.8:
+                        out("HINT " + hint); hint_t = time.time()
+                    continue
+                yaw, pitch = eng.pose(face)
+                ok = False
+                if key in ("center", "final"):
+                    ok = abs(yaw) < 0.12 and abs(pitch) < 0.22
+                    h = "Поверните голову прямо к камере"
+                elif key == "side1":
+                    ok = abs(yaw) > 0.16
+                    if ok and side_sign == 0:
+                        side_sign = 1 if yaw > 0 else -1
+                    ok = ok and (yaw > 0) == (side_sign > 0)
+                    h = "Поверните голову чуть сильнее"
+                elif key == "side2":
+                    ok = abs(yaw) > 0.16 and (yaw > 0) != (side_sign > 0)
+                    h = "Поверните голову в другую сторону"
+                else:
+                    ok = abs(pitch) > 0.08 and abs(yaw) < 0.3
+                    h = "Чуть поднимите или опустите подбородок"
+                ok = ok or bool(os.environ.get("SSABITOV_FACE_SOURCE"))   # проверка без камеры
+                if not ok:
+                    if time.time() - hint_t > 0.8:
+                        out("HINT " + h); hint_t = time.time()
+                    continue
+                e = eng.embed(img, face)
+                # не берём почти одинаковые кадры — нужны разные ракурсы
+                if last is not None and float(last @ e) > 0.985 and not os.environ.get("SSABITOV_FACE_SOURCE"):
+                    continue
+                # проверка, что это тот же человек, что и в начале
+                if got and float(np.mean(np.stack(got) @ e)) < 0.35:
+                    if time.time() - hint_t > 0.8:
+                        out("HINT В кадре другой человек?"); hint_t = time.time()
+                    continue
+                got.append(e); last = e; n += 1
+                out(f"PROGRESS {int(len(got) * 100 / total)}")
+                out("HINT Отлично")
+                time.sleep(0.12)
+    finally:
+        eng.close()
+    emb = np.stack(got).astype("float32")
+    # самопроверка: отпечатки одного человека должны быть похожи между собой
+    sim = emb @ emb.T
+    mean_sim = float((sim.sum() - len(emb)) / (len(emb) * (len(emb) - 1)))
+    if mean_sim < 0.45:
+        out("ERROR Снимки получились слишком разными. Попробуйте ещё раз при ровном освещении"); return 1
+    os.makedirs(DATA, mode=0o755, exist_ok=True)
+    os.chmod(DATA, 0o755)
+    tmp = data_path(u) + ".tmp"
+    with open(tmp, "wb") as f:
+        np.savez(f, emb=emb, created=np.array([time.time()]))
+    pw = pwd.getpwnam(u)
+    os.chown(tmp, pw.pw_uid, pw.pw_gid)
+    os.chmod(tmp, 0o600)
+    os.replace(tmp, data_path(u))
+    out("PROGRESS 100")
+    out(f"DONE {len(emb)}")
+    return 0
+
+
+def main():
+    a = sys.argv[1:]
+    cmd = a[0] if a else ""
+    is_root = os.geteuid() == 0
+
+    if cmd == "status":
+        u = a[1] if len(a) > 1 else pwd.getpwuid(os.getuid()).pw_name
+        if not user_ok(u) or not os.path.isfile(data_path(u)):
+            out("none")
+        else:
+            e = load(u) if os.access(data_path(u), os.R_OK) else None
+            out(f"enrolled {len(e)}" if e is not None else "enrolled")
+        out("camera " + ("yes" if cameras() or os.environ.get("SSABITOV_FACE_SOURCE") else "no"))
+        return 0
+
+    if cmd == "verify":
+        if is_root and len(a) > 1 and not a[1].startswith("--"):
+            u = a[1]
+        else:
+            u = pwd.getpwuid(os.getuid()).pw_name
+        t = 4.0
+        if "--timeout" in a:
+            try: t = max(1.0, min(15.0, float(a[a.index("--timeout") + 1])))
+            except (ValueError, IndexError): pass
+        return verify(u, t) if user_ok(u) else 2
+
+    if cmd == "pam":
+        # вызывается pam_exec от root на экране входа: 0 — лицо узнано
+        u = os.environ.get("PAM_USER", "")
+        if os.environ.get("PAM_TYPE", "auth") != "auth" or not is_root or not user_ok(u):
+            return 1
+        if load(u) is None or not (cameras() or os.environ.get("SSABITOV_FACE_SOURCE")):
+            return 1
+        # вход по лицу можно выключить в Настройках → Безопасность
+        try:
+            import json
+            with open(os.path.join(pwd.getpwnam(u).pw_dir, ".config/ssabitov/settings.json")) as f:
+                if json.load(f).get("faceLogin", True) is False:
+                    return 1
+        except Exception:
+            pass
+        os.makedirs(RUN, mode=0o700, exist_ok=True)
+        fail = os.path.join(RUN, u + ".fail")
+        try:
+            if time.time() - os.path.getmtime(fail) < FAIL_COOLDOWN:
+                return 1          # только что не узнали — сразу просим пароль
+        except OSError:
+            pass
+        r = verify(u, 4.0, quiet=True)
+        if r == 0:
+            try: os.remove(fail)
+            except OSError: pass
+            return 0
+        open(fail, "w").close()
+        return 1
+
+    if cmd in ("enroll", "remove"):
+        if not is_root:
+            out("ERROR Нужны права администратора"); return 2
+        u = os.environ.get("SUDO_USER", "")
+        if not user_ok(u) or u == "root":
+            out("ERROR Неизвестный пользователь"); return 2
+        if cmd == "remove":
+            try: os.remove(data_path(u))
+            except FileNotFoundError: pass
+            out("REMOVED"); return 0
+        preview = ""
+        if "--preview" in a:
+            try: preview = a[a.index("--preview") + 1]
+            except IndexError: preview = ""
+        # превью — только в собственную runtime-папку пользователя
+        uid = pwd.getpwnam(u).pw_uid
+        if preview and not re.match(rf"^/run/user/{uid}/ssabitov-face/[\w.-]+\.png$", preview):
+            preview = ""
+        if preview:
+            d = os.path.dirname(preview)
+            os.makedirs(d, mode=0o700, exist_ok=True)
+            os.chown(d, uid, -1)
+        return enroll(u, preview)
+
+    out(__doc__ if False else "использование: ssabitov-face enroll|verify|pam|remove|status")
+    return 2
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except KeyboardInterrupt:
+        sys.exit(130)

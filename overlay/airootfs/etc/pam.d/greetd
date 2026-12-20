@@ -1,0 +1,9 @@
+#%PAM-1.0
+# Ssabitov OS — экран входа. Сначала Face ID (если лицо добавлено в Настройках → Безопасность
+# и есть камера), если лицо не узнано за несколько секунд — обычный пароль.
+auth       required     pam_securetty.so
+auth       requisite    pam_nologin.so
+auth       sufficient   pam_exec.so quiet /usr/local/bin/ssabitov-face pam
+auth       include      system-local-login
+account    include      system-local-login
+session    include      system-local-login

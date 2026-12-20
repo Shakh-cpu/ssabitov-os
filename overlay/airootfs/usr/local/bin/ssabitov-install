@@ -10,10 +10,43 @@ T="Установка Ssabitov OS"
 MNT=/mnt/ssabitov
 LOG=/tmp/ssabitov-install.log
 
-die() { dialog --title "$T" --msgbox "Ошибка: $1\n\nПодробности: $LOG" 10 60; clear; exit 1; }
+# --auto: режим для графического установщика (ssabitov-installer).
+#   В stdin по строке: диск, имя, логин, имя компьютера, шифрование (yes/no), пароль.
+#   В stdout: PROGRESS <0-100> <текст>, в конце DONE или ERROR <текст>.
+# --disks: список дисков для установки: путь<TAB>размер<TAB>байты<TAB>модель<TAB>тип
+AUTO=0; [ "${1:-}" = --auto ] && AUTO=1
+if [ "${1:-}" = --disks ]; then
+  LIVE_DEV=$(findmnt -no SOURCE /run/archiso/bootmnt 2>/dev/null | sed 's/[0-9]*$//; s/p$//')
+  lsblk -dpbno NAME,SIZE -e 7,11 | grep -E '^/dev/(sd|vd|nvme|mmcblk|hd)' | while read -r name bytes; do
+    [ "$name" = "$LIVE_DEV" ] && continue
+    model=$(lsblk -dno MODEL "$name" 2>/dev/null | sed 's/^ *//; s/ *$//'); tran=$(lsblk -dno TRAN "$name" 2>/dev/null | tr -d ' ')
+    printf '%s\t%s\t%s\t%s\t%s\n' "$name" "$(lsblk -dno SIZE "$name" | tr -d ' ')" "$bytes" "${model:-Диск}" "$tran"
+  done
+  exit 0
+fi
+die() {
+  if [ $AUTO = 1 ]; then echo "ERROR $1"; exit 1; fi
+  dialog --title "$T" --msgbox "Ошибка: $1\n\nПодробности: $LOG" 10 60; clear; exit 1
+}
 [ "$(id -u)" = 0 ] || exec sudo "$0" "$@"
-[ -d /run/archiso ] || { echo "Установщик запускается только из live-режима."; exit 1; }
-command -v dialog >/dev/null || { echo "Нет пакета dialog"; exit 1; }
+[ -d /run/archiso ] || die "Установщик запускается только из live-режима."
+[ $AUTO = 1 ] || command -v dialog >/dev/null || { echo "Нет пакета dialog"; exit 1; }
+
+if [ $AUTO = 1 ]; then
+  IFS= read -r DISK; IFS= read -r FULL; IFS= read -r USERN; IFS= read -r HOST; IFS= read -r ENCRYPT; IFS= read -r P1
+  LIVE_DEV=$(findmnt -no SOURCE /run/archiso/bootmnt 2>/dev/null | sed 's/[0-9]*$//; s/p$//')
+  [ -b "$DISK" ] && [ "$(lsblk -dno TYPE "$DISK")" = disk ] || die "Диск $DISK не найден"
+  [ "$DISK" != "$LIVE_DEV" ] || die "Нельзя ставить на флешку, с которой запущена система"
+  [[ "$USERN" =~ ^[a-z_][a-z0-9_-]{0,30}$ ]] || die "Имя пользователя: только маленькие латинские буквы, цифры, - и _"
+  [ -n "$P1" ] || die "Пароль не может быть пустым"
+  case "$P1" in *:*) die "Пароль не должен содержать двоеточие" ;; esac
+  FULL=$(printf '%s' "$FULL" | tr -d ':\n' | cut -c1-40); [ -n "$FULL" ] || FULL=$USERN
+  HOST=$(printf '%s' "$HOST" | tr -cd 'a-zA-Z0-9-' | cut -c1-40); [ -n "$HOST" ] || HOST=ssabitov-pc
+  [ "$ENCRYPT" = yes ] || ENCRYPT=no
+  SIZE_GB=$(( $(lsblk -bdno SIZE "$DISK") / 1024 / 1024 / 1024 ))
+  [ "$SIZE_GB" -ge 12 ] || die "Диск слишком маленький (нужно минимум 12 ГБ)"
+  UEFI=no; [ -d /sys/firmware/efi ] && UEFI=yes
+else
 
 dialog --title "$T" --yes-label "Начать" --no-label "Отмена" --yesno \
 "\nДобро пожаловать в установщик Ssabitov OS!\n\nСистема будет скопирована на выбранный диск вместе с интерфейсом, обоями и настройками.\n\nВНИМАНИЕ: выбранный диск будет полностью стёрт." 14 64 || { clear; exit 0; }
@@ -53,10 +86,12 @@ dialog --title "$T" --defaultno --yesno "\nЗашифровать диск?\n\n�
 UEFI=no; [ -d /sys/firmware/efi ] && UEFI=yes
 dialog --title "$T" --yes-label "Установить" --no-label "Отмена" --yesno \
 "\nПроверьте:\n\n  Диск:          $DISK (${SIZE_GB} ГБ) — БУДЕТ СТЁРТ\n  Имя:           $FULL\n  Пользователь:  $USERN\n  Компьютер:     $HOST\n  Шифрование:    $ENCRYPT\n  Загрузка:      $([ $UEFI = yes ] && echo UEFI || echo BIOS)\n\nНачать установку?" 18 64 || { clear; exit 0; }
+fi
 
 # ---------- установка ----------
 part() { case "$DISK" in *nvme*|*mmcblk*) echo "${DISK}p$1" ;; *) echo "${DISK}$1" ;; esac; }
-step() { echo "XXX"; echo "$1"; echo "$2"; echo "XXX"; }
+if [ $AUTO = 1 ]; then step() { echo "PROGRESS $1 $2"; }; else step() { echo "XXX"; echo "$1"; echo "$2"; echo "XXX"; }; fi
+gauge() { if [ $AUTO = 1 ]; then cat; else dialog --title "$T" --gauge "Подготовка…" 10 70 0; fi; }
 
 rm -f /tmp/ssabitov-install.failed
 (
@@ -112,7 +147,8 @@ rm -rf "$MNT/etc/systemd/system/getty@tty1.service.d"
 rm -f  "$MNT/etc/mkinitcpio.conf.d/archiso.conf" "$MNT/etc/systemd/system/etc-pacman.d-gnupg.mount"
 rm -f  "$MNT"/etc/systemd/system/*/pacman-init.service "$MNT"/etc/systemd/system/*/choose-mirror.service
 rm -f  "$MNT"/etc/systemd/system/*/livecd-*.service "$MNT/etc/systemd/system/livecd-"*
-rm -f  "$MNT/etc/machine-id" "$MNT/etc/sysusers.d/ssabitov-live.conf"
+rm -f  "$MNT/etc/machine-id" "$MNT/etc/sysusers.d/ssabitov-live.conf" "$MNT/etc/sudoers.d/30-ssabitov-live"
+rm -rf "$MNT/var/lib/ssabitov/face"
 cat > "$MNT/etc/mkinitcpio.d/linux.preset" <<'EOF'
 ALL_kver="/boot/vmlinuz-linux"
 PRESETS=('default')
@@ -133,6 +169,7 @@ printf 'KEYMAP=ru\nFONT=cyr-sun16\n' > "$MNT/etc/vconsole.conf"
 ln -sf /usr/share/zoneinfo/Asia/Almaty "$MNT/etc/localtime"
 mkdir -p "$MNT/etc/ssabitov"; printf '%s\n%s\n' "$USERN" "$FULL" > "$MNT/etc/ssabitov/user"
 
+FULL=$(printf '%s' "$FULL" | tr -d '"$`\\:')
 step 80 "Создание пользователя…"
 arch-chroot "$MNT" /bin/bash -e <<CHROOT >>"$LOG" 2>&1
 systemd-machine-id-setup
@@ -140,7 +177,6 @@ locale-gen
 userdel ssabitov 2>/dev/null || true
 groupdel ssabitov 2>/dev/null || true
 useradd -m -G wheel,audio,video,input,storage -s /usr/bin/zsh -c "$FULL" "$USERN"
-echo "$USERN:$P1" | chpasswd
 passwd -l root
 echo '%wheel ALL=(ALL:ALL) ALL' > /etc/sudoers.d/10-wheel; chmod 440 /etc/sudoers.d/10-wheel
 id greeter >/dev/null 2>&1 && usermod -aG video,input greeter
@@ -150,6 +186,8 @@ systemctl disable iwd.service systemd-networkd.service 2>/dev/null || true
 systemctl set-default graphical.target
 pacman-key --init && pacman-key --populate archlinux || true
 CHROOT
+# пароль — отдельно, через stdin (в тексте скрипта его быть не должно: кавычки и $ сломали бы команду)
+printf '%s:%s\n' "$USERN" "$P1" | arch-chroot "$MNT" chpasswd >>"$LOG" 2>&1
 
 step 88 "Сборка загрузочного образа…"
 arch-chroot "$MNT" mkinitcpio -P >>"$LOG" 2>&1
@@ -186,9 +224,10 @@ umount -R "$MNT"
 [ $ENCRYPT = yes ] && cryptsetup close sroot
 step 100 "Готово!"
 sleep 1
-) | dialog --title "$T" --gauge "Подготовка…" 10 70 0
+) | gauge
 
-if [ -f /tmp/ssabitov-install.failed ]; then umount -R "$MNT" 2>/dev/null; cryptsetup close sroot 2>/dev/null; die "установка прервалась на одном из шагов"; fi
+if [ -f /tmp/ssabitov-install.failed ]; then umount -R "$MNT" 2>/dev/null; cryptsetup close sroot 2>/dev/null; die "Установка прервалась: $(tail -n 3 "$LOG" 2>/dev/null | tr '\n' ' ' | cut -c1-200)"; fi
+if [ $AUTO = 1 ]; then echo "DONE"; exit 0; fi
 
 dialog --title "$T" --yes-label "Перезагрузить" --no-label "Позже" --yesno \
 "\nSsabitov OS установлена!\n\nИзвлеките установочный образ (в VMware: VM → Settings → CD/DVD → снять «Connect at power on») и перезагрузите компьютер.\n\nВход: $USERN" 14 64 && { clear; systemctl reboot; }

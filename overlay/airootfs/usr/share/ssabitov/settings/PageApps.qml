@@ -12,7 +12,16 @@ Page {
     Component.onCompleted: refresh()
     readonly property var shown: apps.filter(a => filter === "" || a[1].toLowerCase().indexOf(filter.toLowerCase()) !== -1)
     Group {
-        title: "Установить программу"
+        title: "Ssabitov Store"
+        SRow {
+            first: true; icon: "grid"; iconBg: "#bf5af2"; title: "Магазин программ"
+            sub: "Telegram, Discord, Steam, OBS, VS Code и тысячи других — установка в один клик"
+            Btn { text: "Открыть Store"; primary: true; onClicked: Sys.run(["ssabitov-store"]) }
+        }
+        SRow { title: "Обновления программ"; Btn { text: "Проверить"; onClicked: Sys.run(["ssabitov-store", "updates"]) } }
+    }
+    Group {
+        title: "Установить пакет по имени"
         footer: "Введите название пакета из репозитория Arch Linux (например: telegram-desktop, vlc, gimp, libreoffice-fresh, obs-studio). Откроется окно установки."
         SRow {
             first: true; icon: "grid"; iconBg: "#5e5ce6"; title: "Название пакета"

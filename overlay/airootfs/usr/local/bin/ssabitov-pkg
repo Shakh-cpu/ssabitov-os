@@ -1,0 +1,159 @@
+#!/bin/bash
+# =====================================================================
+#  ssabitov-pkg — движок «Ssabitov Store» (pacman + Flatpak/Flathub)
+#
+#  Без прав администратора:
+#    search ТЕКСТ        → строки: src<TAB>id<TAB>имя<TAB>версия<TAB>установлено(0/1)<TAB>описание
+#    installed           → то же для установленных программ (с ярлыком в меню)
+#    updates             → src<TAB>id<TAB>текущая<TAB>новая
+#    state ID...         → src<TAB>id<TAB>0/1 для каждого (pacman-имя или flatpak-id)
+#  Через sudo (Store спрашивает пароль):
+#    install pacman|flatpak ID     remove pacman|flatpak ID     upgrade
+#  Во время установки печатает PROGRESS <0-100> <текст>, в конце OK или ERROR <текст>
+# =====================================================================
+set -u
+export LANG=C.UTF-8 LC_ALL=C.UTF-8
+PATH=/usr/bin:/usr/sbin:/bin
+cmd=${1:-}; shift || true
+die() { echo "ERROR $*"; exit 1; }
+valid_pac() { [[ "$1" =~ ^[a-z0-9@._+-]{1,80}$ ]]; }
+valid_fp()  { [[ "$1" =~ ^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+){2,}$ ]]; }
+has_fp() { command -v flatpak >/dev/null; }
+BASE=/usr/share/ssabitov/base-packages     # пакеты самой системы — Store их не показывает и не удаляет
+is_base() { [ -f "$BASE" ] && grep -qx -- "$1" "$BASE"; }
+clean() { tr '\t\n' '  ' | sed 's/  */ /g; s/^ //; s/ $//'; }
+
+pac_search() {
+  pacman -Ss -- "$@" 2>/dev/null | awk '
+    /^[^ ]/ { if (n) print src "\t" n "\t" n "\t" v "\t" i "\t" d
+              split($1, a, "/"); src=a[1]; n=a[2]; v=$2; i=($0 ~ /\[installed|\[установлен/) ? 1 : 0; d=""; next }
+    /^    / { sub(/^    /, ""); d=$0 }
+    END { if (n) print src "\t" n "\t" n "\t" v "\t" i "\t" d }' \
+  | awk -F'\t' 'BEGIN{OFS="\t"} {print "pacman", $2, $3, $4, $5, $6}' | head -n 60
+}
+fp_search() {
+  has_fp || return 0
+  flatpak remotes 2>/dev/null | grep -q flathub || return 0
+  local inst; inst=$(flatpak list --app --columns=application 2>/dev/null)
+  flatpak search --columns=application,name,version,description -- "$@" 2>/dev/null \
+  | awk -F'\t' -v inst="$inst" 'BEGIN{OFS="\t"; n=split(inst, L, "\n"); for (k=1;k<=n;k++) I[L[k]]=1}
+      $1 ~ /\./ { print "flatpak", $1, $2, $3, ($1 in I) ? 1 : 0, $4 }' | head -n 40
+}
+
+case "$cmd" in
+search)
+  q="$*"; [ -n "$q" ] || exit 0
+  [ ${#q} -le 80 ] || q=${q:0:80}
+  { fp_search "$q" & pac_search "$q"; wait; } ;;
+
+installed)
+  # программы с ярлыками (то, что человек считает «приложениями»), а не все пакеты системы
+  for f in /usr/share/applications/*.desktop; do
+    grep -qi '^NoDisplay=true' "$f" && continue
+    p=$(pacman -Qoq "$f" 2>/dev/null | head -n1) || continue
+    [ -n "$p" ] || continue
+    is_base "$p" && continue
+    n=$(grep -m1 '^Name\[ru\]=' "$f" | cut -d= -f2-); [ -n "$n" ] || n=$(grep -m1 '^Name=' "$f" | cut -d= -f2-)
+    printf 'pacman\t%s\t%s\t%s\t1\t%s\n' "$p" "$n" "$(pacman -Q "$p" 2>/dev/null | cut -d' ' -f2)" "$({ grep -m1 '^Comment\[ru\]=' "$f" || grep -m1 '^Comment=' "$f"; } | cut -d= -f2- | clean)"
+  done | sort -u -t$'\t' -k2,2
+  if has_fp; then
+    flatpak list --app --columns=application,name,version,description 2>/dev/null \
+    | awk -F'\t' 'BEGIN{OFS="\t"} $1 ~ /\./ {print "flatpak", $1, $2, $3, 1, $4}'
+  fi ;;
+
+state)
+  for id in "$@"; do
+    if [[ "$id" == *.*.* ]] && valid_fp "$id"; then
+      has_fp && flatpak info "$id" >/dev/null 2>&1 && s=1 || s=0; printf 'flatpak\t%s\t%s\n' "$id" "$s"
+    elif valid_pac "$id"; then
+      pacman -Qq "$id" >/dev/null 2>&1 && s=1 || s=0; printf 'pacman\t%s\t%s\n' "$id" "$s"
+    fi
+  done ;;
+
+updates)
+  if command -v checkupdates >/dev/null; then
+    checkupdates 2>/dev/null | awk 'BEGIN{OFS="\t"} {print "pacman", $1, $2, $4}'
+  fi
+  if has_fp; then
+    flatpak remote-ls --updates --app --columns=application,version 2>/dev/null \
+    | awk -F'\t' 'BEGIN{OFS="\t"} $1 ~ /\./ {print "flatpak", $1, "", $2}'
+  fi ;;
+
+install|remove|upgrade)
+  [ "$(id -u)" = 0 ] || die "Нужны права администратора"
+  [ -d /run/archiso ] && [ "$cmd" != remove ] && \
+    echo "PROGRESS 1 Live-режим: программа будет работать до перезагрузки (после установки ОС на диск — навсегда)"
+  src=${1:-}; id=${2:-}
+  exec 2>&1
+  if [ "$cmd" = upgrade ]; then
+    echo "PROGRESS 5 Проверка обновлений…"
+    pacman -Syu --noconfirm --noprogressbar | while read -r l; do
+      case "$l" in *"downloading"*|*"загрузка"*) echo "PROGRESS 30 Загрузка: ${l:0:60}" ;;
+                   *"upgrading"*|*"обновление"*) echo "PROGRESS 70 ${l:0:70}" ;; esac
+    done
+    [ "${PIPESTATUS[0]}" = 0 ] || die "pacman не смог обновить систему (нет интернета?)"
+    if has_fp; then echo "PROGRESS 90 Обновление приложений Flathub…"; flatpak update -y --noninteractive >/dev/null || true; fi
+    echo "PROGRESS 100 Готово"; echo OK; exit 0
+  fi
+  case "$src" in
+  pacman)
+    valid_pac "$id" || die "Неверное имя пакета"
+    if [ "$cmd" = install ]; then
+      echo "PROGRESS 5 Обновление списка программ…"
+      pacman -Sy --noconfirm >/dev/null 2>&1 || die "Нет подключения к интернету"
+      pacman -Si -- "$id" >/dev/null 2>&1 || die "Пакет $id не найден"
+      echo "PROGRESS 15 Загрузка $id…"
+      # Arch: новая программа ставится вместе с обновлением системы (иначе возможна «частичная» поломка)
+      # в live-режиме всё живёт в памяти — там обновляем только нужное
+      up=-Su; [ -d /run/archiso ] && up=""
+      pacman -S $up --needed --noconfirm --noprogressbar -- "$id" | while read -r l; do
+        case "$l" in
+          *"downloading"*|*"загрузка"*) echo "PROGRESS 40 Загрузка…" ;;
+          *"checking"*|*"проверка"*) echo "PROGRESS 60 Проверка пакетов…" ;;
+          *"installing"*|*"установка"*) echo "PROGRESS 80 Установка…" ;;
+          *"running"*|*"запуск"*) echo "PROGRESS 92 Настройка…" ;;
+        esac
+      done
+      [ "${PIPESTATUS[0]}" = 0 ] || die "Не удалось установить $id"
+    else
+      is_base "$id" && die "$id — часть Ssabitov OS, её удалять нельзя"
+      echo "PROGRESS 30 Удаление $id…"
+      pacman -Rns --noconfirm -- "$id" >/dev/null || die "Не удалось удалить $id (от него зависят другие программы?)"
+    fi ;;
+  flatpak)
+    valid_fp "$id" || die "Неверный идентификатор приложения"
+    has_fp || die "Flatpak не установлен"
+    if [ "$cmd" = install ]; then
+      echo "PROGRESS 5 Подключение к Flathub…"
+      flatpak remote-add --if-not-exists --system flathub https://dl.flathub.org/repo/flathub.flatpakrepo >/dev/null || die "Нет подключения к Flathub"
+      echo "PROGRESS 15 Загрузка $id (большие приложения качаются несколько минут)…"
+      flatpak install -y --noninteractive --system flathub "$id" | while read -r l; do
+        p=$(printf '%s' "$l" | grep -oE '[0-9]{1,3}%' | tail -n1 | tr -d '%')
+        [ -n "$p" ] && echo "PROGRESS $((15 + p * 80 / 100)) Загрузка… $p%"
+      done
+      [ "${PIPESTATUS[0]}" = 0 ] || die "Не удалось установить $id"
+    else
+      echo "PROGRESS 30 Удаление $id…"
+      flatpak uninstall -y --noninteractive "$id" >/dev/null || die "Не удалось удалить $id"
+      flatpak uninstall -y --noninteractive --unused >/dev/null 2>&1 || true
+    fi ;;
+  *) die "Неизвестный источник" ;;
+  esac
+  echo "PROGRESS 100 Готово"; echo OK ;;
+
+fpstate)
+  if ! has_fp; then echo none
+  elif ! flatpak remotes --system 2>/dev/null | grep -q '^flathub'; then echo noremote
+  elif [ -z "$(ls -A /var/lib/flatpak/appstream/flathub 2>/dev/null)" ]; then echo noindex
+  else echo ready; fi ;;
+
+setup)
+  # подключить Flathub (через sudo, один раз)
+  [ "$(id -u)" = 0 ] || die "Нужны права администратора"
+  has_fp || die "Flatpak не установлен"
+  flatpak remote-add --if-not-exists --system flathub https://dl.flathub.org/repo/flathub.flatpakrepo >/dev/null 2>&1 || die "Нет интернета"
+  flatpak update --appstream >/dev/null 2>&1 || true
+  echo OK ;;
+
+*) echo "использование: ssabitov-pkg search|installed|updates|state|install|remove|upgrade|setup"; exit 2 ;;
+esac

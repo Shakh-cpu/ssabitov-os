@@ -1,0 +1,14 @@
+#!/bin/sh
+# ssabitov-thumb ВИДЕО... — для каждого видео печатает «видео<TAB>картинка-миниатюра»
+# (кадр со 2-й секунды, 480 px, кэш в ~/.cache/ssabitov/thumbs — повторно не пересчитывается)
+d="${XDG_CACHE_HOME:-$HOME/.cache}/ssabitov/thumbs"; mkdir -p "$d"
+for v in "$@"; do
+    [ -f "$v" ] || continue
+    k=$(printf '%s:%s' "$v" "$(stat -c %Y "$v" 2>/dev/null)" | md5sum | cut -c1-16)
+    t="$d/$k.jpg"
+    if [ ! -s "$t" ]; then
+        ffmpeg -nostdin -loglevel error -ss 2 -i "$v" -frames:v 1 -vf "scale=480:-2" -q:v 4 -y "$t" 2>/dev/null \
+          || ffmpeg -nostdin -loglevel error -i "$v" -frames:v 1 -vf "scale=480:-2" -q:v 4 -y "$t" 2>/dev/null
+    fi
+    [ -s "$t" ] && printf '%s\t%s\n' "$v" "$t"
+done

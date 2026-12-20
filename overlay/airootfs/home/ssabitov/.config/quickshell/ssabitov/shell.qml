@@ -28,6 +28,8 @@ ShellRoot {
     Menus { onLockRequested: lockScreen.lock() }
     Osd {}
     Toasts {}
+    Spotlight {}
+    Clipboard {}
 
     LockScreen {
         id: lockScreen
@@ -65,6 +67,8 @@ ShellRoot {
         function onCfgChanged() {
             if (root.idleMigrated) return
             root.idleMigrated = true
+            // игровой режим не переживает перезапуск — возвращаем анимации и уведомления как были
+            if (Theme.cfg.gameMode === true) Os.saveCfgMany({ gameMode: false, reduceMotion: Theme.opt("gmPrevMotion", false), dnd: Theme.opt("gmPrevDnd", false) })
             if (Theme.cfg.idleReset === undefined) { Os.saveCfg("lockMin", 0); Os.saveCfg("offMin", 0); Os.saveCfg("idleReset", 1) }
         }
     }
@@ -123,6 +127,10 @@ ShellRoot {
             Os.setBrightness(Os.brightness + (dir === "up" ? 5 : -5))
             Os.osd("brightness", Os.brightness)
         }
+        function spotlight(): void { Os.toggle("spotlight") }
+        function clipboard(): void { Os.toggle("clipboard") }
+        // ssabitov-shell gamemode on|off|toggle
+        function gamemode(on: string): void { Os.setGameMode(on === "on" || (on === "toggle" && !Os.gameMode)) }
         function minimize(): void { for (const w of Os.windows) if (w.focused) Os.minimizeWindow(w.id) }
     }
 }
