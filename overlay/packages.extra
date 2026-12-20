@@ -44,8 +44,7 @@ efibootmgr
 grub
 # обновления
 pacman-contrib
-# windows-программы
-wine
+# windows-программы (wine или wine-staging выбирает build.sh; остальное — packages.optional)
 bubblewrap
 # скорость и защита
 zram-generator

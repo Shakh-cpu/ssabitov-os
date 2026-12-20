@@ -1,0 +1,22 @@
+[Unit]
+Description=Защитник Ssabitov: антивирусное ядро ClamAV (база в памяти)
+# только на компьютерах с ОЗУ от 5 ГБ и когда база вирусов уже скачана; на слабых работает лёгкий режим
+ConditionMemory=>=5G
+ConditionPathExists=!/etc/ssabitov/rt.off
+ConditionPathExists=!/run/archiso
+ConditionFileNotEmpty=|/var/lib/clamav/main.cvd
+ConditionFileNotEmpty=|/var/lib/clamav/main.cld
+After=local-fs.target ssabitov-avupdate.service
+
+[Service]
+ExecStartPre=/usr/local/bin/ssabitov-guard mkconf
+ExecStart=/usr/bin/clamd -c /run/ssabitov/clamd.conf
+Restart=on-failure
+RestartSec=20
+Nice=10
+CPUWeight=40
+MemoryMax=2500M
+TimeoutStartSec=300
+
+[Install]
+WantedBy=multi-user.target

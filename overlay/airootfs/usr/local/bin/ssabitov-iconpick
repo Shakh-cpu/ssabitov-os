@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# ssabitov-iconpick — достаёт оригинальный значок программы из её же файлов.
+#   ssabitov-iconpick dir     ПАПКА   ИМЯ_ЗНАЧКА ВЫХОД   — из распакованной папки (ИМЯ_ЗНАЧКА="" — любой)
+#   ssabitov-iconpick pkg     ФАЙЛ.pkg.tar.* ИМЯ ВЫХОД   — из пакета Arch
+#   ssabitov-iconpick appimage ФАЙЛ.AppImage ВЫХОД       — из AppImage
+#   ssabitov-iconpick jar     ФАЙЛ.jar ВЫХОД             — из jar
+# ВЫХОД — путь без расширения; результат ВЫХОД.png или ВЫХОД.svg. Код 0 — значок найден.
+set -uo pipefail
+mode=${1:-}; shift || true
+
+png_w() { od -An -tu1 -j16 -N4 -- "$1" 2>/dev/null | awk '{print $1*16777216+$2*65536+$3*256+$4}'; }
+is_png() { [ "$(head -c4 -- "$1" 2>/dev/null | od -An -tx1 | tr -d ' ')" = 89504e47 ]; }
+is_svg() { head -c 4096 -- "$1" 2>/dev/null | grep -qi '<svg'; }
+
+# pick ПАПКА ИМЯ ВЫХОД — лучший значок: самый большой png (от 64 пикселей), иначе svg, иначе любой png
+pick() {
+  local d=$1 name=$2 out=$3 f w best="" bw=0 svg="" small="" sw=0 lname
+  lname=$(printf '%s' "$name" | tr 'A-Z' 'a-z')
+  while IFS= read -r f; do
+    [ -f "$f" ] || continue
+    b=$(basename -- "$f"); lb=$(printf '%s' "${b%.*}" | tr 'A-Z' 'a-z')
+    if [ -n "$lname" ] && [ "$lb" != "$lname" ]; then continue; fi
+    case "$f" in
+      *.png|*.PNG) is_png "$f" || continue; w=$(png_w "$f"); w=${w:-0}
+        [ "$w" -gt 2048 ] && continue
+        if [ "$w" -ge 64 ]; then [ "$w" -gt "$bw" ] && { bw=$w; best=$f; }
+        else [ "$w" -gt "$sw" ] && { sw=$w; small=$f; }; fi ;;
+      *.svg|*.SVG) is_svg "$f" && [ -z "$svg" ] && svg=$f ;;
+    esac
+  done < <(find "$d" -type f \( -iname '*.png' -o -iname '*.svg' \) 2>/dev/null | sort)
+  if [ -n "$best" ]; then cp -- "$best" "$out.png"
+  elif [ -n "$svg" ]; then cp -- "$svg" "$out.svg"
+  elif [ -n "$small" ]; then cp -- "$small" "$out.png"
+  else return 1; fi
+}
+
+case "$mode" in
+  dir) pick "$1" "${2:-}" "$3" ;;
+  pkg)
+    pkg=$1; name=$2; out=$3
+    t=$(mktemp -d) || exit 1; trap 'rm -rf "$t"' EXIT
+    if command -v bsdtar >/dev/null; then
+      bsdtar -xf "$pkg" -C "$t" --include 'usr/share/icons/*' --include 'usr/share/pixmaps/*' 2>/dev/null
+    else
+      tar -xf "$pkg" -C "$t" --wildcards 'usr/share/icons/*' 'usr/share/pixmaps/*' 2>/dev/null
+    fi
+    pick "$t" "$name" "$out" ;;
+  appimage)
+    f=$(readlink -f -- "$1"); out=$2
+    t=$(mktemp -d) || exit 1; trap 'rm -rf "$t"' EXIT
+    chmod +x "$f" 2>/dev/null
+    ( cd "$t" && for p in '.DirIcon' '*.png' '*.svg' 'usr/share/icons/*' 'usr/share/pixmaps/*'; do
+        APPIMAGE_EXTRACT_AND_RUN=1 timeout 120 "$f" --appimage-extract "$p" >/dev/null 2>&1 || true
+      done )
+    [ -d "$t/squashfs-root" ] || exit 1
+    # .DirIcon — обычно ссылка на значок в корне; разворачиваем её в файл
+    if [ -e "$t/squashfs-root/.DirIcon" ]; then cp -L "$t/squashfs-root/.DirIcon" "$t/squashfs-root/diricon.bin" 2>/dev/null
+      if is_png "$t/squashfs-root/diricon.bin"; then mv "$t/squashfs-root/diricon.bin" "$t/squashfs-root/dirasdir.png"
+      elif is_svg "$t/squashfs-root/diricon.bin"; then mv "$t/squashfs-root/diricon.bin" "$t/squashfs-root/dirasdir.svg"; fi; fi
+    pick "$t/squashfs-root" "" "$out" ;;
+  jar)
+    f=$1; out=$2
+    best=$(unzip -l "$f" 2>/dev/null | awk '{print $1" "$4}' | grep -iE ' (.*/)?[^ /]*(logo|icon)[^ /]*\.png$' | sort -rn | head -n1 | cut -d' ' -f2-)
+    [ -n "$best" ] || exit 1
+    unzip -p "$f" "$best" > "$out.png" 2>/dev/null && is_png "$out.png" || { rm -f "$out.png"; exit 1; } ;;
+  *) echo "использование: ssabitov-iconpick dir|pkg|appimage|jar …" >&2; exit 2 ;;
+esac

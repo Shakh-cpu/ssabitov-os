@@ -12,16 +12,53 @@
 #     Проверка идёт с самым низким приоритетом и только если свободно
 #     хотя бы 1,5 ГБ памяти — компьютер не тормозит.
 #
+#  3. Защита в реальном времени (компьютеры с ОЗУ от 5 ГБ): ядро ClamAV (clamd)
+#     держит базу в памяти, clamonacc проверяет КАЖДЫЙ файл в момент открытия
+#     (домашняя папка, /opt, /tmp, флешки) и не даёт открыть заражённый — он
+#     сразу уходит в карантин. На слабых компьютерах (меньше 5 ГБ) вместо этого
+#     работает лёгкая проверка новых файлов и флешек, чтобы ничего не тормозило.
+#  4. Полная проверка раз в неделю (в простое, от сети питания) и вручную.
+#  5. Перед запуском незнакомого .exe (ssabitov-wine) файл проверяется заранее.
+#
 #  ssabitov-guard run            — сама служба (её запускает systemd)
 #  ssabitov-guard scan ФАЙЛ|ПАПКА — проверить вручную
+#  ssabitov-guard fullscan       — полная проверка компьютера
+#  ssabitov-guard check ФАЙЛ     — быстрая проверка перед запуском (для пользователя)
+#  ssabitov-guard qlist|qrestore ИМЯ|qclear — карантин
 #  ssabitov-guard status         — состояние (для «Настроек»)
 #  Отключить защиту от майнеров: /etc/ssabitov/guard.off
 #  Разрешить свою программу:     её имя строкой в /etc/ssabitov/guard.allow
 # =====================================================================
 set -u
 PATH=/usr/bin:/usr/sbin:/bin
+
+# ---------- команды, которым не нужен root (выполняются до создания служебных папок) ----------
+CLAMD_SOCK=/run/clamav/clamd.sock
+CLAMD_CONF=/run/ssabitov/clamd.conf
+case "${1:-}" in
+event)   # вызывает clamd (VirusEvent): записывает находку для уведомления
+  [ -n "${CLAM_VIRUSEVENT_FILENAME:-}" ] && printf '%s|%s|%s\n' "$(date +%s)" "${CLAM_VIRUSEVENT_VIRUSNAME:-?}" "$CLAM_VIRUSEVENT_FILENAME" >> /run/ssabitov/events 2>/dev/null
+  exit 0 ;;
+check)   # быстрая проверка файла перед запуском: 0 — можно, 1 — вирус (печатает имя), 2 — не проверялся
+  f=${2:-}; [ -f "$f" ] || exit 2
+  c="${XDG_CACHE_HOME:-$HOME/.cache}/ssabitov/av-ok"; k="$(stat -c '%s:%Y' -- "$f" 2>/dev/null):$(realpath -- "$f")"
+  grep -qxF -- "$k" "$c" 2>/dev/null && exit 0
+  [ "$(stat -c %s -- "$f" 2>/dev/null || echo 0)" -le 400000000 ] || exit 2
+  if [ -S "$CLAMD_SOCK" ]; then
+    out=$(clamdscan --fdpass --no-summary --infected -c "$CLAMD_CONF" -- "$f" 2>/dev/null); rc=$?
+  elif command -v clamscan >/dev/null && ls /var/lib/clamav/*.c[lv]d >/dev/null 2>&1 \
+       && [ "$(awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo)" -ge 1500 ]; then
+    out=$(timeout 150 nice -n 10 clamscan --no-summary --infected --max-filesize=400M --max-scansize=400M -- "$f" 2>/dev/null); rc=$?
+  else exit 2; fi
+  case $rc in
+    0) mkdir -p "${c%/*}"; echo "$k" >> "$c"; tail -n 500 "$c" > "$c.t" && mv "$c.t" "$c"; exit 0 ;;
+    1) printf '%s\n' "$out" | sed -n 's/.*: \(.*\) FOUND$/\1/p' | head -n1; exit 1 ;;
+    *) exit 2 ;;
+  esac ;;
+esac
+[ "$(id -u)" = 0 ] || { echo "нужны права администратора (sudo)"; exit 1; }
 S=/var/lib/ssabitov; Q=$S/quarantine; LOG=$S/guard.log; RUN=/run/ssabitov
-mkdir -p "$S" "$RUN"; install -d -m 700 "$Q"
+mkdir -p "$S" "$RUN"; install -d -m 700 "$Q" "$Q/onaccess"; chmod 755 "$RUN"; touch "$RUN/events"; chmod 666 "$RUN/events"
 
 log() { printf '%s %s\n' "$(date '+%F %T')" "$*" >> "$LOG"; tail -n 300 "$LOG" > "$LOG.t" 2>/dev/null && mv "$LOG.t" "$LOG"; }
 notify() {   # предупреждение всем, кто сейчас за компьютером
@@ -72,13 +109,15 @@ check_miners() {
 # ---------- антивирус для загрузок ----------
 RISKY='\.(exe|msi|bat|cmd|com|scr|pif|vbs|vbe|js|jse|wsf|ps1|lnk|hta|jar|apk|xapk|sh|run|bin|appimage|deb|rpm|zip|rar|7z|tar|gz|xz|tgz|iso|img|dmg|docm|xlsm|pptm|doc|xls|pdf)$'
 av_ready() { command -v clamscan >/dev/null && ls /var/lib/clamav/*.c[lv]d >/dev/null 2>&1; }
-mem_ok() { [ "$(awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo)" -ge 1500 ]; }
+clamd_up() { [ -S "$CLAMD_SOCK" ]; }
+mem_ok() { clamd_up && return 0; [ "$(awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo)" -ge 1500 ]; }
 scan_file() {   # $1 — файл; вывод: clean | infected ИМЯ | skip
   local f=$1 out rc
   av_ready || { echo skip; return; }
   [ -f "$f" ] || { echo skip; return; }
   [ "$(stat -c %s -- "$f" 2>/dev/null || echo 0)" -le 400000000 ] || { echo skip; return; }
-  out=$(nice -n 19 ionice -c 3 clamscan --no-summary --infected --max-filesize=400M --max-scansize=400M -- "$f" 2>/dev/null); rc=$?
+  if clamd_up; then out=$(clamdscan --fdpass --no-summary --infected -c "$CLAMD_CONF" -- "$f" 2>/dev/null); rc=$?
+  else out=$(nice -n 19 ionice -c 3 clamscan --no-summary --infected --max-filesize=400M --max-scansize=400M -- "$f" 2>/dev/null); rc=$?; fi
   if [ $rc = 1 ]; then echo "infected $(printf '%s' "$out" | sed -n 's/.*: \(.*\) FOUND$/\1/p' | head -n1)"; else echo clean; fi
 }
 on_download() {
@@ -97,7 +136,8 @@ watch_downloads() {
   command -v inotifywait >/dev/null || return
   while true; do
     dirs=()
-    for d in /home/*/Downloads /home/*/Загрузки /home/*/Desktop /home/*/Рабочий\ стол; do [ -d "$d" ] && dirs+=("$d"); done
+    # при работающей защите в реальном времени (clamonacc) загрузки и так проверяются при открытии
+    for d in /home/*/Downloads /home/*/Загрузки /home/*/Desktop /home/*/Рабочий\ стол /media/* /run/media/*/*; do [ -d "$d" ] && dirs+=("$d"); done
     if [ ${#dirs[@]} -eq 0 ]; then sleep 60; continue; fi
     inotifywait -q -m -r -e close_write -e moved_to --format '%w%f' "${dirs[@]}" 2>/dev/null \
       | while IFS= read -r f; do on_download "$f" & done
@@ -105,26 +145,108 @@ watch_downloads() {
   done
 }
 
-case "${1:-}" in
-run)
-  echo $$ > "$RUN/guard.pid"
-  watch_downloads &
-  while true; do check_miners; sleep 15; done ;;
-scan)
-  t=${2:-}; [ -e "$t" ] || { echo "нет такого файла"; exit 2; }
-  av_ready || { echo "NODB"; exit 3; }
-  n=0; bad=0
+
+# ---------- защита в реальном времени: настройки и вспомогательное ----------
+mkconf() {   # конфиг clamd = общий + исключения для кэшей пользователей (иначе браузер создаёт тысячи проверок)
+  local u
+  { cat /etc/ssabitov/clamd.conf
+    for u in /home/*; do
+      [ -d "$u" ] || continue
+      printf 'OnAccessExcludePath %s/.cache\nOnAccessExcludePath %s/.var/app\nOnAccessExcludePath %s/.local/share/Trash\n' "$u" "$u" "$u"
+    done
+  } > "$RUN/clamd.conf"
+  install -d -o clamav -g clamav /run/clamav 2>/dev/null
+  install -d -m 700 "$Q/onaccess"
+}
+notify_events() {   # находки clamd/clamonacc → уведомление
+  tail -n 0 -F "$RUN/events" 2>/dev/null | while IFS='|' read -r ts virus file; do
+    [ -n "$file" ] || continue
+    log "защита в реальном времени: $virus в $file"
+    notify "Заражённый файл заблокирован" "В «$(basename "$file")» найден вирус (${virus%.UNOFFICIAL}). Открыть его нельзя, он убран в карантин."
+  done
+}
+fullscan() {   # полная проверка: домашние папки, /opt, /usr/local, /tmp, /var/tmp
+  av_ready || { echo NODB; return 3; }
+  local dirs=() d out n bad; for d in /home /opt /usr/local /tmp /var/tmp; do [ -d "$d" ] && dirs+=("$d"); done
+  log "полная проверка: начало"
+  if clamd_up; then
+    out=$(nice -n 15 ionice -c 3 clamdscan --multiscan --fdpass --infected --move="$Q/scan" -c "$CLAMD_CONF" -- "${dirs[@]}" 2>/dev/null)
+  else
+    mem_ok_scan() { [ "$(awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo)" -ge 1200 ]; }
+    until mem_ok_scan; do sleep 60; done
+    out=$(nice -n 19 ionice -c 3 clamscan -r --infected --max-filesize=400M --max-scansize=400M --move="$Q/scan" \
+          --exclude-dir='^/home/[^/]+/\.cache' --exclude-dir='^/home/[^/]+/\.var/app' --exclude-dir='/\.local/share/Trash' -- "${dirs[@]}" 2>/dev/null)
+  fi
+  n=$(printf '%s\n' "$out" | sed -n 's/^Scanned files: *//p' | head -n1); bad=$(printf '%s\n' "$out" | sed -n 's/^Infected files: *//p' | head -n1)
+  n=${n:-0}; bad=${bad:-0}
+  date +%F > "$S/lastscan"; echo "$n $bad" >> "$S/lastscan"
+  log "полная проверка: файлов $n, угроз $bad"
+  if [ "$bad" -gt 0 ] 2>/dev/null; then notify "Полная проверка: найдены угрозы" "Угроз: $bad. Файлы убраны в карантин."
+  else notify "Полная проверка завершена" "Проверено файлов: $n. Угроз нет."; fi
+  echo "DONE $n $bad"
+}
+usb_watch() {   # новая флешка/диск → проверка (в лёгком режиме; при работающем clamonacc её тоже проверит)
+  command -v inotifywait >/dev/null || return
+  mkdir -p /run/media
+  inotifywait -q -m -e create -e moved_to --format '%w%f' /run/media /run/media/* /media 2>/dev/null | while IFS= read -r m; do
+    [ -d "$m" ] || continue
+    ( sleep 4; mem_ok_wait=0; until mem_ok; do sleep 30; mem_ok_wait=$((mem_ok_wait+1)); [ $mem_ok_wait -gt 120 ] && exit 0; done
+      log "новый носитель: $m — проверка"; r=$(cmd_scan "$m"); log "носитель $m: $(printf '%s' "$r" | tail -n1)" ) &
+  done
+}
+cmd_scan() {   # проверка папки с карантином (используется и «scan»)
+  local t=$1 n=0 bad=0 f r
   while IFS= read -r -d '' f; do
     n=$((n + 1)); r=$(scan_file "$f")
     case "$r" in infected*) bad=$((bad + 1)); quarantine "$f"; echo "INFECTED $f ${r#infected }" ;; esac
   done < <(find "$t" -type f -size -400M -print0 2>/dev/null)
   echo "DONE $n $bad"
-  [ $bad = 0 ] && log "ручная проверка $t: $n файлов, чисто" || log "ручная проверка $t: $n файлов, вирусов: $bad" ;;
+}
+rt_state() {
+  if [ -f /etc/ssabitov/rt.off ]; then echo off
+  elif systemctl is-active -q ssabitov-onaccess; then echo on
+  elif av_ready; then echo lite
+  else echo nodb; fi
+}
+
+case "${1:-}" in
+run)
+  echo $$ > "$RUN/guard.pid"
+  watch_downloads &
+  notify_events &
+  usb_watch &
+  while true; do check_miners; sleep 15; done ;;
+scan)
+  t=${2:-}; [ -e "$t" ] || { echo "нет такого файла"; exit 2; }
+  av_ready || { echo "NODB"; exit 3; }
+  r=$(cmd_scan "$t"); printf '%s\n' "$r"
+  bad=$(printf '%s\n' "$r" | sed -n 's/^DONE [0-9]* //p' | tail -n1)
+  [ "${bad:-0}" = 0 ] && log "ручная проверка $t: чисто" || log "ручная проверка $t: вирусов: $bad" ;;
+mkconf) mkconf ;;
+fullscan) fullscan ;;
+qlist)   # имя<TAB>откуда<TAB>дата
+  for f in "$Q"/*.blocked "$Q"/onaccess/* "$Q"/scan/*; do
+    [ -f "$f" ] || continue; case "$f" in *.from) continue ;; esac
+    printf '%s\t%s\t%s\n' "${f#$Q/}" "$(cat "$f.from" 2>/dev/null || echo ?)" "$(date -r "$f" '+%d.%m.%Y %H:%M' 2>/dev/null)"
+  done ;;
+qrestore)   # sudo ssabitov-guard qrestore ИМЯ — вернуть файл на место (только вручную, осознанно)
+  n=${2:-}; [[ "$n" =~ ^[A-Za-z0-9._@+-]+(/[A-Za-z0-9._@+-]+)?$ ]] && [ -f "$Q/$n" ] || { echo "нет такого файла в карантине"; exit 2; }
+  dst=$(cat "$Q/$n.from" 2>/dev/null || echo "/root/restored-$(basename "$n")")
+  mkdir -p "$(dirname "$dst")"; chmod 600 "$Q/$n"; mv -n -- "$Q/$n" "$dst" && echo "возвращён: $dst" ;;
+qclear) find "$Q" -type f -delete; log "карантин очищен"; echo OK ;;
+rt)
+  case "${2:-}" in
+  status) rt_state ;;
+  on)  rm -f /etc/ssabitov/rt.off; systemctl restart ssabitov-clamd ssabitov-onaccess >/dev/null 2>&1; rt_state ;;
+  off) mkdir -p /etc/ssabitov; touch /etc/ssabitov/rt.off; systemctl stop ssabitov-onaccess ssabitov-clamd >/dev/null 2>&1; echo off ;;
+  *) echo "status|on|off"; exit 1 ;; esac ;;
 status)
   [ -f /etc/ssabitov/guard.off ] && echo "miners off" || echo "miners on"
   systemctl is-active -q ssabitov-guard && echo "service on" || echo "service off"
   if av_ready; then echo "av $(date -r "$(ls -t /var/lib/clamav/*.c[lv]d | head -n1)" '+%d.%m.%Y')"; elif command -v clamscan >/dev/null; then echo "av nodb"; else echo "av none"; fi
-  echo "quarantine $(find "$Q" -name '*.blocked' 2>/dev/null | wc -l)"
+  echo "quarantine $(find "$Q" -type f ! -name '*.from' 2>/dev/null | wc -l)"
+  echo "rt $(rt_state)"
+  echo "lastscan $(head -n1 "$S/lastscan" 2>/dev/null || echo never)"
   tail -n 1 "$LOG" 2>/dev/null | sed 's/^/last /' ;;
-*) echo "использование: ssabitov-guard run|scan|status"; exit 1 ;;
+*) echo "использование: ssabitov-guard run|scan|fullscan|check|qlist|qrestore|qclear|rt|status"; exit 1 ;;
 esac

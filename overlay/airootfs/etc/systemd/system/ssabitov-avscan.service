@@ -1,0 +1,11 @@
+[Unit]
+Description=Защитник Ssabitov: полная проверка компьютера
+ConditionPathExists=!/run/archiso
+ConditionACPower=true
+
+[Service]
+Type=oneshot
+Nice=19
+IOSchedulingClass=idle
+CPUWeight=10
+ExecStart=/usr/local/bin/ssabitov-guard fullscan

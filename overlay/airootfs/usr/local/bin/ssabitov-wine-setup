@@ -1,0 +1,71 @@
+#!/bin/bash
+# =====================================================================
+#  ssabitov-wine-setup — готовит «диск C:» Windows-программ, чтобы любой
+#  .exe / установщик запускался с первого раза: библиотеки Visual C++
+#  (2005–2022), DirectX 9/10/11 (d3dx, d3dcompiler, xact), PhysX, шрифты
+#  Windows, msxml, GDI+, а при поддержке видеокартой — DXVK и VKD3D
+#  (DirectX 9–12 через Vulkan: в играх в разы быстрее).
+#  Сам Wine, Mono (.NET), Gecko (встроенный браузер) уже стоят в образе.
+#
+#    auto     — тихо, в фоне, один раз (запускается при входе, если есть интернет)
+#    now      — выполнить сейчас (с уведомлениями)
+#    dotnet   — дополнительно .NET Framework 4.8 (долго, нужно только очень
+#               старым/сложным программам; Mono покрывает большинство)
+#    status   — done | pending | running
+#  Пока идёт подготовка, ssabitov-wine ждёт её окончания — гонок нет.
+# =====================================================================
+set -u
+PATH=/usr/bin:/usr/sbin:/bin
+pfx="$HOME/.local/share/ssabitov/wine"
+mark="$pfx/.ssabitov-setup-v2"
+lock="$HOME/.local/share/ssabitov/wine-setup.lock"
+log="${XDG_CACHE_HOME:-$HOME/.cache}/ssabitov/wine-setup.log"
+mkdir -p "$pfx" "${log%/*}" "${lock%/*}"
+note() { command -v notify-send >/dev/null && notify-send -a "Windows-программы" "$1" "${2:-}" >/dev/null 2>&1; }
+export WINEPREFIX="$pfx" WINEDEBUG=-all WINEDLLOVERRIDES="winemenubuilder.exe=d" WINETRICKS_ASSUME_YES=1 W_OPT_UNATTENDED=1
+
+online() { curl -fsS -o /dev/null --max-time 8 -I https://github.com 2>/dev/null; }
+vulkan13() {   # DXVK 2.x нужен Vulkan 1.3; на старых видеокартах остаётся OpenGL (wined3d) — так надёжнее
+  command -v vulkaninfo >/dev/null || return 1
+  local v; v=$(vulkaninfo --summary 2>/dev/null | grep -m1 -oE 'apiVersion += *[0-9]+\.[0-9]+' | grep -oE '[0-9]+\.[0-9]+')
+  [ -n "$v" ] && awk -v v="$v" 'BEGIN{exit !(v+0 >= 1.3)}'
+}
+trick() { echo "== winetricks $*" >> "$log"; timeout 1500 winetricks -q "$@" >> "$log" 2>&1; }
+
+case "${1:-}" in
+status)
+  if [ -f "$mark" ]; then echo done
+  elif ! flock -sn 9 9>>"$lock"; then echo running
+  else echo pending; fi ;;
+auto|now|dotnet)
+  command -v wine >/dev/null && command -v winetricks >/dev/null || { echo "нет wine/winetricks"; exit 1; }
+  if [ "$1" = auto ]; then
+    [ -d /run/archiso ] && exit 0            # live-режим: диск C: живёт в памяти — не нагружаем
+    [ -f "$mark" ] && exit 0
+    sleep 90                                  # сначала дать системе спокойно загрузиться
+    exec nice -n 19 ionice -c 3 "$0" now --quiet
+  fi
+  exec 9>>"$lock"; flock -n 9 || { echo "уже выполняется"; exit 0; }
+  quiet=0; [ "${2:-}" = --quiet ] && quiet=1
+  if [ "$1" = dotnet ]; then
+    online || { note "Нет интернета" ".NET Framework скачивается с сайта Microsoft"; exit 2; }
+    note ".NET Framework 4.8" "Ставится в фоне, это 10–20 минут"
+    trick dotnet48 && note ".NET Framework 4.8 готов" || note ".NET Framework 4.8 не поставился" "Подробности: $log"
+    exit 0
+  fi
+  [ -f "$mark" ] && [ "${2:-}" != --force ] && [ "$quiet" = 0 ] && { echo "уже готово"; exit 0; }
+  online || { [ "$quiet" = 0 ] && note "Нет интернета" "Подготовка Windows-программ продолжится позже"; exit 2; }
+  [ "$quiet" = 0 ] && note "Подготовка Windows-программ" "Идёт в фоне 5–15 минут. Программы можно запускать — они дождутся."
+  : > "$log"
+  wineboot -u >> "$log" 2>&1; wineserver -w
+  ok=1
+  for t in "corefonts" "vcrun2005" "vcrun2008" "vcrun2010" "vcrun2012" "vcrun2013" "vcrun2022" \
+           "d3dcompiler_43" "d3dcompiler_47" "d3dx9" "d3dx10" "d3dx11_43" "xact" "msxml3" "msxml6" "gdiplus" "physx"; do
+    trick $t || { echo "пропуск: $t" >> "$log"; }
+  done
+  if vulkan13; then trick dxvk || ok=0; trick vkd3d || true; else echo "Vulkan 1.3 нет — DXVK пропущен (используется OpenGL)" >> "$log"; fi
+  wineserver -k 2>/dev/null
+  [ "$ok" = 1 ] && date +%F > "$mark"
+  [ "$quiet" = 0 ] && note "Windows-программы готовы" "Можно запускать любой .exe или установщик" ;;
+*) echo "использование: ssabitov-wine-setup auto|now|dotnet|status"; exit 1 ;;
+esac

@@ -3,6 +3,12 @@
 import json, sys, os
 D = os.path.dirname(os.path.abspath(__file__))
 fh = dict(l.split() for l in open(f"{D}/fh.txt") if l.strip())
+# программы «dl» (скачиваются с сайта разработчика, см. overlay/.../store/dl.tsv)
+DLFP = {"fjord": "org.unmojang.FjordLauncher"}            # установлены как Flatpak — запускаем через flatpak run
+DLRUN = {"waydroid": ["ssabitov-android", "start"],
+         "cs2": ["flatpak", "run", "com.valvesoftware.Steam", "steam://rungameid/730"],   # если игры ещё нет — Steam сам предложит её скачать
+         "cs16": ["flatpak", "run", "com.valvesoftware.Steam", "steam://rungameid/10"]}
+DLSTEAM = {"cs2", "cs16"}        # запуск не через ярлык
 apps, seen = [], set()
 for l in open(f"{D}/web.tsv"):
     p = l.rstrip("\n").split("\t")
@@ -17,6 +23,10 @@ for l in open(f"{D}/cat2.tsv"):
     seen.add((r[1], r[2]))
     cat, src, id, name, desc, icon, c = r[:7]
     a = {"src": src, "id": id, "name": name, "desc": desc, "icon": icon, "cat": cat, "c": c}
+    if src == "dl":
+        if id in DLFP: a["fp"] = DLFP[id]
+        if id in DLRUN: a["run"] = DLRUN[id]
+        if id in DLSTEAM: a["steam"] = True
     if src == "flatpak": a["fh"] = id
     elif id in fh: a["fh"] = fh[id]
     if len(r) > 7 and r[7] == "top": a["top"] = True

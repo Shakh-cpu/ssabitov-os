@@ -1,0 +1,45 @@
+#!/bin/bash
+# =====================================================================
+#  ssabitov-android — Android-приложения на Ssabitov OS (Waydroid)
+#  Это Android в контейнере: работает почти без потери скорости (нет
+#  виртуальной машины), намного легче и быстрее BlueStacks / LDPlayer /
+#  MEmu, которые существуют только для Windows и на Linux не запускаются.
+#
+#    init   (от root, из Store)  — скачать образ Android и подготовить
+#    start                       — запустить Android и открыть его окно
+#    stop                        — остановить
+#    status                      — ready | noimage | none
+#    apk ФАЙЛ.apk                — установить APK-файл
+#  Нужна видеокарта Intel/AMD (Mesa). С NVIDIA (проприетарный драйвер)
+#  Android работает без ускорения — медленнее.
+# =====================================================================
+set -u
+PATH=/usr/bin:/usr/sbin:/bin
+case "${1:-}" in
+init)
+  [ "$(id -u)" = 0 ] || { echo "ERROR нужны права администратора"; exit 1; }
+  command -v waydroid >/dev/null || { echo "ERROR Waydroid не установлен"; exit 1; }
+  modprobe binder_linux devices="binder,hwbinder,vndbinder" 2>/dev/null || true
+  systemctl enable --now waydroid-container.service >/dev/null 2>&1 || true
+  if [ ! -f /var/lib/waydroid/waydroid.cfg ]; then
+    # GAPPS = с Google Play (вход в аккаунт Google — после первого запуска, сертификацию Waydroid покажет сам)
+    waydroid init -s GAPPS -f 2>&1 || waydroid init -f 2>&1 || { echo "ERROR не удалось скачать образ Android (нет интернета?)"; exit 1; }
+  fi
+  [ -f /var/lib/waydroid/waydroid.cfg ] || { echo "ERROR образ Android не подготовлен"; exit 1; } ;;
+start)
+  command -v waydroid >/dev/null || { notify-send -a Android "Android не установлен" "Откройте Store → Эмуляторы → Android"; exit 1; }
+  [ -f /var/lib/waydroid/waydroid.cfg ] || { notify-send -a Android "Android не установлен" "Откройте Store → Эмуляторы → Android"; exit 1; }
+  systemctl is-active -q waydroid-container || { pkexec systemctl start waydroid-container 2>/dev/null || sudo -n systemctl start waydroid-container 2>/dev/null || { notify-send -a Android "Служба Android не запущена" "Перезагрузите компьютер"; exit 1; }; }
+  waydroid status 2>/dev/null | grep -q 'Session:.*RUNNING' || { setsid waydroid session start >/dev/null 2>&1 & sleep 6; }
+  exec waydroid show-full-ui ;;
+stop)  waydroid session stop 2>/dev/null; exit 0 ;;
+status)
+  if ! command -v waydroid >/dev/null; then echo none
+  elif [ -f /var/lib/waydroid/waydroid.cfg ]; then echo ready
+  else echo noimage; fi ;;
+apk)
+  f=${2:-}; [ -f "$f" ] || { echo "нет файла"; exit 2; }
+  case "${f,,}" in *.apk) ;; *) echo "нужен .apk"; exit 2 ;; esac
+  exec waydroid app install "$f" ;;
+*) echo "использование: ssabitov-android init|start|stop|status|apk"; exit 1 ;;
+esac

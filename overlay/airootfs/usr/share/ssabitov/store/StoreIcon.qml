@@ -13,6 +13,8 @@ Item {
         if (!a.id) return out
         if (a.src === "web") out.push("file:///usr/share/ssabitov/store/web/" + a.id + ".svg")
         out.push("file:///usr/share/ssabitov/store/icons/" + a.id + ".png")
+        out.push("file:///usr/share/ssabitov/store/icons/" + a.id + ".svg")
+        if (a.src === "dl") { out.push("file:///opt/ssabitov-apps/" + a.id + "/icon.png"); out.push("file:///opt/ssabitov-apps/" + a.id + "/icon.svg") }
         const fh = String(a.fh || (a.src === "flatpak" ? a.id : "")).split("|").filter(x => x !== "")
         for (const f of fh) {
             out.push("file:///var/lib/flatpak/appstream/flathub/x86_64/active/icons/128x128/" + f + ".png")

@@ -15,13 +15,39 @@ exe=$(realpath -e -- "$exe") || { notify-send -a Wine "Файл не найде�
 shift
 command -v wine >/dev/null || { notify-send -a Wine "Wine не установлен"; exit 1; }
 name=$(basename "$exe"); edir=$(dirname "$exe")
+# антивирус: незнакомый файл проверяется до запуска (результат запоминается; отключить: SSABITOV_NOSCAN=1)
+if [ "${SSABITOV_NOSCAN:-0}" != 1 ] && command -v ssabitov-guard >/dev/null; then
+  case "$(printf '%s' "$name" | tr A-Z a-z)" in
+    *.exe|*.msi|*.bat|*.cmd|*.lnk) : ;;
+    *) name_skip=1 ;;
+  esac
+  case "$exe" in "$HOME/.local/share/ssabitov/wine"/*) name_skip=1 ;; esac
+  if [ "${name_skip:-0}" != 1 ]; then
+    virus=$(ssabitov-guard check "$exe" 2>/dev/null); rc=$?
+    if [ $rc = 1 ]; then
+      notify-send -u critical -a "Защитник Ssabitov" -i security-high "Запуск остановлен" "В «$name» найден вирус (${virus:-угроза}). Программа не запущена — удалите файл."
+      exit 1
+    fi
+  fi
+fi
 RT=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
 pfx="$HOME/.local/share/ssabitov/wine"
 mkdir -p "$pfx" "$HOME/Downloads"
 case "$(printf '%s' "$name" | tr A-Z a-z)" in *.msi) cmd="msiexec /i" ;; *.bat|*.cmd) cmd="start /wait" ;; *.lnk) cmd="start /unix" ;; *) cmd="" ;; esac
+# если в фоне идёт подготовка библиотек Windows — подождать, чтобы не мешать ей
+lk="$HOME/.local/share/ssabitov/wine-setup.lock"
+if [ -e "$lk" ]; then
+  exec 8>>"$lk"
+  if ! flock -sn 8; then notify-send -a Wine "Готовлю библиотеки Windows" "Программа запустится сама, как только всё будет готово"; flock -s -w 1500 8 || true; fi
+  exec 8>&-
+fi
 [ -f "$pfx/system.reg" ] || notify-send -a Wine "Подготовка Wine" "Первый запуск займёт до минуты — создаётся диск C:"
 
-export WINEPREFIX="$pfx" WINEDEBUG=-all WINEDLLOVERRIDES="winemenubuilder.exe=d"
+mkdir -p "$pfx/.cache"
+# кэш шейдеров внутри диска C: — иначе песочница забывает его при каждом запуске и игры подтормаживают
+export WINEPREFIX="$pfx" WINEDEBUG=-all WINEDLLOVERRIDES="winemenubuilder.exe=d" \
+  MESA_SHADER_CACHE_DIR="$pfx/.cache" __GL_SHADER_DISK_CACHE_PATH="$pfx/.cache" __GL_SHADER_DISK_CACHE_SKIP_CLEANUP=1 \
+  DXVK_STATE_CACHE_PATH="$pfx/.cache" mesa_glthread=true
 if [ "${SSABITOV_WINE_NOSANDBOX:-0}" = 1 ] || ! command -v bwrap >/dev/null || ! bwrap --ro-bind / / true 2>/dev/null; then
   cd "$edir" && exec wine $cmd "$exe" "$@"
 fi
@@ -39,5 +65,7 @@ set -- --unshare-user --disable-userns --unshare-ipc --unshare-uts --unshare-pid
   --ro-bind-try "$RT/pulse/native" "$RT/pulse/native" --ro-bind-try "$RT/pipewire-0" "$RT/pipewire-0" \
   --unsetenv DBUS_SESSION_BUS_ADDRESS --unsetenv SWAYSOCK --unsetenv I3SOCK --unsetenv SSH_AUTH_SOCK --unsetenv WAYLAND_DISPLAY \
   --setenv HOME "$HOME" --setenv DISPLAY "${DISPLAY:-:0}" --chdir "$edir"
+# видеокарта NVIDIA (драйвер ставит ssabitov-drivers) и быстрая синхронизация потоков ntsync
+for d in /dev/nvidia* /dev/ntsync; do [ -e "$d" ] && set -- "$@" --dev-bind "$d" "$d"; done
 if [ -s "$bpf" ]; then exec bwrap "$@" --seccomp 9 wine $cmd "$exe" 9< "$bpf"
 else exec bwrap "$@" wine $cmd "$exe"; fi

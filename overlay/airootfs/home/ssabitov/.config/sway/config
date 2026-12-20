@@ -73,6 +73,8 @@ exec ssabitov-sound login
 exec ssabitov-face serve
 # сторонние браузеры (Chrome и др.) — системная рамка окна с рабочими кнопками Ssabitov
 exec ssabitov-appfix
+# библиотеки Windows (Visual C++, DirectX, DXVK, шрифты) — один раз, тихо, в фоне: любой .exe потом запускается сразу
+exec ssabitov-wine-setup auto
 # история буфера обмена (Win+V): текст и картинки, последние 200 записей
 exec wl-paste --type text --watch cliphist -max-items 200 store
 exec wl-paste --type image --watch cliphist -max-items 200 store

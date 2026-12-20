@@ -1,0 +1,35 @@
+# Пакеты «по возможности»: build.sh ставит только те, что есть в репозиториях Arch
+# (если пакет переименуют — сборка не сломается, а в журнале будет предупреждение).
+# --- Windows-программы: всё для запуска любого .exe и установщика ---
+wine-mono
+wine-gecko
+winetricks
+vkd3d
+lib32-vkd3d
+lib32-mesa
+lib32-vulkan-icd-loader
+lib32-vulkan-radeon
+lib32-vulkan-intel
+lib32-libpulse
+lib32-alsa-plugins
+lib32-gnutls
+lib32-openal
+lib32-gamemode
+vulkan-tools
+vulkan-icd-loader
+cabextract
+unzip
+innoextract
+unrar
+fuse2
+ttf-liberation
+gamescope
+# --- Java для лаунчеров Minecraft и jar-программ (старые версии игры — 8, новые — 17 и 21) ---
+jre8-openjdk
+jre17-openjdk
+jre21-openjdk
+# --- Android (Waydroid) ---
+lxc
+dnsmasq
+# --- журнал и диагностика скорости ---
+smartmontools

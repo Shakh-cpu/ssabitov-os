@@ -14,10 +14,41 @@ jobs:
       - name: Install tools
         run: pacman -Syu --noconfirm archiso git base-devel
       - uses: actions/checkout@v4
+      # скачанные пакеты Arch: следующая сборка не качает их заново (самая долгая часть подготовки)
+      - name: Cache pacman packages
+        uses: actions/cache@v4
+        with:
+          path: /var/cache/pacman/pkg
+          key: pacman-${{ hashFiles('overlay/packages.*') }}-${{ github.run_id }}
+          restore-keys: |
+            pacman-${{ hashFiles('overlay/packages.*') }}-
+            pacman-
+      # Rust-зависимости и уже собранные части браузера Light: пересборка за минуту вместо нескольких
+      - name: Cache Light (Rust)
+        uses: actions/cache@v4
+        with:
+          path: |
+            /root/.cargo/registry
+            /tmp/light-target
+          key: light-${{ hashFiles('src/light/Cargo.lock') }}-${{ hashFiles('src/light/src/**') }}
+          restore-keys: |
+            light-${{ hashFiles('src/light/Cargo.lock') }}-
+      # значки программ Store: каталог Flathub (сотни МБ) качается только если в каталоге появились новые программы
+      - name: Cache Store icons
+        uses: actions/cache@v4
+        with:
+          path: .cache/store-icons
+          key: icons-${{ hashFiles('src/store/cat2.tsv', 'src/store/fh.txt') }}
+          restore-keys: |
+            icons-
       - name: Build ISO
         run: ./build.sh
+      - name: Trim pacman cache
+        if: always()
+        run: find /var/cache/pacman/pkg -type f -mtime +21 -delete 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         with:
           name: ssabitov-iso
           path: out/*.iso
           retention-days: 14
+          compression-level: 0

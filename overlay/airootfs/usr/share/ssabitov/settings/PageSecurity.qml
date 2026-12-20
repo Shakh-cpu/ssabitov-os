@@ -19,12 +19,18 @@ Page {
     property string dns: "?"
     property bool scanning: false
     property string scanResult: ""
+    property string rt: "?"            // on | lite | off | nodb
+    property string lastScan: "never"
+    property bool fullScanning: false
+    property string fullResult: ""
     function refreshGuard() {
         Sys.root(["guard", "status"], out => {
             for (const l of out) {
                 if (l.indexOf("miners ") === 0) pg.miners = l.slice(7)
                 else if (l.indexOf("av ") === 0) pg.av = l.slice(3)
                 else if (l.indexOf("quarantine ") === 0) pg.quarantined = parseInt(l.slice(11)) || 0
+                else if (l.indexOf("rt ") === 0) pg.rt = l.slice(3)
+                else if (l.indexOf("lastscan ") === 0) pg.lastScan = l.slice(9)
             }
         })
         Sys.root(["dns", "status"], out => pg.dns = out[0] || "?")
@@ -75,7 +81,7 @@ Page {
     }
     Group {
         title: "Защитник Ssabitov"
-        footer: "Работает тихо в фоне и почти не тратит ресурсы. Защитный DNS (Quad9) блокирует сайты с вирусами, фишингом и майнингом ещё до загрузки страницы. Антивирус ClamAV проверяет каждый скачанный файл (.exe, архивы, установщики) — только когда свободно достаточно памяти, чтобы компьютер не тормозил. Файрвол не выпускает программы к пулам майнинга. Найденные угрозы уходят в карантин (/var/lib/ssabitov/quarantine)." + (Sys.isLive ? " В live-режиме антивирусная база не скачивается." : "")
+        footer: "Работает тихо в фоне и почти не тратит ресурсы. Защитный DNS (Quad9) блокирует сайты с вирусами, фишингом и майнингом ещё до загрузки страницы. Антивирус ClamAV проверяет файлы в момент открытия (на компьютерах с ОЗУ от 5 ГБ) либо каждый скачанный файл и каждую флешку (на слабых — только когда свободно достаточно памяти). Незнакомый .exe проверяется перед запуском, раз в неделю идёт полная проверка. Эвристика и поиск нежелательных программ включены. Файрвол не выпускает программы к пулам майнинга. Найденные угрозы уходят в карантин (/var/lib/ssabitov/quarantine)." + (Sys.isLive ? " В live-режиме антивирусная база не скачивается." : "")
         SRow {
             first: true; icon: "dns"; iconBg: pg.dns === "on" ? "#30d158" : "#ff9f0a"; title: "Защитный DNS"
             sub: pg.dns === "on" ? "Опасные сайты блокируются, запросы зашифрованы" : (pg.dns === "off" ? "Выключен — обычный DNS провайдера" : "Проверка…")
@@ -87,9 +93,42 @@ Page {
             Toggle { on: pg.miners === "on"; onToggled: { if (pg.miners === "on") Sys.root(["guard", "off"]); else Sys.root(["guard", "on"], (o, c) => { if (c === 0) pg.miners = "on" }) } }
         }
         SRow {
-            icon: "shield"; iconBg: (pg.av !== "nodb" && pg.av !== "none" && pg.av !== "?") ? "#30d158" : "#ff9f0a"; title: "Антивирус для загрузок"
+            icon: "shield"; iconBg: (pg.av !== "nodb" && pg.av !== "none" && pg.av !== "?") ? "#30d158" : "#ff9f0a"; title: "Антивирус (ClamAV)"
             sub: pg.av === "none" ? "ClamAV не установлен" : pg.av === "nodb" ? (Sys.isLive ? "В live-режиме база не загружается" : "База ещё не скачана — скачается сама (около 300 МБ, один раз)") : pg.av === "?" ? "Проверка…" : "База вирусов от " + pg.av + (pg.quarantined > 0 ? " · в карантине: " + pg.quarantined : "")
             Btn { visible: pg.av === "nodb" && !Sys.isLive; text: "Скачать базу"; onClicked: Sys.root(["avupdate"], (o, c) => { if (c === 0) pg.refreshGuard() }) }
+        }
+        SRow {
+            icon: "shield"; iconBg: pg.rt === "on" ? "#30d158" : "#ff9f0a"; title: "Защита в реальном времени"
+            sub: pg.rt === "on" ? "Каждый файл проверяется в момент открытия — заражённый открыть нельзя"
+                : pg.rt === "lite" ? "Лёгкий режим: проверяются новые загрузки и флешки. Полная защита включается при ОЗУ от 5 ГБ"
+                : pg.rt === "off" ? "Выключена"
+                : pg.rt === "nodb" ? (Sys.isLive ? "В live-режиме не работает" : "Включится сама, когда скачается база вирусов")
+                : "Проверка…"
+            Toggle { visible: pg.rt === "on" || pg.rt === "off"; on: pg.rt === "on"; onToggled: { const n = pg.rt === "on" ? "off" : "on"; Sys.root(["guard", "rt", n], (o, c) => { pg.refreshGuard() }) } }
+        }
+        SRow {
+            icon: "search"; iconBg: "#0a84ff"; title: "Полная проверка компьютера"
+            sub: pg.fullScanning ? "Идёт проверка в фоне… можно пользоваться компьютером" : (pg.fullResult !== "" ? pg.fullResult : (pg.lastScan !== "never" && pg.lastScan !== "" ? "Последняя проверка: " + pg.lastScan + " · автоматически раз в неделю ночью" : "Домашние папки, программы и временные файлы · автоматически раз в неделю ночью"))
+            Btn {
+                text: pg.fullScanning ? "Проверяю…" : "Проверить всё"
+                enabled: !pg.fullScanning && pg.av !== "nodb" && pg.av !== "none" && pg.av !== "?"
+                onClicked: {
+                    pg.fullScanning = true; pg.fullResult = ""
+                    Sys.root(["guard", "fullscan"], (out, c) => {
+                        pg.fullScanning = false
+                        let n = 0, bad = 0
+                        for (const l of out) { const p = l.split(" "); if (p[0] === "DONE") { n = parseInt(p[1]) || 0; bad = parseInt(p[2]) || 0 } }
+                        pg.fullResult = bad > 0 ? "Найдено угроз: " + bad + " — файлы в карантине" : "Проверено файлов: " + n + " — угроз нет ✓"
+                        pg.refreshGuard()
+                    })
+                }
+            }
+        }
+        SRow {
+            visible: pg.quarantined > 0
+            icon: "lock"; iconBg: "#ff453a"; title: "Карантин"
+            sub: "Файлов: " + pg.quarantined + " — они заблокированы и не могут навредить"
+            Btn { text: "Очистить"; onClicked: Sys.root(["guard", "qclear"], (o, c) => pg.refreshGuard()) }
         }
         SRow {
             icon: "search"; iconBg: "#0a84ff"; title: "Проверить «Загрузки» и «Рабочий стол»"

@@ -5,6 +5,7 @@
 # =====================================================================
 set -euo pipefail
 cd "$(dirname "$0")"
+T0=$(date +%s)
 [ "$(id -u)" = 0 ] || { echo "Запусти от root: sudo ./build.sh"; exit 1; }
 command -v mkarchiso >/dev/null || { echo "Нет archiso: sudo pacman -S archiso"; exit 1; }
 
@@ -17,8 +18,39 @@ rm -rf "$PROFILE" "$WORK"; mkdir -p "$PROFILE" "$OUT"
 # ---------- 1. стандартный профиль + наши файлы ----------
 cp -r /usr/share/archiso/configs/releng/. "$PROFILE/"
 cp -r overlay/airootfs/. "$ROOT/"
-grep -v '^#' overlay/packages.extra | grep -v '^$' >> "$PROFILE/packages.x86_64"
-sort -u -o "$PROFILE/packages.x86_64" "$PROFILE/packages.x86_64"
+
+# ---------- 1a. репозитории: multilib (32-битные библиотеки для Windows-программ), документация и чужие языки не ставятся ----------
+PCONF="$PROFILE/pacman.conf"
+sed -i 's/^#\[multilib\]/[multilib]/; /^\[multilib\]/{n;s/^#Include/Include/}' "$PCONF"
+grep -q '^\[multilib\]' "$PCONF" || printf '\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' >> "$PCONF"
+# образ и установленная система меньше: справка (man/info/doc) и переводы чужих языков не распаковываются. Остаются ru, en, kk — работа системы не меняется.
+sed -i '/^NoExtract/d' "$PCONF"
+sed -i '/^\[options\]/a NoExtract = usr/share/doc/* usr/share/man/* usr/share/info/* usr/share/gtk-doc/* usr/share/help/* usr/share/locale/* !usr/share/locale/ru/* !usr/share/locale/en/* !usr/share/locale/en_US/* !usr/share/locale/en_GB/* !usr/share/locale/kk/* !usr/share/locale/locale.alias' "$PCONF"
+PC="pacman --config $PCONF"
+$PC -Sy --noconfirm >/dev/null
+
+# ---------- 1b. список пакетов ----------
+PK="$PROFILE/packages.x86_64"
+grep -v '^#' overlay/packages.extra | grep -v '^$' >> "$PK"
+# из образа Arch убираем инструменты спасения чужих дисков и серверов (см. overlay/packages.remove)
+for p in $(grep -v '^#' overlay/packages.remove | grep -v '^$'); do sed -i "/^${p}$/d" "$PK"; done
+# Wine: staging (больше исправлений для игр и программ), иначе обычный
+if $PC -Si wine-staging >/dev/null 2>&1; then echo wine-staging >> "$PK"; echo "Wine: staging"; else echo wine >> "$PK"; echo "::warning::wine-staging нет в репозитории — поставлен обычный wine"; fi
+# пакеты «по возможности»: только те, что есть в репозиториях (переименование пакета не ломает сборку)
+opt_skip=""
+while read -r p; do
+  [ -n "$p" ] || continue
+  if $PC -Si "$p" >/dev/null 2>&1; then echo "$p" >> "$PK"; else opt_skip="$opt_skip $p"; fi
+done < <(grep -v '^#' overlay/packages.optional | grep -v '^$')
+[ -z "$opt_skip" ] || echo "::warning::нет в репозиториях, пропущено:$opt_skip"
+# прошивки: вместо одного огромного linux-firmware — те же прошивки по производителям, без NVIDIA GSP (его ставит ssabitov-drivers вместе с драйвером)
+FWS="linux-firmware-intel linux-firmware-amdgpu linux-firmware-radeon linux-firmware-realtek linux-firmware-mediatek linux-firmware-atheros linux-firmware-broadcom linux-firmware-cirrus linux-firmware-other"
+fw_ok=1; for p in $FWS linux-firmware-nvidia; do $PC -Si "$p" >/dev/null 2>&1 || fw_ok=0; done
+if [ "$fw_ok" = 1 ]; then
+  sed -i '/^linux-firmware$/d' "$PK"; for p in $FWS; do echo "$p" >> "$PK"; done
+  echo "Прошивки: по производителям (без NVIDIA GSP)"
+else echo "Прошивки: полный linux-firmware (разбивки на пакеты нет)"; fi
+sort -u -o "$PK" "$PK"
 # список пакетов самой системы: Store их не показывает в «Установленных» и не даёт удалить
 mkdir -p "$ROOT/usr/share/ssabitov"; cp "$PROFILE/packages.x86_64" "$ROOT/usr/share/ssabitov/base-packages"
 # grml-zsh-config кладёт свой /etc/skel/.zshrc и конфликтует с нашим
@@ -32,11 +64,16 @@ gcc -O2 -s -o "$ROOT/usr/local/bin/ssabitov-stats" src/stats/stats.c && echo "st
 rm -f src/security-context-v1-*
 
 # ---------- 1б2. браузер Light: Rust + GTK4 + WebKitGTK (системный движок; Chrome/Chromium в системе нет) ----------
-pacman -S --needed --noconfirm rust webkitgtk-6.0 gtk4 pkgconf
-( cd src/light && CARGO_TARGET_DIR=/tmp/light-target cargo build --release --locked ) \
-  || { echo "::error::Light не собрался — образ без браузера не выпускаем"; exit 1; }
-install -Dm755 /tmp/light-target/release/light "$ROOT/usr/local/bin/ssabitov-light"
-echo "Light: собран ($(du -h "$ROOT/usr/local/bin/ssabitov-light" | cut -f1))"
+# собирается В ФОНЕ, пока идут остальные шаги (значки, AUR) — раньше всё шло по очереди
+# все установки pacman — ДО фоновых задач (pacman не терпит двух запусков одновременно)
+pacman -S --needed --noconfirm rust webkitgtk-6.0 gtk4 pkgconf flatpak jq git >/dev/null
+( cd src/light && CARGO_TARGET_DIR=/tmp/light-target cargo build --release --locked ) > /tmp/light-build.log 2>&1 &
+LIGHT_PID=$!
+
+# ---------- 1б3. Android (Waydroid) из AUR → локальный репозиторий. Если не собралось — образ всё равно выпускается ----------
+AUR_REPO=$PWD/build/aur-repo
+( bash src/aur.sh "$AUR_REPO" waydroid ) > /tmp/aur-build.log 2>&1 &
+AUR_PID=$!
 
 # ---------- 2. название ----------
 sed -i 's/^iso_name=.*/iso_name="ssabitov"/; s/^iso_label=.*/iso_label="SSABITOV_$(date +%Y%m)"/; s/^iso_publisher=.*/iso_publisher="Ssabitov OS"/; s/^iso_application=.*/iso_application="Ssabitov OS Live"/' "$PROFILE/profiledef.sh"
@@ -115,20 +152,33 @@ fi
 # ---------- 6б. оригинальные значки программ для Store (из каталога Flathub) ----------
 # Каталог Flathub содержит официальные значки программ (их дают сами разработчики).
 # Кладём в образ значки всех программ витрины — Store показывает их сразу, даже без интернета.
+ICON_CACHE=${SSB_CACHE:-$PWD/.cache}/store-icons
 store_icons() {
-  pacman -S --needed --noconfirm flatpak jq >/dev/null 2>&1 || return 1
+  command -v flatpak >/dev/null && command -v jq >/dev/null || return 1
+  local dst="$ROOT/usr/share/ssabitov/store/icons" n=0 id fh f need=0 cat="$ROOT/usr/share/ssabitov/store/catalog.js"
+  mkdir -p "$dst" "$ICON_CACHE"
+  # значки, скачанные в прошлую сборку (кэш GitHub Actions)
+  cp -n "$ICON_CACHE"/*.png "$dst"/ 2>/dev/null || true
+  # нужны ли ещё значки? (id, которых нет ни в кэше, ни в списке «уже пробовали»)
+  while IFS=$'\t' read -r id fh; do
+    [ -f "$dst/$id.png" ] || grep -qxF -- "$id" "$ICON_CACHE/.tried" 2>/dev/null || need=$((need + 1))
+  done < <(sed -n 's/^    \({.*}\),\{0,1\}$/\1/p' "$cat" | jq -r 'select(.fh) | [.id, .fh] | @tsv')
+  if [ "$need" = 0 ]; then echo "Store: все значки из кэша ($(ls "$dst" | wc -l))"; return 0; fi
+  echo "Store: не хватает значков для $need программ — качаю каталог Flathub"
   export FLATPAK_USER_DIR=/tmp/ssb-flatpak
   timeout 300 flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo >/dev/null 2>&1 || return 1
   timeout 900 flatpak update --user --appstream flathub >/dev/null 2>&1 || return 1
-  local src="$FLATPAK_USER_DIR/appstream/flathub/x86_64/active/icons/128x128" dst="$ROOT/usr/share/ssabitov/store/icons" n=0 id fh f
+  local src="$FLATPAK_USER_DIR/appstream/flathub/x86_64/active/icons/128x128"
   [ -d "$src" ] || return 1
-  mkdir -p "$dst"
   while IFS=$'\t' read -r id fh; do
+    echo "$id" >> "$ICON_CACHE/.tried"
+    [ -f "$dst/$id.png" ] && continue
     for f in ${fh//|/ }; do
       if [ -f "$src/$f.png" ]; then cp "$src/$f.png" "$dst/$id.png"; n=$((n + 1)); break; fi
     done
-  done < <(sed -n 's/^    \({.*}\),\{0,1\}$/\1/p' "$ROOT/usr/share/ssabitov/store/catalog.js" | jq -r 'select(.fh) | [.id, .fh] | @tsv')
-  echo "Store: оригинальных значков в образе — $n"
+  done < <(sed -n 's/^    \({.*}\),\{0,1\}$/\1/p' "$cat" | jq -r 'select(.fh) | [.id, .fh] | @tsv')
+  cp "$dst"/*.png "$ICON_CACHE"/ 2>/dev/null || true
+  echo "Store: новых значков — $n, всего в образе $(ls "$dst" | wc -l)"
   rm -rf "$FLATPAK_USER_DIR"
 }
 store_icons || echo "Store: значки не скачались — Store возьмёт их из каталога Flathub на компьютере после подключения к интернету"
@@ -156,6 +206,9 @@ ln -sf /etc/systemd/system/ssabitov-guard.service   "$W/ssabitov-guard.service"
 ln -sf /etc/systemd/system/ssabitov-recover.service "$W/ssabitov-recover.service"
 ln -sf /etc/systemd/system/ssabitov-repair.service  "$W/ssabitov-repair.service"
 ln -sf /etc/systemd/system/ssabitov-avupdate.timer  "$ROOT/etc/systemd/system/timers.target.wants/ssabitov-avupdate.timer"
+ln -sf /etc/systemd/system/ssabitov-avscan.timer    "$ROOT/etc/systemd/system/timers.target.wants/ssabitov-avscan.timer"
+ln -sf /etc/systemd/system/ssabitov-clamd.service   "$W/ssabitov-clamd.service"
+ln -sf /etc/systemd/system/ssabitov-onaccess.service "$W/ssabitov-onaccess.service"
 # защитный DNS: systemd-resolved (шифрованные запросы к Quad9) — NetworkManager отдаёт ему DNS сам
 ln -sf /usr/lib/systemd/system/systemd-resolved.service "$W/systemd-resolved.service"
 ln -sf /usr/lib/systemd/system/systemd-resolved.service "$ROOT/etc/systemd/system/dbus-org.freedesktop.resolve1.service"
@@ -167,6 +220,36 @@ grep -q '^ParallelDownloads' "$ROOT/etc/pacman.conf" || sed -i '/^\[options\]/a 
 for u in NetworkManager-wait-online.service reflector.service archlinux-keyring-wkd-sync.timer man-db.timer systemd-networkd-wait-online.service; do
   ln -sf /dev/null "$ROOT/etc/systemd/system/$u"
 done
+# ---------- 7б. фоновые сборки: Light (обязателен), Waydroid (по возможности) ----------
+echo "Жду сборку Light…"
+wait "$LIGHT_PID" || { tail -n 40 /tmp/light-build.log; echo "::error::Light не собрался — образ без браузера не выпускаем"; exit 1; }
+install -Dm755 /tmp/light-target/release/light "$ROOT/usr/local/bin/ssabitov-light"
+echo "Light: собран ($(du -h "$ROOT/usr/local/bin/ssabitov-light" | cut -f1))"
+wait "$AUR_PID" || true
+if ls "$AUR_REPO"/waydroid-*.pkg.tar.* >/dev/null 2>&1; then
+  ( cd "$AUR_REPO" && repo-add -q ssabitov-local.db.tar.gz ./*.pkg.tar.* )
+  printf '\n[ssabitov-local]\nSigLevel = Optional TrustAll\nServer = file://%s\n' "$AUR_REPO" >> "$PROFILE/pacman.conf"   # только для сборки; в готовую систему не попадает
+  echo waydroid >> "$PROFILE/packages.x86_64"
+  echo "Android: Waydroid добавлен в образ"
+else
+  tail -n 25 /tmp/aur-build.log 2>/dev/null || true
+  echo "::warning::Waydroid не собрался из AUR — образ выпускается без Android (остальное работает)"
+fi
+
+# ---------- 7в. значки для тех программ, которых нет во Flathub (из пакетов Arch, jar/AppImage лаунчеров, Waydroid) ----------
+PC="$PC" AUR_REPO="$AUR_REPO" bash src/icons.sh "$ROOT" "$ICON_CACHE" || echo "Store: второй проход значков не удался — Store покажет запасные плитки"
+
 # ---------- 8. сборка ----------
+T1=$(date +%s)
 mkarchiso -v -w "$WORK" -o "$OUT" "$PROFILE"
+T2=$(date +%s)
 echo; echo "Готово: $(ls "$OUT"/*.iso)"
+# ---------- 9. отчёт: размер и время (чтобы видеть, что реально съедает место) ----------
+echo "===== ОТЧЁТ ====="
+echo "ISO: $(du -h "$OUT"/*.iso | cut -f1) · система в памяти после распаковки: $(du -sh "$WORK"/x86_64/airootfs 2>/dev/null | cut -f1)"
+echo "Время: подготовка $((T1 - T0)) с · mkarchiso $((T2 - T1)) с · всего $((T2 - T0)) с"
+if [ -d "$WORK/x86_64/airootfs/var/lib/pacman/local" ]; then
+  echo "Самые большие пакеты (МБ, в распакованном виде):"
+  pacman --dbpath "$WORK/x86_64/airootfs/var/lib/pacman" -Qi 2>/dev/null \
+    | awk '/^Name/{n=$3} /^Installed Size/{v=$4; u=$5; if (u=="KiB") v/=1024; else if (u=="GiB") v*=1024; else if (u=="B") v/=1048576; printf "%8.1f %s\n", v, n}' | sort -rn | head -n 25
+fi

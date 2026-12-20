@@ -1,0 +1,4 @@
+# Ssabitov: общие настройки скорости графики
+mesa_glthread=true
+MESA_SHADER_CACHE_MAX_SIZE=4G
+__GL_SHADER_DISK_CACHE_SKIP_CLEANUP=1

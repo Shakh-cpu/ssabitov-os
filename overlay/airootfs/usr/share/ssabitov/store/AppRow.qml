@@ -34,7 +34,7 @@ Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 width: bt.width + 14; height: 19; radius: 10
                 color: r.app.src === "flatpak" ? "#1a1424" : r.app.src === "web" ? "#101c24" : "#14181f"; border.color: Sk.line
-                Text { id: bt; anchors.centerIn: parent; text: r.app.src === "flatpak" ? "Flathub" : r.app.src === "web" ? "Веб" : "Arch"; color: Sk.dim; font.family: Sk.body; font.pixelSize: 10; font.weight: Font.Bold }
+                Text { id: bt; anchors.centerIn: parent; text: r.app.src === "flatpak" ? "Flathub" : r.app.src === "web" ? "Веб" : r.app.steam ? "Steam" : r.app.src === "dl" ? "Сайт" : "Arch"; color: Sk.dim; font.family: Sk.body; font.pixelSize: 10; font.weight: Font.Bold }
             }
         }
         Text { width: parent.width; elide: Text.ElideRight; text: r.app.desc || ""; color: Sk.dim; font.family: Sk.body; font.pixelSize: 13 }

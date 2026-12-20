@@ -1,0 +1,36 @@
+# Пакеты из установочного образа Arch, которые нужны только для спасения чужих дисков и серверов.
+# К рабочему столу Ssabitov OS отношения не имеют — убраны, чтобы образ был меньше и собирался быстрее.
+archinstall
+brltty
+espeakup
+clonezilla
+cloud-init
+darkhttpd
+ddrescue
+dmraid
+fsarchiver
+gpart
+irssi
+jfsutils
+lftp
+linux-atm
+lynx
+nbd
+ndisc6
+nfs-utils
+nilfs-utils
+open-iscsi
+partclone
+partimage
+pptpclient
+sdparm
+sg3_utils
+testdisk
+udftools
+wvdial
+xl2tpd
+vpnc
+virtualbox-guest-utils-nox
+rxvt-unicode-terminfo
+livecd-sounds
+man-pages

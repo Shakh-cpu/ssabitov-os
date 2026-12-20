@@ -44,7 +44,7 @@ ShellRoot {
 
             // ---------- подборка ----------
             readonly property var cats: ["Все", "ИИ", "Браузеры", "Общение", "Интернет", "Игры", "Эмуляторы", "Мультимедиа", "Графика", "Офис", "Учёба", "Разработка", "Утилиты", "Windows"]
-            readonly property var pkgIds: Catalog.apps.filter(a => a.src !== "web").map(a => a.id)
+            readonly property var pkgIds: Catalog.apps.filter(a => a.src !== "web" && a.src !== "dl").map(a => a.id)
             // Windows-программы (.exe): установщики в Загрузках и уже установленные через Wine
             property var winFiles: []
             property var winApps: []
@@ -109,6 +109,11 @@ ShellRoot {
             function checkAvail() { refreshState() }
             function refreshState() {
                 App.query(["ssabitov-pkg", "overview"].concat(st.pkgIds), o => { if (o.length > 0) st.applyOverview(o) })
+                App.query(["ssabitov-pkg", "dlstate"], o => {
+                    const m = Object.assign({}, st.inst)
+                    for (const l of o) { const p = l.split("\t"); if (p.length >= 3) m["dl:" + p[1]] = p[2] === "1" }
+                    st.inst = m
+                })
                 App.query(["ssabitov-webapp", "list"], o => {
                     const m = Object.assign({}, st.inst)
                     for (const a of Catalog.apps) if (a.src === "web") m["web:" + a.id] = o.indexOf(a.id) >= 0
@@ -187,6 +192,7 @@ ShellRoot {
             }
             function launch(a) {
                 if (a.src === "web") { App.run(["ssabitov-webapp", "open", a.url, a.id]); return }
+                if (a.src === "dl") { if (a.run) App.run(a.run); else if (a.fp) App.run(["flatpak", "run", a.fp]); else App.q('gio launch "/usr/local/share/applications/ssabitov-dl-' + a.id.replace(/[^a-z0-9_-]/g, "") + '.desktop"', () => {}); return }
                 if (a.src === "flatpak") App.run(["flatpak", "run", a.id])
                 else App.q('f=$(pacman -Qlq "' + a.id.replace(/[^a-z0-9@._+-]/g, "") + '" 2>/dev/null | grep -m1 "^/usr/share/applications/.*\\.desktop$"); [ -n "$f" ] && gio launch "$f"', () => {})
             }

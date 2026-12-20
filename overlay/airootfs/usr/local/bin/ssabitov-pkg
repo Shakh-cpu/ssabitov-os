@@ -9,7 +9,10 @@
 #    state ID...         → src<TAB>id<TAB>0/1 для каждого (pacman-имя или flatpak-id)
 #    avail ID...         → src<TAB>id<TAB>1/0 — есть ли программа в репозиториях
 #  Через sudo (Store спрашивает пароль):
-#    install pacman|flatpak ID     remove pacman|flatpak ID     upgrade
+#    install pacman|flatpak|dl ID     remove pacman|flatpak|dl ID     upgrade
+#    (dl — программы с сайтов разработчиков из dl.tsv: TLauncher, SKlauncher, HMCL…;
+#     файл проверяется антивирусом ClamAV до установки)
+#  dlstate → dl<TAB>id<TAB>0/1 для каждой программы из dl.tsv
 #  Во время установки печатает PROGRESS <0-100> <текст>, в конце OK или ERROR <текст>
 # =====================================================================
 set -u
@@ -93,6 +96,139 @@ flatpak_progress() {
   done
 }
 
+
+# ---------------------------------------------------------------------
+#  Программы «dl»: скачиваются с сайта разработчика (список — dl.tsv,
+#  его нельзя менять из Store: адреса берутся только из файла в образе)
+# ---------------------------------------------------------------------
+DLTSV=/usr/share/ssabitov/store/dl.tsv
+DLROOT=/opt/ssabitov-apps
+valid_dl() { [[ "$1" =~ ^[a-z0-9_-]{1,40}$ ]] && grep -q "^$1	" "$DLTSV" 2>/dev/null; }
+dl_field() { awk -F'\t' -v i="$1" -v n="$2" '$1==i {print $n; exit}' "$DLTSV"; }
+dl_pct() { grep -oE '[0-9]+(\.[0-9])?%' | tail -n1 | cut -d. -f1 | tr -d '%'; }
+safe_url() { [[ "$1" =~ ^https://[A-Za-z0-9._~:/?#@!$\&()*+,\;=%-]+$ ]]; }
+dl_fetch() {   # URL ФАЙЛ — загрузка с настоящим процентом (curl рисует его только в терминале)
+  local l p
+  pty "curl -fL --proto '=https' --retry 2 --connect-timeout 20 -A 'Mozilla/5.0 (X11; Linux x86_64) Ssabitov' --progress-bar -o '$2' '$1'; echo \"EXIT=\$?\"" \
+    | tee /tmp/ssabitov-dl.log | while IFS= read -r l; do p=$(printf '%s' "$l" | dl_pct); [ -n "$p" ] && echo "PROGRESS $((15 + p * 55 / 100)) Загрузка $p%"; done
+  grep -q '^EXIT=0' /tmp/ssabitov-dl.log
+}
+gh_asset() {   # владелец/репозиторий#регулярка → прямая ссылка на файл последнего релиза
+  local repo=${1%%#*} re=${1#*#}
+  [[ "$repo" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || return 1
+  curl -fsSL --proto '=https' --connect-timeout 20 "https://api.github.com/repos/$repo/releases/latest" 2>/dev/null \
+    | jq -r --arg re "$re" '[.assets[]? | select(.name | test($re))][0].browser_download_url // empty'
+}
+dl_scan() {   # антивирус до установки (если база уже скачана)
+  command -v clamscan >/dev/null && ls /var/lib/clamav/*.c[lv]d >/dev/null 2>&1 || { echo "PROGRESS 72 Антивирусная база ещё не скачана — проверка пропущена"; return 0; }
+  echo "PROGRESS 72 Проверка антивирусом…"
+  clamscan --no-summary --infected --max-filesize=400M --max-scansize=400M -- "$1" >/tmp/ssabitov-dl-scan.log 2>&1
+  [ $? -ne 1 ]
+}
+dl_java_wrapper() {   # $1 — папка, $2 — версия Java
+  cat > "$1/run" <<EOT
+#!/bin/sh
+# Запуск jar-программы нужной версией Java (Ssabitov Store)
+J=$2
+for j in /usr/lib/jvm/java-\$J-openjdk/bin/java /usr/lib/jvm/java-\$J-openjdk/jre/bin/java /usr/lib/jvm/java-21-openjdk/bin/java /usr/lib/jvm/java-17-openjdk/bin/java /usr/bin/java; do
+  [ -x "\$j" ] && { JAVA=\$j; break; }
+done
+[ -n "\${JAVA:-}" ] || { notify-send -a "Ssabitov Store" "Нет Java" "Установите Java (jre17-openjdk) в Store"; exit 1; }
+export _JAVA_AWT_WM_NONREPARENTING=1
+cd "\$(dirname "\$0")" && exec "\$JAVA" -Dawt.useSystemAAFontSettings=on -Dswing.aatext=true -jar app.jar "\$@"
+EOT
+}
+dl_install() {
+  local id=$1 kind spec java name fp url dir f
+  kind=$(dl_field "$id" 2); spec=$(dl_field "$id" 3); java=$(dl_field "$id" 4); name=$(dl_field "$id" 5); fp=$(dl_field "$id" 6)
+  [ "$java" = "-" ] && java=17
+  if [ "$kind" = flatpakref ]; then
+    has_fp || die "Flatpak не установлен"
+    safe_url "$spec" || die "Неверный адрес"
+    echo "PROGRESS 10 Подключение…"
+    pty "LC_ALL=C flatpak install -y --system '$spec'; echo \"EXIT=\$?\"" | tee /tmp/ssabitov-pkg.log | flatpak_progress
+    grep -q '^EXIT=0' /tmp/ssabitov-pkg.log || die "Не удалось установить $name: $(grep -m1 -iE 'error' /tmp/ssabitov-pkg.log | cut -c1-120)"
+    return 0
+  fi
+  if [ "$kind" = steam ]; then   # игру скачивает сам Steam (нужен аккаунт); здесь ставим только Steam
+    has_fp || die "Flatpak не установлен"
+    if flatpak list --app --columns=application 2>/dev/null | grep -qxF com.valvesoftware.Steam; then return 0; fi
+    echo "PROGRESS 5 Подключение к Flathub…"
+    flatpak remote-add --if-not-exists --system flathub https://dl.flathub.org/repo/flathub.flatpakrepo >/dev/null || die "Нет подключения к Flathub"
+    echo "PROGRESS 15 Установка Steam (в первый раз Flathub докачивает общую среду — это один раз)…"
+    pty "LC_ALL=C flatpak install -y --system flathub com.valvesoftware.Steam; echo \"EXIT=\$?\"" | tee /tmp/ssabitov-pkg.log | flatpak_progress
+    grep -q '^EXIT=0' /tmp/ssabitov-pkg.log || die "Не удалось установить Steam: $(grep -m1 -iE 'error' /tmp/ssabitov-pkg.log | cut -c1-120)"
+    return 0
+  fi
+  if [ "$kind" = android ]; then
+    command -v waydroid >/dev/null || die "Waydroid не вошёл в этот образ — Android недоступен"
+    echo "PROGRESS 5 Скачивание образа Android (около 1 ГБ, один раз)…"
+    pty "LC_ALL=C /usr/local/bin/ssabitov-android init; echo \"EXIT=\$?\"" | tee /tmp/ssabitov-dl.log \
+      | while IFS= read -r l; do p=$(printf '%s' "$l" | dl_pct); [ -n "$p" ] && echo "PROGRESS $((8 + p * 88 / 100)) Загрузка Android $p%"; done
+    grep -q '^EXIT=0' /tmp/ssabitov-dl.log || die "Не удалось подготовить Android: $(grep -m1 'ERROR' /tmp/ssabitov-dl.log | cut -c7-120)"
+    return 0
+  fi
+  echo "PROGRESS 8 Поиск файла на сайте разработчика…"
+  case "$kind" in
+    jar) url=$spec ;;
+    ghjar|ghappimage) url=$(gh_asset "$spec") ;;
+    *) die "Неизвестный тип" ;;
+  esac
+  [ -n "${url:-}" ] && safe_url "$url" || die "Не нашёл файл для загрузки (нет интернета или сайт изменился)"
+  tmp=$(mktemp -d /var/tmp/ssabitov-dl.XXXXXX) || die "Нет места"
+  trap 'rm -rf "$tmp"' EXIT
+  echo "PROGRESS 15 Загрузка $name…"
+  dl_fetch "$url" "$tmp/file" || die "Не удалось скачать $name (проверьте интернет или сайт недоступен)"
+  [ -s "$tmp/file" ] || die "Скачался пустой файл"
+  dl_scan "$tmp/file" || die "Антивирус нашёл угрозу в файле: $(sed -n 's/.*: \(.*\) FOUND$/\1/p' /tmp/ssabitov-dl-scan.log | head -n1). Установка отменена"
+  dir="$DLROOT/$id"
+  echo "PROGRESS 80 Установка…"
+  rm -rf "$dir"; install -d -m 755 "$dir"
+  case "$kind" in
+    jar|ghjar)
+      # бывает, что сайт отдаёт zip, внутри которого jar
+      if ! unzip -l "$tmp/file" 2>/dev/null | grep -q 'META-INF/MANIFEST.MF'; then
+        mkdir -p "$tmp/x"; unzip -qo "$tmp/file" -d "$tmp/x" 2>/dev/null || die "Файл не похож на программу Java"
+        f=$(find "$tmp/x" -name '*.jar' -type f | head -n1); [ -n "$f" ] || die "В архиве нет jar-файла"
+        mv -f "$f" "$tmp/file"
+      fi
+      install -m 644 "$tmp/file" "$dir/app.jar"
+      dl_java_wrapper "$dir" "$java"
+      # значок из самого jar (если есть)
+      /usr/local/bin/ssabitov-iconpick jar "$dir/app.jar" "$dir/icon" 2>/dev/null || true ;;
+    ghappimage)
+      install -m 755 "$tmp/file" "$dir/app.AppImage"
+      printf '#!/bin/sh\nexport APPIMAGE_EXTRACT_AND_RUN=1\ncd "$(dirname "$0")" && exec ./app.AppImage "$@"\n' > "$dir/run"
+      /usr/local/bin/ssabitov-iconpick appimage "$dir/app.AppImage" "$dir/icon" 2>/dev/null || true ;;
+  esac
+  chmod 755 "$dir/run"
+  install -d /usr/local/share/applications
+  cat > "/usr/local/share/applications/ssabitov-dl-$id.desktop" <<EOT
+[Desktop Entry]
+Type=Application
+Name=$name
+Comment=Установлено из Ssabitov Store
+Exec=$dir/run
+Icon=$( for e in png svg; do [ -s "$dir/icon.$e" ] && { echo "$dir/icon.$e"; break; }; done | grep . || echo applications-games )
+Categories=Game;
+StartupWMClass=$name
+EOT
+}
+dl_remove() {
+  local id=$1 kind fp
+  kind=$(dl_field "$id" 2); fp=$(dl_field "$id" 6)
+  if [ "$kind" = steam ]; then die "Игру удаляют в самом Steam: Библиотека → правая кнопка на игре → Управление → Удалить"; fi
+  if [ "$kind" = android ]; then
+    waydroid session stop >/dev/null 2>&1; systemctl stop waydroid-container >/dev/null 2>&1
+    rm -rf /var/lib/waydroid/images /var/lib/waydroid/waydroid.cfg /var/lib/waydroid/data 2>/dev/null; return 0
+  fi
+  if [ "$kind" = flatpakref ]; then
+    has_fp && flatpak uninstall -y --noninteractive "$fp" >/dev/null 2>&1 || die "Не удалось удалить $id"
+    return 0
+  fi
+  rm -rf -- "${DLROOT:?}/$id" "/usr/local/share/applications/ssabitov-dl-$id.desktop"
+}
+
 case "$cmd" in
 search)
   q="$*"; [ -n "$q" ] || exit 0
@@ -112,7 +248,8 @@ installed)
   if has_fp; then
     flatpak list --app --columns=application,name,version,description 2>/dev/null \
     | awk -F'\t' 'BEGIN{OFS="\t"} $1 ~ /\./ {print "flatpak", $1, $2, $3, 1, $4}'
-  fi ;;
+  fi
+  for d in "$DLROOT"/*/run; do [ -x "$d" ] || continue; i=${d%/run}; i=${i##*/}; printf 'dl\t%s\t%s\t\t1\tСайт разработчика\n' "$i" "$(dl_field "$i" 5)"; done ;;
 
 state)
   # один запрос к pacman и один к Flatpak на все программы сразу (раньше — по запросу на каждую)
@@ -152,6 +289,17 @@ overview)
   done
   } | tee "$cache.tmp" 2>/dev/null
   [ -s "$cache.tmp" ] && mv "$cache.tmp" "$cache" 2>/dev/null || rm -f "$cache.tmp" ;;
+
+dlstate)
+  fq=""; has_fp && fq=$(flatpak list --app --columns=application 2>/dev/null)
+  while IFS=$'\t' read -r id kind _ _ _ fp; do
+    case "$id" in ""|"#"*) continue ;; esac
+    if [ "$kind" = flatpakref ]; then printf '%s\n' "$fq" | grep -qxF -- "$fp" && s=1 || s=0
+    elif [ "$kind" = steam ]; then printf '%s\n' "$fq" | grep -qxF -- com.valvesoftware.Steam && s=1 || s=0
+    elif [ "$kind" = android ]; then [ -f /var/lib/waydroid/waydroid.cfg ] && s=1 || s=0
+    else [ -x "$DLROOT/$id/run" ] && s=1 || s=0; fi
+    printf 'dl\t%s\t%s\n' "$id" "$s"
+  done < "$DLTSV" ;;
 
 avail)
   # есть ли программа в репозиториях: src<TAB>id<TAB>1|0 ; если списка ещё нет (нет интернета) — считаем, что есть
@@ -224,6 +372,9 @@ install|remove|upgrade)
       flatpak uninstall -y --noninteractive "$id" >/dev/null || die "Не удалось удалить $id"
       flatpak uninstall -y --noninteractive --unused >/dev/null 2>&1 || true
     fi ;;
+  dl)
+    valid_dl "$id" || die "Неизвестная программа"
+    if [ "$cmd" = install ]; then dl_install "$id"; else echo "PROGRESS 30 Удаление…"; dl_remove "$id"; fi ;;
   *) die "Неизвестный источник" ;;
   esac
   echo "PROGRESS 100 Готово"; echo OK ;;
@@ -242,5 +393,5 @@ setup)
   flatpak update --appstream >/dev/null 2>&1 || true
   echo OK ;;
 
-*) echo "использование: ssabitov-pkg search|installed|updates|state|avail|install|remove|upgrade|setup"; exit 2 ;;
+*) echo "использование: ssabitov-pkg search|installed|updates|state|dlstate|avail|install|remove|upgrade|setup"; exit 2 ;;
 esac

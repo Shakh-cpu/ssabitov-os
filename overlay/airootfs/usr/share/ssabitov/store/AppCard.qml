@@ -74,7 +74,7 @@ Item {
             anchors { left: tile.right; leftMargin: 14; right: parent.right; rightMargin: c.app.top ? 66 : 16; top: tile.top; topMargin: 4 }
             spacing: 4
             Text { width: parent.width; elide: Text.ElideRight; text: c.app.name || ""; color: Sk.text; font.family: Sk.body; font.pixelSize: 16; font.weight: Font.ExtraBold }
-            Text { width: parent.width; elide: Text.ElideRight; text: (c.app.cat || "") + "  ·  " + (c.app.src === "flatpak" ? "Flathub" : c.app.src === "web" ? "Веб-приложение" : "Arch Linux"); color: Sk.faint; font.family: Sk.body; font.pixelSize: 11; font.weight: Font.DemiBold }
+            Text { width: parent.width; elide: Text.ElideRight; text: (c.app.cat || "") + "  ·  " + (c.app.src === "flatpak" ? "Flathub" : c.app.src === "web" ? "Веб-приложение" : c.app.steam ? "Steam" : c.app.src === "dl" ? "Сайт разработчика" : "Arch Linux"); color: Sk.faint; font.family: Sk.body; font.pixelSize: 11; font.weight: Font.DemiBold }
         }
         Text {
             x: 18; y: tile.y + tile.height + 12; width: parent.width - 36

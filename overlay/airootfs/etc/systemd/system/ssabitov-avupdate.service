@@ -9,5 +9,7 @@ Type=oneshot
 Nice=15
 IOSchedulingClass=idle
 ExecStartPre=/usr/bin/install -d -o clamav -g clamav /var/lib/clamav
-ExecStart=/usr/bin/freshclam --quiet --stdout
+ExecStart=/usr/bin/freshclam --config-file=/etc/ssabitov/freshclam.conf --quiet --stdout
 SuccessExitStatus=1
+# база скачана — запускаем защиту в реальном времени (если компьютер достаточно мощный)
+ExecStartPost=-/usr/bin/systemctl --no-block start ssabitov-clamd.service ssabitov-onaccess.service

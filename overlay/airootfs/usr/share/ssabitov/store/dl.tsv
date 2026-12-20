@@ -1,0 +1,12 @@
+# Ssabitov Store: программы, которых нет в Arch/Flathub — скачиваются с официальных сайтов разработчиков.
+# id<TAB>тип<TAB>источник<TAB>Java<TAB>имя<TAB>id Flatpak
+# типы: steam (id игры в Steam: ставит Steam, игру скачивает сам Steam) | jar (прямая ссылка) | ghjar | ghappimage (владелец/репозиторий#регулярка файла в последнем релизе GitHub) | flatpakref
+tlauncher	jar	https://tlauncher.org/jar	17	TLauncher	-
+sklauncher	jar	https://skmedix.pl/binaries/skl/3.2.18/SKlauncher-3.2.18.jar	17	SKlauncher	-
+hmcl	ghjar	HMCL-dev/HMCL#^HMCL-[0-9.]+\.jar$	17	HMCL	-
+freesm	ghappimage	FreesmTeam/FreesmLauncher#x86_64.*\.AppImage$	-	Freesm Launcher	-
+elyprism	ghappimage	ElyPrismLauncher/ElyPrismLauncher#x86_64.*\.AppImage$	-	ElyPrism Launcher	-
+fjord	flatpakref	https://unmojang.github.io/unmojang-flatpak/org.unmojang.FjordLauncher.flatpakref	-	Fjord Launcher	org.unmojang.FjordLauncher
+waydroid	android	-	-	Android (Waydroid)	-
+cs2	steam	730	-	Counter-Strike 2	-
+cs16	steam	10	-	Counter-Strike 1.6	-

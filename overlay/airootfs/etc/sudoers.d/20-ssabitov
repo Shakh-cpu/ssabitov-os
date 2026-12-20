@@ -6,7 +6,7 @@ Cmnd_Alias SSABITOV_SAFE = /usr/local/bin/ssabitov-root realname *, /usr/local/b
     /usr/local/bin/ssabitov-root governor *, /usr/local/bin/ssabitov-root autoupdate status, /usr/local/bin/ssabitov-root autoupdate on, /usr/local/bin/ssabitov-root autoupdate now, /usr/local/bin/ssabitov-root clean-cache, \
     /usr/local/bin/ssabitov-root gamemode on, /usr/local/bin/ssabitov-root gamemode off, /usr/local/bin/ssabitov-root luks-status, \
     /usr/local/bin/ssabitov-face remove, /usr/local/bin/ssabitov-pkg setup, \
-    /usr/local/bin/ssabitov-root guard status, /usr/local/bin/ssabitov-root guard on, /usr/local/bin/ssabitov-root scan-downloads, \
+    /usr/local/bin/ssabitov-root guard status, /usr/local/bin/ssabitov-root guard on, /usr/local/bin/ssabitov-root guard rt status, /usr/local/bin/ssabitov-root guard rt on, /usr/local/bin/ssabitov-root guard fullscan, /usr/local/bin/ssabitov-root guard qlist, /usr/local/bin/ssabitov-root guard qclear, /usr/local/bin/ssabitov-root scan-downloads, \
     /usr/local/bin/ssabitov-root avupdate, /usr/local/bin/ssabitov-root dns status, /usr/local/bin/ssabitov-root dns on, \
     /usr/local/bin/ssabitov-root drivers status
 %wheel ALL=(root) NOPASSWD: SSABITOV_SAFE

@@ -31,9 +31,13 @@ guard)
     # Защитник: майнеры + антивирус для загрузок
     case "$arg" in
     status) /usr/local/bin/ssabitov-guard status ;;
+    rt) case "${3:-}" in status|on|off) /usr/local/bin/ssabitov-guard rt "$3" ;; *) die "status|on|off" ;; esac ;;
+    fullscan) /usr/local/bin/ssabitov-guard fullscan ;;
+    qlist) /usr/local/bin/ssabitov-guard qlist ;;
+    qclear) /usr/local/bin/ssabitov-guard qclear ;;
     on)  rm -f /etc/ssabitov/guard.off; systemctl enable --now ssabitov-guard >/dev/null 2>&1; echo on ;;
     off) mkdir -p /etc/ssabitov; touch /etc/ssabitov/guard.off; echo off ;;
-    *) die "status|on|off" ;; esac ;;
+    *) die "status|on|off|rt|fullscan|qlist|qclear" ;; esac ;;
 scan-downloads)
     # ручная проверка «Загрузок» и «Рабочего стола» пользователя
     for d in "/home/$user/Downloads" "/home/$user/Загрузки" "/home/$user/Desktop" "/home/$user/Рабочий стол"; do

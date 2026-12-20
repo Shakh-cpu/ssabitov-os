@@ -292,3 +292,25 @@ Windows	flatpak	io.github.fastrizwaan.WineZGUI	WineZGUI	Простой запу�
 Утилиты	flatpak	org.gnome.Connections	Подключения	Удалённый рабочий стол (RDP, VNC)	org.gnome.Connections	#3584e4
 Утилиты	flatpak	com.github.zocker_160.SyncThingy	SyncThingy	Синхронизация файлов между устройствами	com.github.zocker_160.SyncThingy	#0891d1
 Утилиты	flatpak	com.github.unrud.VideoDownloader	Video Downloader	Скачать видео с сайтов	com.github.unrud.VideoDownloader	#c01c28
+Игры	dl	tlauncher	TLauncher	Minecraft: оффлайн-режим без покупки, скины, моды, все версии	tlauncher	#3d8c40	top
+Игры	dl	sklauncher	SKlauncher	Minecraft: оффлайн-режим, скины, Fabric и Forge в один клик	sklauncher	#2a7de1	top
+Игры	flatpak	ch.tlaun.TL	Legacy Launcher	Minecraft: простой лаунчер, оффлайн-режим, Forge, Fabric, Optifine	minecraft	#8a5a2b	top
+Игры	dl	hmcl	HMCL	Hello Minecraft Launcher: моды, сборки, оффлайн-аккаунт	hmcl	#e8a33d
+Игры	dl	freesm	Freesm Launcher	Форк Prism: оффлайн-аккаунты без лицензии, сборки модов	prismlauncher	#5b6dd6
+Игры	dl	elyprism	ElyPrism Launcher	Форк Prism: аккаунты Ely.by и оффлайн-режим	prismlauncher	#c7792b
+Игры	dl	fjord	Fjord Launcher	Форк Prism: свои серверы авторизации и оффлайн-режим	prismlauncher	#3b9fc4
+Игры	flatpak	app.xmcl.voxelum	X Minecraft Launcher	Современный лаунчер Minecraft: моды, сборки, сервера	minecraft	#4aa86b
+Игры	flatpak	org.polymc.PolyMC	PolyMC	Лаунчер Minecraft: много сборок, оффлайн-аккаунт	minecraft	#3f7fbf
+Игры	flatpak	com.moulberry.PandoraLauncher	Pandora Launcher	Лёгкий быстрый лаунчер Minecraft	minecraft	#7a4fbf
+Игры	flatpak	net.labymod.LabyMod	LabyMod Launcher	Minecraft-клиент LabyMod: моды, скины, плащи	minecraft	#2aa6b8
+Игры	flatpak	page.codeberg.JakobDev.jdMinecraftLauncher	jdMinecraftLauncher	Лаунчер Minecraft в классическом виде	minecraft	#6b8e23
+Игры	flatpak	com.overwolf.curseforge	CurseForge	Моды и сборки Minecraft с CurseForge	curseforge	#f16436
+Игры	flatpak	dev.ftb.ftb-app	FTB App	Готовые тяжёлые сборки модов Minecraft	minecraft	#2d6cdf
+Эмуляторы	dl	waydroid	Android (Waydroid)	Приложения и игры Android прямо в системе: быстрее и легче BlueStacks, LDPlayer и MEmu	waydroid	#3ddc84	top
+Эмуляторы	pacman	scrcpy	scrcpy	Экран телефона Android на компьютере: управление мышью	scrcpy	#3ddc84
+Эмуляторы	flatpak	net.kuribo64.melonDS	melonDS	Nintendo DS: очень лёгкий и точный	melonds	#c9302c
+Эмуляторы	pacman	dosbox-staging	DOSBox Staging	Старые игры и программы для MS-DOS	dosbox	#444444
+Эмуляторы	pacman	fceux	FCEUX	NES / Dendy: самый лёгкий эмулятор	fceux	#8a2be2
+Эмуляторы	pacman	mednafen	Mednafen	Много консолей в одном лёгком эмуляторе	mednafen	#555555
+Игры	dl	cs2	Counter-Strike 2	Бесплатный шутер от Valve. Нужен аккаунт Steam. Для слабых ПК — низкие настройки	steam_icon_730	#f0a020	top
+Игры	dl	cs16	Counter-Strike 1.6	Классика 2003 года: идёт на любом ноутбуке. Нужен аккаунт Steam (игра там платная)	steam_icon_10	#4a5a3a	top

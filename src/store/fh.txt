@@ -87,3 +87,16 @@ nextcloud-client com.nextcloud.desktopclient.nextcloud
 cpu-x io.github.thetumultuousunicornofdarkness.cpu-x
 pavucontrol org.pulseaudio.pavucontrol
 gparted org.gnome.GParted
+kate org.kde.kate
+ark org.kde.ark
+elisa org.kde.elisa
+falkon org.kde.falkon
+qutebrowser org.qutebrowser.qutebrowser
+audacious org.atheme.audacious
+smplayer info.smplayer.SMPlayer
+gthumb org.gnome.gThumb
+emacs org.gnu.emacs
+gnome-builder org.gnome.Builder
+neovide dev.neovide.neovide
+dosbox-staging io.github.dosbox-staging
+fceux net.fceux.fceux

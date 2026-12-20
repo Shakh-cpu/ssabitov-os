@@ -1,0 +1,15 @@
+[Unit]
+Description=Защитник Ssabitov: проверка файлов в момент открытия (clamonacc)
+Requires=ssabitov-clamd.service
+After=ssabitov-clamd.service
+BindsTo=ssabitov-clamd.service
+
+[Service]
+ExecStartPre=/bin/sh -c 'for i in $(seq 1 120); do [ -S /run/clamav/clamd.sock ] && exit 0; sleep 2; done; exit 1'
+ExecStart=/usr/bin/clamonacc --foreground --fdpass --move=/var/lib/ssabitov/quarantine/onaccess -c /run/ssabitov/clamd.conf
+Restart=on-failure
+RestartSec=15
+Nice=10
+
+[Install]
+WantedBy=multi-user.target
