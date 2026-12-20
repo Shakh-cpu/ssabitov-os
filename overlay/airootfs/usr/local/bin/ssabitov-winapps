@@ -1,0 +1,42 @@
+#!/bin/bash
+# =====================================================================
+#  ssabitov-winapps — Windows-программы для Ssabitov Store
+#    files      — установщики .exe/.msi в Загрузках и на Рабочем столе
+#                 (путь<TAB>размер МБ<TAB>дата)
+#    installed  — установленные через Wine программы (имя<TAB>ярлык .lnk)
+#    pin ЯРЛЫК "Имя" — добавить программу в Launchpad
+# =====================================================================
+set -u
+pfx="$HOME/.local/share/ssabitov/wine"
+case "${1:-}" in
+files)
+  for d in "$HOME/Downloads" "$HOME/Загрузки" "$HOME/Desktop" "$HOME/Рабочий стол" "$HOME"; do
+    [ -d "$d" ] || continue
+    depth=2; [ "$d" = "$HOME" ] && depth=1
+    find "$d" -maxdepth "$depth" -type f \( -iname '*.exe' -o -iname '*.msi' \) -printf '%T@\t%p\t%s\n' 2>/dev/null
+  done | sort -rn | awk -F'\t' '!seen[$2]++ { printf "%s\t%.1f\t%s\n", $2, $3/1048576, strftime("%d.%m.%Y", $1) }' | head -n 60 ;;
+installed)
+  [ -d "$pfx/drive_c" ] || exit 0
+  find "$pfx/drive_c/ProgramData/Microsoft/Windows/Start Menu" "$pfx/drive_c/users" -iname '*.lnk' 2>/dev/null \
+    | grep -v -i -E 'uninstall|удал|readme|help|справк|website|сайт' \
+    | while IFS= read -r l; do n=$(basename "$l"); printf '%s\t%s\n' "${n%.*}" "$l"; done | sort -u -t$'\t' -k1,1 | head -n 80 ;;
+pin)
+  lnk=${2:-}; name=${3:-}
+  [ -f "$lnk" ] || exit 1
+  case "$lnk" in "$pfx"/*) ;; *) exit 1 ;; esac
+  slug=$(printf '%s' "$name" | tr -c 'A-Za-z0-9' '-' | tr A-Z a-z | sed 's/--*/-/g; s/^-//; s/-$//' | cut -c1-40)
+  [ -n "$slug" ] || slug=app
+  mkdir -p "$HOME/.local/share/applications"
+  q=$(printf '%s' "$lnk" | sed 's/["`$\\]/\\&/g')
+  cat > "$HOME/.local/share/applications/winapp-$slug.desktop" <<EOT
+[Desktop Entry]
+Type=Application
+Name=${name//$'\n'/ }
+Comment=Windows-программа (Wine)
+Exec=/usr/local/bin/ssabitov-wine "$q"
+Icon=/usr/share/ssabitov/apps/wine.svg
+Categories=Wine;
+EOT
+  echo OK ;;
+*) echo "использование: ssabitov-winapps files|installed|pin"; exit 1 ;;
+esac

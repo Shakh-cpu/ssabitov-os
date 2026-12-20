@@ -94,3 +94,10 @@ satty
 flatpak
 python-opencv
 python-numpy
+# 2.3: защита (антивирус для загрузок), питание (аккуратное выключение при разряде),
+#      свежие драйверы и прошивки
+clamav
+upower
+fwupd
+intel-media-driver
+sof-firmware

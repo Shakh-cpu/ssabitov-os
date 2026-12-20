@@ -1,0 +1,99 @@
+ИИ	claude	Claude	ИИ-помощник от Anthropic: тексты, код, учёба	https://claude.ai	lobe:claude	#d97757	#ffffff	top
+ИИ	chatgpt	ChatGPT	Чат-бот от OpenAI	https://chatgpt.com	lobe:openai	#0d0d0d	#ffffff	top
+ИИ	gemini	Gemini	ИИ-помощник от Google	https://gemini.google.com	lobe:gemini-color	#ffffff	-	top
+ИИ	copilot	Microsoft Copilot	ИИ-помощник от Microsoft	https://copilot.microsoft.com	lobe:copilot-color	#ffffff	-
+ИИ	deepseek	DeepSeek	Бесплатная сильная нейросеть	https://chat.deepseek.com	lobe:deepseek-color	#ffffff	-	top
+ИИ	perplexity	Perplexity	Поиск с ИИ и ссылками на источники	https://www.perplexity.ai	lobe:perplexity	#1f6f78	#ffffff
+ИИ	grok	Grok	ИИ от xAI	https://grok.com	lobe:grok	#000000	#ffffff
+ИИ	mistral	Le Chat	ИИ-помощник Mistral	https://chat.mistral.ai	lobe:mistral-color	#ffffff	-
+ИИ	qwen	Qwen Chat	Нейросеть Qwen от Alibaba	https://chat.qwen.ai	lobe:qwen-color	#ffffff	-
+ИИ	kimi	Kimi	ИИ-помощник Kimi	https://www.kimi.com	lobe:kimi-color	#ffffff	-
+ИИ	metaai	Meta AI	ИИ-помощник Meta	https://www.meta.ai	lobe:metaai-color	#ffffff	-
+ИИ	notebooklm	NotebookLM	Конспекты и подкасты из ваших документов	https://notebooklm.google.com	lobe:notebooklm	#1a1a1a	#ffffff
+ИИ	poe	Poe	Много нейросетей в одном чате	https://poe.com	lobe:poe-color	#ffffff	-
+ИИ	alice	Алиса	ИИ-помощник Яндекса	https://alice.yandex.ru	lobe:yandex	#fc3f1d	#ffffff
+ИИ	huggingchat	HuggingChat	Открытые нейросети в чате	https://huggingface.co/chat	si:huggingface	#ffd21e	#1a1a1a
+Офис	word	Word	Microsoft Word в браузере (бесплатно с аккаунтом Microsoft)	https://www.office.com/launch/word	vsi:file_type_word	#ffffff	-	top
+Офис	excel	Excel	Microsoft Excel в браузере	https://www.office.com/launch/excel	vsi:file_type_excel	#ffffff	-	top
+Офис	powerpoint	PowerPoint	Microsoft PowerPoint в браузере	https://www.office.com/launch/powerpoint	vsi:file_type_powerpoint	#ffffff	-	top
+Офис	outlook	Outlook	Почта Microsoft	https://outlook.live.com/mail	vsi:file_type_outlook	#ffffff	-
+Офис	onedrive	OneDrive	Облако Microsoft	https://onedrive.live.com	si10:microsoftonedrive	#0078d4	#ffffff
+Офис	gdocs	Google Документы	Тексты онлайн с совместной работой	https://docs.google.com/document	si:googledocs	#4285f4	#ffffff
+Офис	gsheets	Google Таблицы	Таблицы онлайн	https://docs.google.com/spreadsheets	si:googlesheets	#34a853	#ffffff
+Офис	gslides	Google Презентации	Презентации онлайн	https://docs.google.com/presentation	si:googleslides	#fbbc04	#ffffff
+Офис	gdrive	Google Диск	Облако Google	https://drive.google.com	si:googledrive	#1fa463	#ffffff
+Офис	notion	Notion	Заметки, задачи и базы знаний	https://www.notion.so	si:notion	#ffffff	#111111
+Офис	canva	Canva	Дизайн презентаций, постов и открыток	https://www.canva.com	si10:canva	#00c4cc	#ffffff	top
+Офис	gtranslate	Google Переводчик	Перевод текстов и сайтов	https://translate.google.com	si:googletranslate	#4285f4	#ffffff
+Общение	gmail	Gmail	Почта Google	https://mail.google.com	si:gmail	#ea4335	#ffffff
+Общение	whatsappweb	WhatsApp Web	WhatsApp в отдельном окне	https://web.whatsapp.com	si:whatsapp	#25d366	#ffffff
+Общение	teams	Teams (веб)	Microsoft Teams в браузере	https://teams.live.com	si10:microsoftteams	#6264a7	#ffffff
+Общение	gmeet	Google Meet	Видеовстречи Google	https://meet.google.com	si:googlemeet	#00897b	#ffffff
+Общение	vk	ВКонтакте	Соцсеть ВК	https://vk.com	si:vk	#0077ff	#ffffff
+Общение	instagram	Instagram	Фото и истории	https://www.instagram.com	si:instagram	#e4405f	#ffffff
+Общение	x	X (Twitter)	Новости и посты	https://x.com	si:x	#000000	#ffffff
+Мультимедиа	youtube	YouTube	Видео в отдельном окне	https://www.youtube.com	si:youtube	#ff0000	#ffffff	top
+Мультимедиа	ytmusic	YouTube Music	Музыка от YouTube	https://music.youtube.com	si:youtubemusic	#ff0000	#ffffff
+Мультимедиа	tiktok	TikTok	Короткие видео	https://www.tiktok.com	si:tiktok	#000000	#ffffff
+ИИ	midjourney	Midjourney	Нейросеть для красивых картинок	https://www.midjourney.com	lobe:midjourney	#000000	#ffffff
+ИИ	suno	Suno	Песни нейросетью по описанию	https://suno.com	lobe:suno	#000000	#ffffff
+ИИ	udio	Udio	Музыка нейросетью	https://www.udio.com	lobe:udio-color	#ffffff	-
+ИИ	elevenlabs	ElevenLabs	Озвучка текста реалистичными голосами	https://elevenlabs.io	lobe:elevenlabs	#000000	#ffffff
+ИИ	runway	Runway	Видео нейросетью	https://runwayml.com	lobe:runway	#000000	#ffffff
+ИИ	kling	Kling AI	Видео нейросетью	https://klingai.com	lobe:kling-color	#ffffff	-
+ИИ	hailuo	Hailuo AI	Видео из текста и фото	https://hailuoai.video	lobe:hailuo-color	#ffffff	-
+ИИ	luma	Luma Dream Machine	Видео и 3D нейросетью	https://lumalabs.ai/dream-machine	lobe:luma-color	#111111	-
+ИИ	ideogram	Ideogram	Картинки с красивыми надписями	https://ideogram.ai	lobe:ideogram	#000000	#ffffff
+ИИ	krea	Krea	Генерация и улучшение картинок	https://www.krea.ai	lobe:krea	#000000	#ffffff
+ИИ	pika	Pika	Видео нейросетью	https://pika.art	lobe:pika	#000000	#ffffff
+ИИ	sora	Sora	Видео от OpenAI	https://sora.com	lobe:sora-color	#ffffff	-
+ИИ	ghcopilot	GitHub Copilot	ИИ-помощник для программиста	https://github.com/copilot	lobe:githubcopilot	#24292f	#ffffff
+ИИ	lovable	Lovable	Сайты и приложения по описанию	https://lovable.dev	lobe:lovable-color	#ffffff	-
+ИИ	v0	v0	Интерфейсы и сайты нейросетью от Vercel	https://v0.dev	lobe:v0	#000000	#ffffff
+ИИ	manus	Manus	ИИ-агент, который делает задачи сам	https://manus.im	lobe:manus	#ffffff	#111111
+ИИ	phind	Phind	ИИ-поиск для программистов	https://www.phind.com	lobe:phind	#000000	#ffffff
+ИИ	doubao	Doubao	ИИ-помощник от ByteDance	https://www.doubao.com	lobe:doubao-color	#ffffff	-
+ИИ	chatglm	ChatGLM	ИИ-помощник Zhipu	https://chatglm.cn	lobe:chatglm-color	#ffffff	-
+ИИ	minimax	MiniMax	Чат и генерация от MiniMax	https://chat.minimax.io	lobe:minimax-color	#ffffff	-
+ИИ	openrouter	OpenRouter	Сотни нейросетей через один сайт	https://openrouter.ai	lobe:openrouter	#000000	#ffffff
+Учёба	duolingo	Duolingo	Иностранные языки играючи	https://www.duolingo.com	si:duolingo	#58cc02	#ffffff	top
+Учёба	khan	Khan Academy	Бесплатные уроки по всем предметам	https://www.khanacademy.org	si:khanacademy	#14bf96	#ffffff
+Учёба	coursera	Coursera	Курсы университетов мира	https://www.coursera.org	si:coursera	#0056d2	#ffffff
+Учёба	udemy	Udemy	Видеокурсы по профессиям	https://www.udemy.com	si:udemy	#a435f0	#ffffff
+Учёба	quizlet	Quizlet	Карточки для запоминания	https://quizlet.com	si:quizlet	#4255ff	#ffffff
+Учёба	wikipedia	Википедия	Свободная энциклопедия	https://ru.wikipedia.org	si:wikipedia	#ffffff	#111111
+Учёба	classroom	Google Класс	Задания и курсы от учителя	https://classroom.google.com	si:googleclassroom	#0f9d58	#ffffff
+Учёба	leetcode	LeetCode	Задачи по программированию	https://leetcode.com	si:leetcode	#ffa116	#111111
+Учёба	kaggle	Kaggle	Данные и машинное обучение	https://www.kaggle.com	si:kaggle	#20beff	#ffffff
+Мультимедиа	netflix	Netflix	Фильмы и сериалы	https://www.netflix.com	si:netflix	#000000	#e50914
+Мультимедиа	twitch	Twitch	Стримы игр	https://www.twitch.tv	si:twitch	#9146ff	#ffffff	top
+Мультимедиа	soundcloud	SoundCloud	Музыка и новые артисты	https://soundcloud.com	si:soundcloud	#ff5500	#ffffff
+Мультимедиа	deezer	Deezer	Стриминг музыки	https://www.deezer.com	si:deezer	#a238ff	#ffffff
+Общение	telegramweb	Telegram Web	Telegram в браузере	https://web.telegram.org	si:telegram	#26a5e4	#ffffff
+Общение	discordweb	Discord (веб)	Discord без установки	https://discord.com/app	si:discord	#5865f2	#ffffff
+Общение	facebook	Facebook	Соцсеть Facebook	https://www.facebook.com	si:facebook	#0866ff	#ffffff
+Общение	messenger	Messenger	Чаты Facebook	https://www.messenger.com	si:messenger	#0099ff	#ffffff
+Общение	reddit	Reddit	Сообщества по интересам	https://www.reddit.com	si:reddit	#ff4500	#ffffff
+Общение	pinterest	Pinterest	Идеи и вдохновение	https://www.pinterest.com	si:pinterest	#bd081c	#ffffff
+Общение	threads	Threads	Соцсеть от Instagram	https://www.threads.com	si:threads	#000000	#ffffff
+Общение	snapchat	Snapchat	Снапы и истории	https://web.snapchat.com	si:snapchat	#fffc00	#111111
+Офис	trello	Trello	Доски задач для команды	https://trello.com	si:trello	#0052cc	#ffffff
+Офис	miro	Miro	Онлайн-доска для идей	https://miro.com	si:miro	#ffd02f	#111111
+Офис	gcalendar	Google Календарь	Встречи и напоминания	https://calendar.google.com	si:googlecalendar	#4285f4	#ffffff
+Офис	gkeep	Google Keep	Быстрые заметки	https://keep.google.com	si:googlekeep	#fbbc04	#ffffff
+Офис	gphotos	Google Фото	Фото в облаке	https://photos.google.com	si:googlephotos	#ffffff	#4285f4
+Офис	protonmail	Proton Mail	Зашифрованная почта	https://mail.proton.me	si:protonmail	#6d4aff	#ffffff
+Офис	mega	MEGA	Облако на 20 ГБ бесплатно	https://mega.io	si:mega	#d9272e	#ffffff
+Офис	icloud	iCloud	Фото и заметки с iPhone	https://www.icloud.com	si:icloud	#3693f3	#ffffff
+Графика	photopea	Photopea	Фотошоп прямо в браузере	https://www.photopea.com	si:photopea	#18a497	#ffffff	top
+Графика	pixlr	Pixlr	Быстрая правка фото онлайн	https://pixlr.com	si:pixlr	#3ebbdf	#ffffff
+Графика	excalidraw	Excalidraw	Рисованные схемы и доска	https://excalidraw.com	si:excalidraw	#6965db	#ffffff
+Разработка	github	GitHub	Код и проекты	https://github.com	si:github	#181717	#ffffff
+Разработка	gitlab	GitLab	Код и CI	https://gitlab.com	si:gitlab	#fc6d26	#ffffff
+Разработка	stackoverflow	Stack Overflow	Ответы на вопросы по коду	https://stackoverflow.com	si:stackoverflow	#f58025	#ffffff
+Разработка	replit	Replit	Программирование в браузере	https://replit.com	lobe:replit-color	#ffffff	-
+Интернет	gmaps	Google Карты	Карты и маршруты	https://maps.google.com	si:googlemaps	#ffffff	#34a853
+Интернет	gearth	Google Планета Земля	3D-глобус	https://earth.google.com/web	si:googleearth	#4285f4	#ffffff
+Интернет	osm	OpenStreetMap	Свободная карта мира	https://www.openstreetmap.org	si:openstreetmap	#7ebc6f	#ffffff
+Игры	chesscom	Chess.com	Шахматы онлайн	https://www.chess.com	si:chessdotcom	#81b64c	#ffffff
+Игры	lichess	Lichess	Бесплатные шахматы без рекламы	https://lichess.org	si:lichess	#ffffff	#111111

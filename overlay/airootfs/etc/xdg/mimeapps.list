@@ -5,6 +5,7 @@ application/x-bat=ssabitov-wine.desktop
 application/x-ms-dos-executable=ssabitov-wine.desktop
 application/x-msdownload=ssabitov-wine.desktop
 application/x-msi=ssabitov-wine.desktop
+application/x-ms-shortcut=ssabitov-wine.desktop
 application/xhtml+xml=light.desktop;
 audio/aac=ssabitov-music.desktop
 audio/flac=ssabitov-music.desktop

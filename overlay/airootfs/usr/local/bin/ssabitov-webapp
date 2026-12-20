@@ -1,0 +1,56 @@
+#!/bin/bash
+# =====================================================================
+#  ssabitov-webapp — сайты как отдельные программы (Claude, ChatGPT,
+#  Word, Excel, YouTube…): своё окно, свой значок в Launchpad и доке.
+#    ssabitov-webapp install ID "Имя" URL      — добавить в Launchpad
+#    ssabitov-webapp remove ID                  — убрать
+#    ssabitov-webapp list                       — установленные (ID)
+#    ssabitov-webapp open URL [ID]              — открыть окном
+#  Окно открывается в режиме «приложения» (без вкладок и адресной строки)
+#  в Chrome / Chromium / Brave / Edge / Яндексе, если один из них стоит;
+#  иначе — во встроенном браузере Light.
+# =====================================================================
+set -u
+D="$HOME/.local/share/applications"
+ICONS=/usr/share/ssabitov/store/web
+ok_id() { [[ "$1" =~ ^[a-z0-9][a-z0-9_-]{0,40}$ ]]; }
+case "${1:-}" in
+install)
+  id=${2:-}; name=${3:-}; url=${4:-}
+  ok_id "$id" || { echo "ERROR неверный id"; exit 2; }
+  [[ "$url" =~ ^https://[A-Za-z0-9./?=_%:#\&-]+$ ]] || { echo "ERROR неверный адрес"; exit 2; }
+  name=${name//$'\n'/ }
+  mkdir -p "$D"
+  cat > "$D/webapp-$id.desktop" <<EOT
+[Desktop Entry]
+Type=Application
+Name=$name
+Comment=Веб-приложение · $url
+Exec=/usr/local/bin/ssabitov-webapp open $url $id
+Icon=$ICONS/$id.svg
+Categories=Network;WebApp;
+StartupWMClass=webapp-$id
+X-Ssabitov-WebApp=$id
+EOT
+  echo OK ;;
+remove)
+  ok_id "${2:-}" || exit 2
+  rm -f "$D/webapp-$2.desktop"; echo OK ;;
+list)
+  for f in "$D"/webapp-*.desktop; do [ -f "$f" ] && { f=${f##*/webapp-}; echo "${f%.desktop}"; }; done ;;
+open)
+  url=${2:-}; id=${3:-web}
+  [[ "$url" =~ ^https:// ]] || exit 2
+  prof="$HOME/.local/share/ssabitov-webapps"
+  for c in chromium google-chrome-stable brave brave-browser microsoft-edge-stable vivaldi-stable yandex-browser; do
+    command -v "$c" >/dev/null && exec "$c" --app="$url" --class="webapp-$id" --ozone-platform-hint=auto
+  done
+  if command -v flatpak >/dev/null; then
+    have=$(flatpak list --app --columns=application 2>/dev/null)
+    for f in com.google.Chrome org.chromium.Chromium com.brave.Browser com.microsoft.Edge ru.yandex.Browser com.vivaldi.Vivaldi io.github.ungoogled_software.ungoogled_chromium; do
+      printf '%s\n' "$have" | grep -qx "$f" && exec flatpak run "$f" --app="$url" --class="webapp-$id"
+    done
+  fi
+  exec ssabitov-browser "$url" ;;
+*) echo "использование: ssabitov-webapp install|remove|list|open"; exit 1 ;;
+esac

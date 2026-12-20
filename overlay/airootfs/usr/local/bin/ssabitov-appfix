@@ -68,23 +68,27 @@ for b in "${browsers[@]}"; do
   for p in "$dir"/Profile\ *; do [ -d "$p" ] && set_pref "$p/Preferences"; done
 done
 
-# VS Code: системная рамка вместо своей
-for c in "$H/.config/Code/User" "$H/.config/Code - OSS/User" "$H/.var/app/com.visualstudio.code/config/Code/User" "$H/.var/app/com.vscodium.codium/config/VSCodium/User"; do
-  base=${c%/User}
+# VS Code / VSCodium: открываться «с чистого листа» — без приветствия, обучающих вкладок,
+# окна «предупреждение Flatpak» при первом запуске и без телеметрии; рамка окна — системная.
+code_defaults='{"window.titleBarStyle":"native","workbench.startupEditor":"none","workbench.welcomePage.walkthroughs.openOnInstall":false,"workbench.tips.enabled":false,"telemetry.telemetryLevel":"off","update.mode":"none","extensions.ignoreRecommendations":true,"security.workspace.trust.startupPrompt":"never"}'
+for c in "$H/.config/Code/User" "$H/.config/Code - OSS/User" "$H/.config/VSCodium/User" \
+         "$H/.var/app/com.visualstudio.code/config/Code/User" "$H/.var/app/com.vscodium.codium/config/VSCodium/User"; do
   case "$c" in
-    *com.visualstudio.code*) installed "" com.visualstudio.code || [ -d "$base" ] || continue ;;
-    *com.vscodium.codium*)   installed "" com.vscodium.codium || [ -d "$base" ] || continue ;;
-    *"Code - OSS"*)          installed code "" || [ -d "$base" ] || continue ;;
-    *)                       [ -d "$base" ] || continue ;;
+    *com.visualstudio.code*) installed "" com.visualstudio.code || continue
+       mkdir -p "$H/.var/app/com.visualstudio.code/config"; : > "$H/.var/app/com.visualstudio.code/config/flatpak-vscode-first-run" ;;
+    *com.vscodium.codium*)   installed "" com.vscodium.codium || continue
+       mkdir -p "$H/.var/app/com.vscodium.codium/config"; : > "$H/.var/app/com.vscodium.codium/config/flatpak-vscodium-first-run" ;;
+    *"Code - OSS"*)          installed code "" || [ -d "${c%/User}" ] || continue ;;
+    *VSCodium/User)          installed codium "" || [ -d "${c%/User}" ] || continue ;;
+    *)                       [ -d "${c%/User}" ] || continue ;;
   esac
   f="$c/settings.json"
   if [ -s "$f" ]; then
-    # settings.json может содержать комментарии — тогда jq не справится, и файл не трогаем
-    v=$(jq -r '."window.titleBarStyle" // "unset"' "$f" 2>/dev/null) || continue
-    [ "$v" = unset ] || continue
-    jq '. + {"window.titleBarStyle": "native"}' "$f" > "$f.ssb" 2>/dev/null && mv "$f.ssb" "$f" || rm -f "$f.ssb"
+    # свои настройки пользователя не трогаем: добавляем только отсутствующие ключи
+    # (settings.json с комментариями jq не прочитает — тогда файл оставляем как есть)
+    jq --argjson d "$code_defaults" '$d + .' "$f" > "$f.ssb" 2>/dev/null && mv "$f.ssb" "$f" || rm -f "$f.ssb"
   else
-    mkdir -p "$c"; printf '{\n  "window.titleBarStyle": "native"\n}\n' > "$f"
+    mkdir -p "$c"; printf '%s\n' "$code_defaults" | jq . > "$f"
   fi
 done
 exit 0

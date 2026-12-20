@@ -1,0 +1,67 @@
+#!/bin/bash
+# =====================================================================
+#  ssabitov-drivers — самые свежие драйверы для этого компьютера
+#    status            — что за железо и какие драйверы стоят/нужны
+#    install [--quiet] — поставить недостающие (нужен root и интернет)
+#
+#  Ssabitov основан на Arch Linux: ядро, Mesa (Intel/AMD), прошивки
+#  и микрокод обновляются вместе с системой — всегда новейшие версии.
+#  Этот помощник добавляет то, что зависит от конкретного железа:
+#   • NVIDIA GTX 16xx / RTX 20xx и новее → nvidia-open (официальный)
+#   • Intel видео → аппаратное ускорение видео (intel-media-driver)
+#   • AMD/Intel   → Vulkan для игр (уже в системе)
+#   • звук ноутбуков Intel (SOF) → sof-firmware
+#   • процессор → микрокод intel-ucode / amd-ucode
+#   • прошивки устройств (BIOS, SSD, тачпад) → fwupd (обновлять вручную)
+# =====================================================================
+set -u
+PATH=/usr/bin:/usr/sbin:/bin
+q=0; [ "${2:-}" = --quiet ] && q=1
+say() { [ $q = 1 ] || echo "$*"; }
+
+gpu=$(lspci -nn 2>/dev/null | grep -Ei 'vga|3d|display')
+cpu=$(grep -m1 vendor_id /proc/cpuinfo | awk '{print $3}')
+need=()
+has() { pacman -Q "$1" >/dev/null 2>&1; }
+want() { has "$1" || need+=("$1"); }
+
+# ---- NVIDIA: открытый официальный драйвер для Turing (2018) и новее ----
+nv_ids=$(printf '%s\n' "$gpu" | grep -i nvidia | grep -oE '\[10de:[0-9a-f]{4}\]' | grep -oE '[0-9a-f]{4}\]' | tr -d ']')
+for id in $nv_ids; do
+  if [ $((16#$id)) -ge $((16#1e00)) ]; then
+    want nvidia-open; want nvidia-utils; want nvidia-settings
+  else
+    say "NVIDIA $id: старая видеокарта — используется встроенный драйвер nouveau"
+  fi
+done
+# ---- Intel видео: ускорение видео (YouTube, фильмы — меньше нагрузка и нагрев) ----
+printf '%s\n' "$gpu" | grep -qi intel && { want intel-media-driver; want vulkan-intel; }
+printf '%s\n' "$gpu" | grep -qiE 'amd|ati|radeon' && want vulkan-radeon
+# ---- звук ноутбуков на Intel (Sound Open Firmware) ----
+lspci 2>/dev/null | grep -qi 'audio.*intel' && want sof-firmware
+# ---- микрокод процессора (исправления ошибок и уязвимостей процессора) ----
+case "$cpu" in GenuineIntel) want intel-ucode ;; AuthenticAMD) want amd-ucode ;; esac
+want linux-firmware
+want fwupd
+
+case "${1:-status}" in
+status)
+  printf 'gpu\t%s\n' "$(printf '%s\n' "$gpu" | sed -E 's/^[^:]*: //; s/ \[[0-9a-f:]{9}\]//; s/ \(rev [0-9a-f]+\)//' | head -n 3 | paste -sd ';')"
+  printf 'cpu\t%s\n' "$(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2 | sed 's/^ //')"
+  printf 'kernel\t%s\n' "$(uname -r)"
+  printf 'mesa\t%s\n' "$(pacman -Q mesa 2>/dev/null | awk '{print $2}')"
+  printf 'need\t%s\n' "${need[*]:-}" ;;
+install)
+  [ "$(id -u)" = 0 ] || { echo "Нужны права администратора"; exit 1; }
+  if [ ${#need[@]} -eq 0 ]; then say "Все драйверы уже стоят"; echo OK; exit 0; fi
+  say "Ставлю: ${need[*]}"
+  pacman -Sy --noconfirm --needed "${need[@]}" || { echo "ERROR нет интернета или пакет недоступен"; exit 1; }
+  if printf '%s\n' "${need[@]}" | grep -q '^nvidia'; then
+    # NVIDIA: ранняя загрузка драйвера — плавная картинка с самого старта
+    grep -q 'nvidia' /etc/mkinitcpio.conf || sed -i 's/^MODULES=(\(.*\))/MODULES=(\1 nvidia nvidia_modeset nvidia_uvm nvidia_drm)/' /etc/mkinitcpio.conf
+    mkinitcpio -P >/dev/null 2>&1 || true
+    touch /var/lib/ssabitov/reboot-required 2>/dev/null
+  fi
+  echo OK ;;
+*) echo "использование: ssabitov-drivers status|install"; exit 1 ;;
+esac

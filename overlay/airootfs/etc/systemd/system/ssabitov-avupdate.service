@@ -1,0 +1,13 @@
+[Unit]
+Description=Защитник Ssabitov: свежая антивирусная база ClamAV
+Wants=network-online.target
+After=network-online.target
+ConditionPathIsDirectory=!/run/archiso
+
+[Service]
+Type=oneshot
+Nice=15
+IOSchedulingClass=idle
+ExecStartPre=/usr/bin/install -d -o clamav -g clamav /var/lib/clamav
+ExecStart=/usr/bin/freshclam --quiet --stdout
+SuccessExitStatus=1

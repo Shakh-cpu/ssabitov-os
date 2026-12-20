@@ -1,0 +1,294 @@
+Общение	pacman	telegram-desktop	Telegram	Быстрый мессенджер с облачной синхронизацией	telegram	#2aabee	top
+Общение	pacman	discord	Discord	Голосовой чат и сообщества для игроков	discord	#5865f2	top
+Общение	flatpak	dev.vencord.Vesktop	Vesktop	Discord с показом экрана и плагинами Vencord	discord	#7289da
+Общение	flatpak	com.rtosta.zapzap	ZapZap (WhatsApp)	WhatsApp на компьютере: чаты, фото, уведомления	whatsapp	#25d366	top
+Общение	flatpak	us.zoom.Zoom	Zoom	Видеозвонки, конференции и онлайн-уроки	Zoom	#2d8cff	top
+Общение	flatpak	com.viber.Viber	Viber	Звонки и сообщения, синхронизация с телефоном	viber	#7360f2
+Общение	pacman	signal-desktop	Signal	Защищённый мессенджер со сквозным шифрованием	signal-desktop	#3a76f0
+Общение	pacman	element-desktop	Element	Мессенджер для сети Matrix	element	#0dbd8b
+Общение	flatpak	com.slack.Slack	Slack	Рабочие чаты и каналы команды	slack	#4a154b
+Общение	flatpak	com.github.IsmaelMartinez.teams_for_linux	Teams	Microsoft Teams для Linux	teams	#5059c9
+Общение	pacman	hexchat	HexChat	Классический IRC-клиент	hexchat	#7b5ea7
+Браузеры	flatpak	com.google.Chrome	Google Chrome	Браузер Google с синхронизацией аккаунта	google-chrome	#4285f4	top
+Браузеры	pacman	firefox	Firefox	Свободный и быстрый браузер Mozilla	firefox	#ff7139	top
+Браузеры	pacman	chromium	Chromium	Открытая основа Chrome без сервисов Google	chromium	#4c8bf5
+Браузеры	flatpak	com.brave.Browser	Brave	Браузер со встроенной блокировкой рекламы	brave	#fb542b	top
+Браузеры	flatpak	ru.yandex.Browser	Яндекс Браузер	Браузер Яндекса с Алисой и турбо-режимом	yandex-browser	#ffcc00
+Браузеры	flatpak	com.microsoft.Edge	Microsoft Edge	Браузер Microsoft	microsoft-edge	#0c59a4
+Браузеры	flatpak	com.opera.Opera	Opera	Браузер со встроенным VPN и мессенджерами	opera	#ff1b2d
+Браузеры	pacman	vivaldi	Vivaldi	Гибкий браузер с вкладками-панелями	vivaldi	#ef3939
+Браузеры	flatpak	app.zen_browser.zen	Zen Browser	Красивый браузер на основе Firefox	zen-browser	#f76f53
+Браузеры	flatpak	io.gitlab.librewolf-community	LibreWolf	Firefox с упором на приватность	librewolf	#00acff
+Браузеры	pacman	torbrowser-launcher	Tor Browser	Анонимный интернет через сеть Tor	torbrowser	#7d4698
+Интернет	pacman	thunderbird	Thunderbird	Почта, календарь и контакты	thunderbird	#0a84ff
+Интернет	pacman	qbittorrent	qBittorrent	Загрузка торрентов без рекламы	qbittorrent	#3b82c4	top
+Интернет	flatpak	de.haeckerfelix.Fragments	Fragments	Простой и красивый торрент-клиент	de.haeckerfelix.Fragments	#2ec27e
+Интернет	pacman	transmission-gtk	Transmission	Лёгкий торрент-клиент	transmission	#d70008
+Интернет	flatpak	net.agalwood.Motrix	Motrix	Быстрый менеджер загрузок	motrix	#5b5bd6
+Интернет	pacman	filezilla	FileZilla	FTP и SFTP: загрузка файлов на сервер	filezilla	#bf0000
+Интернет	flatpak	io.freetubeapp.FreeTube	FreeTube	YouTube без рекламы и слежки	freetube	#e4535b
+Интернет	flatpak	com.protonvpn.www	Proton VPN	Бесплатный VPN от создателей Proton Mail	protonvpn	#6d4aff
+Игры	flatpak	com.valvesoftware.Steam	Steam	Тысячи игр, Proton для Windows-игр	steam	#1b2838	top
+Игры	flatpak	org.prismlauncher.PrismLauncher	Prism Launcher	Minecraft: все версии и моды	org.prismlauncher.PrismLauncher	#4a8f3c	top
+Игры	flatpak	com.heroicgameslauncher.hgl	Heroic	Игры Epic Games, GOG и Amazon	com.heroicgameslauncher.hgl	#8a2be2
+Игры	pacman	lutris	Lutris	Все игры и лаунчеры в одном месте	lutris	#ff9900
+Игры	flatpak	org.vinegarhq.Sober	Sober (Roblox)	Roblox на Linux	org.vinegarhq.Sober	#e2231a
+Игры	flatpak	sh.ppy.osu	osu!	Ритм-игра: кликай в такт музыке	osu	#ff66aa
+Игры	flatpak	com.github.Anuken.Mindustry	Mindustry	Стратегия про заводы и оборону	mindustry	#d4a03b
+Игры	pacman	supertuxkart	SuperTuxKart	Весёлые гонки на картах	supertuxkart	#2f7fd8
+Игры	pacman	0ad	0 A.D.	Историческая стратегия в реальном времени	0ad	#a0743a
+Игры	pacman	luanti	Luanti	Песочница с блоками (как Minecraft), бесплатно	luanti	#59a33b
+Игры	pacman	wesnoth	Battle for Wesnoth	Пошаговая фэнтези-стратегия	wesnoth	#8b6b3d
+Игры	pacman	openttd	OpenTTD	Транспортная империя	openttd	#4d7a2a
+Игры	pacman	xonotic	Xonotic	Быстрый сетевой шутер	xonotic	#3a7bd5
+Игры	pacman	supertux	SuperTux	Классический платформер с пингвином	supertux	#2b8cdb
+Игры	pacman	gnome-chess	Шахматы	Шахматы против компьютера или друга	org.gnome.Chess	#8d6e63
+Игры	pacman	gnome-mines	Сапёр	Классический сапёр	org.gnome.Mines	#607d8b
+Игры	pacman	kpat	Пасьянсы	Косынка, Паук, Свободная ячейка	kpat	#2e7d32
+Игры	flatpak	io.itch.itch	itch.io	Тысячи инди-игр	itch	#fa5c5c
+Игры	flatpak	com.moonlight_stream.Moonlight	Moonlight	Стриминг игр с мощного ПК	moonlight	#3d5afe
+Windows	flatpak	com.usebottles.bottles	Bottles	Windows-программы и игры через Wine	com.usebottles.bottles	#e95420
+Игры	flatpak	net.davidotek.pupgui2	ProtonUp-Qt	Свежие версии Proton и Wine-GE	net.davidotek.pupgui2	#5e35b1
+Эмуляторы	pacman	retroarch	RetroArch	Все ретро-приставки в одной программе	retroarch	#4a4a4a
+Эмуляторы	pacman	dolphin-emu	Dolphin	Игры GameCube и Wii	dolphin-emu	#3eb1e6
+Эмуляторы	pacman	ppsspp	PPSSPP	Игры PSP	ppsspp	#33b5e5
+Эмуляторы	flatpak	net.pcsx2.PCSX2	PCSX2	Игры PlayStation 2	net.pcsx2.PCSX2	#1d4fa0
+Эмуляторы	flatpak	net.rpcs3.RPCS3	RPCS3	Игры PlayStation 3	rpcs3	#1a1a1a
+Эмуляторы	flatpak	info.cemu.Cemu	Cemu	Игры Wii U	info.cemu.Cemu	#2b9fd8
+Эмуляторы	flatpak	com.snes9x.Snes9x	Snes9x	Игры Super Nintendo	snes9x	#6a1b9a
+Эмуляторы	pacman	mgba-qt	mGBA	Игры Game Boy Advance	io.mgba.mGBA	#7e57c2
+Мультимедиа	pacman	vlc	VLC	Плеер для любых видео и музыки	vlc	#ff8800	top
+Мультимедиа	flatpak	com.spotify.Client	Spotify	Музыка и подкасты	spotify	#1db954	top
+Мультимедиа	pacman	obs-studio	OBS Studio	Запись экрана и стримы	com.obsproject.Studio	#302e31	top
+Мультимедиа	pacman	kdenlive	Kdenlive	Монтаж видео: дорожки, эффекты, титры	kdenlive	#527eb2	top
+Мультимедиа	pacman	shotcut	Shotcut	Простой видеоредактор	shotcut	#178bd1
+Мультимедиа	pacman	openshot	OpenShot	Монтаж видео для начинающих	openshot-qt	#d8562c
+Мультимедиа	pacman	audacity	Audacity	Запись и обработка звука	audacity	#0000cc
+Мультимедиа	pacman	handbrake	HandBrake	Сжатие и конвертация видео	fr.handbrake.ghb	#b5413c
+Мультимедиа	pacman	mpv	mpv	Лёгкий и мощный видеоплеер	mpv	#691f69
+Мультимедиа	pacman	celluloid	Celluloid	Простой плеер на основе mpv	io.github.celluloid_player.Celluloid	#3584e4
+Мультимедиа	flatpak	io.github.seadve.Kooha	Kooha	Запись экрана в один клик	io.github.seadve.Kooha	#e01b24
+Мультимедиа	pacman	lmms	LMMS	Создание музыки и битов	lmms	#10b146
+Мультимедиа	pacman	musescore	MuseScore	Ноты и партитуры	mscore	#1a70b8
+Мультимедиа	pacman	ardour	Ardour	Профессиональная студия звукозаписи	ardour	#c4142c
+Мультимедиа	pacman	strawberry	Strawberry	Музыкальная коллекция и плеер	strawberry	#e03c31
+Мультимедиа	pacman	rhythmbox	Rhythmbox	Музыка и интернет-радио	org.gnome.Rhythmbox3	#f6c342
+Мультимедиа	flatpak	de.haeckerfelix.Shortwave	Shortwave	Тысячи интернет-радиостанций	de.haeckerfelix.Shortwave	#3d7fd1
+Мультимедиа	flatpak	com.stremio.Stremio	Stremio	Фильмы и сериалы в одном месте	com.stremio.Stremio	#8a5aab
+Мультимедиа	flatpak	org.nickvision.tubeconverter	Parabolic	Скачать видео и музыку с YouTube и других сайтов	org.nickvision.tubeconverter	#c01c28	top
+Мультимедиа	pacman	easyeffects	EasyEffects	Эквалайзер и улучшение звука	com.github.wwmm.easyeffects	#9141ac
+Графика	pacman	gimp	GIMP	Редактор фотографий и графики	gimp	#5c5543	top
+Графика	pacman	krita	Krita	Цифровое рисование и иллюстрации	krita	#3babff	top
+Графика	pacman	inkscape	Inkscape	Векторная графика, логотипы, SVG	inkscape	#000000
+Графика	pacman	blender	Blender	3D-моделирование и анимация	blender	#ea7600	top
+Графика	flatpak	com.github.PintaProject.Pinta	Pinta	Простой графический редактор (как Paint.NET)	com.github.PintaProject.Pinta	#4a90d9
+Графика	pacman	kolourpaint	KolourPaint	Простое рисование как в Paint	kolourpaint	#e67e22
+Графика	pacman	darktable	darktable	Обработка RAW-фотографий	darktable	#bdbdbd
+Графика	pacman	rawtherapee	RawTherapee	Проявка RAW-снимков	rawtherapee	#3e8e41
+Графика	pacman	digikam	digiKam	Каталог фотографий	digikam	#2e7bcf
+Графика	flatpak	org.upscayl.Upscayl	Upscayl	Улучшение фото нейросетью (увеличение)	org.upscayl.Upscayl	#7c3aed
+Графика	flatpak	io.github.Figma_Linux.figma_linux	Figma	Дизайн интерфейсов	figma-linux	#a259ff
+Графика	flatpak	com.github.libresprite.LibreSprite	LibreSprite	Пиксель-арт и анимация	libresprite	#c73e3e
+Графика	pacman	freecad	FreeCAD	3D-чертежи и детали	freecad	#d02d2d
+Графика	pacman	openscad	OpenSCAD	3D-модели кодом	openscad	#f9d72c
+Графика	pacman	prusa-slicer	PrusaSlicer	Подготовка моделей к 3D-печати	PrusaSlicer	#ed6b21
+Графика	flatpak	com.github.huluti.Curtail	Curtail	Сжать фото без потери качества	com.github.huluti.Curtail	#62a0ea
+Офис	pacman	libreoffice-fresh	LibreOffice	Документы, таблицы, презентации (Word, Excel, PowerPoint)	libreoffice-main	#18a303	top
+Офис	flatpak	org.onlyoffice.desktopeditors	OnlyOffice	Офис, максимально совместимый с Microsoft Office	onlyoffice-desktopeditors	#ff6f3d	top
+Офис	flatpak	com.wps.Office	WPS Office	Офисный пакет в стиле Microsoft Office	wps-office2019-kprometheus	#d93025
+Офис	pacman	obsidian	Obsidian	Заметки и база знаний	obsidian	#7c3aed	top
+Офис	flatpak	net.cozic.joplin_desktop	Joplin	Заметки с синхронизацией	joplin	#1071d3
+Офис	flatpak	com.logseq.Logseq	Logseq	Заметки-граф и дневник	logseq	#002b36
+Офис	pacman	okular	Okular	Просмотр PDF и книг, пометки	okular	#2e86de
+Офис	pacman	pdfarranger	PDF Arranger	Склеить, разрезать, повернуть PDF	com.github.jeromerobert.pdfarranger	#c0392b
+Офис	pacman	xournalpp	Xournal++	Рукописные заметки и подпись PDF	xournalpp	#6a5acd
+Офис	pacman	calibre	Calibre	Библиотека электронных книг	calibre-gui	#6b3e26
+Офис	pacman	foliate	Foliate	Читалка книг EPUB, FB2	com.github.johnfactotum.Foliate	#7b5ea7
+Офис	pacman	scribus	Scribus	Вёрстка журналов и брошюр	scribus	#3d6bb3
+Офис	pacman	simple-scan	Сканер	Сканирование документов	org.gnome.SimpleScan	#5e5c64
+Учёба	flatpak	net.ankiweb.Anki	Anki	Карточки для запоминания (слова, формулы)	anki	#2d7de2	top
+Учёба	flatpak	org.geogebra.GeoGebra	GeoGebra	Графики, геометрия, алгебра	geogebra	#6557d2
+Учёба	pacman	stellarium	Stellarium	Планетарий: звёздное небо на экране	stellarium	#1a237e
+Учёба	pacman	gcompris-qt	GCompris	Развивающие игры для детей	gcompris-qt	#f39c12
+Учёба	pacman	klavaro	Klavaro	Тренажёр слепой печати	klavaro	#3949ab
+Учёба	flatpak	org.zotero.Zotero	Zotero	Источники и списки литературы для курсовых	zotero	#cc2936
+Учёба	flatpak	org.kde.kalzium	Kalzium	Таблица Менделеева	kalzium	#00897b
+Учёба	pacman	goldendict-ng	GoldenDict	Словари и переводчик	goldendict	#c9a227
+Разработка	flatpak	com.visualstudio.code	Visual Studio Code	Редактор кода от Microsoft	visual-studio-code	#007acc	top
+Разработка	pacman	code	Code - OSS	Открытая сборка VS Code	com.visualstudio.code.oss	#23a9f2
+Разработка	pacman	zed	Zed	Очень быстрый редактор кода	zed	#084ccf
+Разработка	pacman	pycharm-community-edition	PyCharm CE	IDE для Python	pycharm	#21d789
+Разработка	pacman	intellij-idea-community-edition	IntelliJ IDEA CE	IDE для Java и Kotlin	idea	#fe315d
+Разработка	flatpak	com.google.AndroidStudio	Android Studio	Создание Android-приложений	android-studio	#3ddc84
+Разработка	pacman	godot	Godot	Движок для своих игр (2D и 3D)	godot	#478cbf	top
+Разработка	flatpak	com.unity.UnityHub	Unity Hub	Движок Unity	unityhub	#222c37
+Разработка	flatpak	io.github.shiftey.Desktop	GitHub Desktop	Git без командной строки	github-desktop	#24292f
+Разработка	flatpak	com.getpostman.Postman	Postman	Тестирование API	postman	#ff6c37
+Разработка	flatpak	rest.insomnia.Insomnia	Insomnia	Запросы к API	rest.insomnia.Insomnia	#4000bf
+Разработка	pacman	dbeaver	DBeaver	Работа с базами данных	dbeaver	#3c2e1c
+Разработка	flatpak	com.sublimetext.three	Sublime Text	Лёгкий редактор кода	sublime-text	#ff9800
+Разработка	pacman	geany	Geany	Простой редактор для начинающих	geany	#e65100
+Разработка	pacman	qtcreator	Qt Creator	IDE для C++ и Qt	QtProject-qtcreator	#41cd52
+Разработка	flatpak	cc.arduino.IDE2	Arduino IDE	Программирование Arduino и ESP32	arduino-ide	#00979d
+Разработка	flatpak	org.thonny.Thonny	Thonny	Python для начинающих	thonny	#2c6fbb
+Разработка	pacman	wireshark-qt	Wireshark	Анализ сетевого трафика	org.wireshark.Wireshark	#1679a7
+Утилиты	pacman	keepassxc	KeePassXC	Менеджер паролей	keepassxc	#6cac4d
+Утилиты	flatpak	com.bitwarden.desktop	Bitwarden	Пароли с синхронизацией на всех устройствах	bitwarden	#175ddc
+Утилиты	flatpak	com.anydesk.Anydesk	AnyDesk	Удалённый доступ к компьютеру	anydesk	#ef443b	top
+Утилиты	flatpak	com.rustdesk.RustDesk	RustDesk	Бесплатный удалённый доступ	rustdesk	#024eff
+Утилиты	flatpak	org.localsend.localsend_app	LocalSend	Файлы с телефона на ПК по Wi-Fi	localsend	#0c8eaf	top
+Утилиты	pacman	kdeconnect	KDE Connect	Телефон и ПК вместе: файлы, уведомления	kdeconnect	#1d99f3
+Утилиты	pacman	gnome-disk-utility	Диски	Флешки, разделы, образы	org.gnome.DiskUtility	#8e8e93
+Утилиты	pacman	gparted	GParted	Разметка дисков	gparted	#c62828
+Утилиты	flatpak	io.gitlab.adhami3310.Impression	Impression	Записать образ ОС на флешку	io.gitlab.adhami3310.Impression	#e66100
+Утилиты	pacman	bleachbit	BleachBit	Очистка мусора и кэша	bleachbit	#e74c3c
+Утилиты	pacman	baobab	Анализ диска	Что занимает место на диске	org.gnome.baobab	#f5c211
+Утилиты	pacman	file-roller	Архиватор	ZIP, RAR, 7z — открыть и создать	org.gnome.FileRoller	#a1662f
+Утилиты	pacman	qalculate-gtk	Qalculate!	Мощный калькулятор и конвертер	qalculate	#3d6fb3
+Утилиты	pacman	remmina	Remmina	Подключение к удалённым рабочим столам	org.remmina.Remmina	#2c7cb0
+Утилиты	pacman	virt-manager	Virt Manager	Виртуальные машины	virt-manager	#007bc0
+Утилиты	pacman	gnome-boxes	Boxes	Простые виртуальные машины	org.gnome.Boxes	#1c71d8
+Утилиты	pacman	timeshift	Timeshift	Резервные копии системы	timeshift	#ff5722
+Утилиты	pacman	deja-dup	Резервные копии	Сохранение ваших файлов	org.gnome.DejaDup	#3584e4
+Утилиты	pacman	veracrypt	VeraCrypt	Зашифрованные диски и флешки	veracrypt	#1565c0
+Утилиты	pacman	nextcloud-client	Nextcloud	Синхронизация с облаком Nextcloud	Nextcloud	#0082c9
+Утилиты	flatpak	com.dropbox.Client	Dropbox	Облако Dropbox	dropbox	#0061ff
+Утилиты	flatpak	com.github.tchx84.Flatseal	Flatseal	Разрешения Flatpak-приложений	com.github.tchx84.Flatseal	#4a86cf
+Утилиты	flatpak	it.mijorus.gearlever	Gear Lever	Запуск и установка AppImage	it.mijorus.gearlever	#7f8c8d
+Утилиты	flatpak	io.missioncenter.MissionCenter	Mission Center	Подробная нагрузка процессора, памяти, видеокарты	io.missioncenter.MissionCenter	#5e5ce6
+Утилиты	pacman	cpu-x	CPU-X	Подробно о железе (как CPU-Z)	cpu-x	#1e88e5
+Утилиты	pacman	pavucontrol	Звук (расширенно)	Громкость каждой программы и устройства	multimedia-volume-control	#8e8e93
+Браузеры	flatpak	one.ablaze.floorp	Floorp	Firefox с вертикальными вкладками и тонкой настройкой	floorp	#1b78f5
+Браузеры	flatpak	net.waterfox.waterfox	Waterfox	Быстрый браузер на основе Firefox	waterfox	#00a4e4
+Браузеры	flatpak	net.mullvad.MullvadBrowser	Mullvad Browser	Приватный браузер без слежки	mullvad-browser	#294d73
+Браузеры	flatpak	io.github.ungoogled_software.ungoogled_chromium	Ungoogled Chromium	Chromium без сервисов Google	chromium	#4a6fa5
+Браузеры	flatpak	org.gnome.Epiphany	GNOME Web	Лёгкий и простой браузер	org.gnome.Epiphany	#3584e4
+Браузеры	pacman	falkon	Falkon	Лёгкий браузер от KDE	falkon	#3daee9
+Браузеры	pacman	qutebrowser	qutebrowser	Браузер с управлением с клавиатуры	qutebrowser	#3d6fb5
+Игры	flatpak	com.atlauncher.ATLauncher	ATLauncher	Minecraft: тысячи готовых сборок модов	com.atlauncher.ATLauncher	#89c236
+Игры	flatpak	com.modrinth.ModrinthApp	Modrinth App	Minecraft: моды и сборки с Modrinth	com.modrinth.ModrinthApp	#1bd96a
+Игры	flatpak	io.gdevs.GDLauncher	GDLauncher	Красивый лаунчер Minecraft с модами	io.gdevs.GDLauncher	#2f6fde
+Игры	flatpak	com.mojang.Minecraft	Minecraft Launcher	Официальный лаунчер Minecraft: Java Edition	com.mojang.Minecraft	#5b8731
+Игры	flatpak	io.mrarm.mcpelauncher	Minecraft Bedrock	Minecraft Bedrock (нужна покупка в Google Play)	io.mrarm.mcpelauncher	#7c4f2d
+Игры	flatpak	org.vinegarhq.Vinegar	Vinegar	Roblox Studio на Linux	org.vinegarhq.Vinegar	#8b1e3f
+Игры	flatpak	io.github.Faugus.faugus-launcher	Faugus Launcher	Windows-игры через Proton в один клик	faugus-launcher	#3d5a80
+Игры	flatpak	net.veloren.veloren	Veloren	Мультиплеерная RPG с открытым миром	net.veloren.veloren	#4b8a3c
+Игры	flatpak	org.hedgewars.Hedgewars	Hedgewars	Пошаговая стрелялка с ёжиками (как Worms)	hedgewars	#d6a33a
+Игры	flatpak	net.openra.OpenRA	OpenRA	Command & Conquer и Red Alert заново	openra	#b23a2c
+Игры	flatpak	net.wz2100.wz2100	Warzone 2100	3D-стратегия в реальном времени	warzone2100	#5c6b73
+Игры	flatpak	tw.ddnet.ddnet	DDNet	Кооперативный платформер онлайн	ddnet	#e88f2b
+Игры	flatpak	com.github.k4zmu2a.spacecadetpinball	Space Cadet Pinball	Тот самый пинбол из Windows XP	com.github.k4zmu2a.spacecadetpinball	#1f4e9c
+Игры	flatpak	org.openmw.OpenMW	OpenMW	Движок для Morrowind	openmw	#7a6a4f
+Игры	flatpak	com.valvesoftware.SteamLink	Steam Link	Играть с другого ПК по сети	com.valvesoftware.SteamLink	#1b2838
+Эмуляторы	flatpak	org.azahar_emu.Azahar	Azahar	Игры Nintendo 3DS	org.azahar_emu.Azahar	#e0503c
+Эмуляторы	flatpak	org.duckstation.DuckStation	DuckStation	Игры PlayStation 1	duckstation	#2c4a9a
+Эмуляторы	flatpak	app.xemu.xemu	xemu	Игры первого Xbox	xemu	#2e8b2e
+Эмуляторы	flatpak	org.flycast.Flycast	Flycast	Игры Dreamcast	org.flycast.Flycast	#e06c1e
+Разработка	flatpak	com.vscodium.codium	VSCodium	VS Code без телеметрии Microsoft	vscodium	#2f80ed
+Разработка	flatpak	com.jetbrains.WebStorm	WebStorm	IDE для JavaScript и TypeScript	webstorm	#07c3f2
+Разработка	flatpak	com.jetbrains.CLion	CLion	IDE для C и C++	clion	#21d789
+Разработка	flatpak	com.jetbrains.GoLand	GoLand	IDE для Go	goland	#0d7bf7
+Разработка	flatpak	com.jetbrains.PhpStorm	PhpStorm	IDE для PHP	phpstorm	#b345f1
+Разработка	flatpak	com.jetbrains.Rider	Rider	IDE для C# и .NET, Unity	rider	#dd1265
+Разработка	flatpak	com.jetbrains.RustRover	RustRover	IDE для Rust	rustrover	#f74c00
+Разработка	flatpak	com.jetbrains.DataGrip	DataGrip	Базы данных от JetBrains	datagrip	#22d88f
+Разработка	flatpak	com.jetbrains.IntelliJ-IDEA-Ultimate	IntelliJ IDEA Ultimate	Полная версия IDEA	idea	#fe315d
+Разработка	flatpak	com.jetbrains.PyCharm-Professional	PyCharm Pro	Полная версия PyCharm	pycharm	#21d789
+Разработка	flatpak	dev.lapce.lapce	Lapce	Молниеносный редактор на Rust	dev.lapce.lapce	#3f7ae0
+Разработка	flatpak	dev.pulsar_edit.Pulsar	Pulsar	Наследник редактора Atom	dev.pulsar_edit.Pulsar	#9b6dd6
+Разработка	flatpak	com.lite_xl.LiteXL	Lite XL	Крошечный быстрый редактор	com.lite_xl.LiteXL	#e06c75
+Разработка	pacman	kate	Kate	Мощный текстовый редактор KDE	kate	#1d99f3
+Разработка	pacman	neovide	Neovide	Красивый графический Neovim	neovide	#4a9a4a
+Разработка	pacman	emacs	Emacs	Легендарный расширяемый редактор	emacs	#7f5ab6
+Разработка	pacman	gnome-builder	GNOME Builder	IDE для приложений Linux	org.gnome.Builder	#3584e4
+Разработка	flatpak	io.podman_desktop.PodmanDesktop	Podman Desktop	Контейнеры как Docker Desktop	io.podman_desktop.PodmanDesktop	#892ca0
+Разработка	flatpak	me.iepure.devtoolbox	Dev Toolbox	JSON, Base64, хэши и другие мелочи разработчика	me.iepure.devtoolbox	#3c6eb4
+Разработка	flatpak	com.github.marhkb.Pods	Pods	Управление контейнерами Podman	com.github.marhkb.Pods	#7a4ca0
+ИИ	flatpak	com.jeffser.Alpaca	Alpaca	Нейросети прямо на компьютере, без интернета	com.jeffser.Alpaca	#6e5494
+ИИ	flatpak	io.gpt4all.gpt4all	GPT4All	Локальный чат-бот без облака	io.gpt4all.gpt4all	#1e1e1e
+ИИ	flatpak	io.github.qwersyk.Newelle	Newelle	ИИ-помощник для рабочего стола	io.github.qwersyk.Newelle	#3584e4
+Офис	flatpak	com.github.dynobo.normcap	NormCap	Распознать текст с экрана (OCR)	com.github.dynobo.normcap	#2b6cb0
+Офис	flatpak	org.gnome.Papers	Документы	Просмотр PDF от GNOME	org.gnome.Papers	#e01b24
+Офис	flatpak	com.github.flxzt.rnote	Rnote	Рукописные конспекты и схемы	com.github.flxzt.rnote	#4a86cf
+Мультимедиа	flatpak	com.github.iwalton3.jellyfin-media-player	Jellyfin	Домашний кинотеатр	com.github.iwalton3.jellyfin-media-player	#00a4dc
+Мультимедиа	flatpak	com.github.rafostar.Clapper	Clapper	Современный видеоплеер	com.github.rafostar.Clapper	#62a0ea
+Мультимедиа	flatpak	com.github.neithern.g4music	Gapless	Простой музыкальный плеер	com.github.neithern.g4music	#e66100
+Мультимедиа	flatpak	org.tenacityaudio.Tenacity	Tenacity	Редактор звука (форк Audacity)	org.tenacityaudio.Tenacity	#7b3fb0
+Утилиты	flatpak	io.github.jonmagon.kdiskmark	KDiskMark	Тест скорости диска и флешки	kdiskmark	#4a86cf
+Утилиты	flatpak	io.github.giantpinkrobots.varia	Varia	Быстрый менеджер загрузок	io.github.giantpinkrobots.varia	#e5a50a
+Утилиты	flatpak	com.github.qarmin.czkawka	Czkawka	Найти дубликаты и мусор	com.github.qarmin.czkawka	#f6a623
+Утилиты	flatpak	org.gnome.World.PikaBackup	Pika Backup	Простые резервные копии	org.gnome.World.PikaBackup	#c64600
+Windows	pacman	winetricks	Winetricks	Библиотеки Windows для Wine (.NET, DirectX)	winetricks	#8b0000
+Windows	flatpak	io.github.fastrizwaan.WineZGUI	WineZGUI	Простой запуск Windows-игр и программ	io.github.fastrizwaan.WineZGUI	#a62d2d
+Общение	flatpak	com.github.eneshecan.WhatsAppForLinux	WhatsApp for Linux	Ещё один клиент WhatsApp	com.github.eneshecan.WhatsAppForLinux	#25d366
+Общение	flatpak	com.ktechpit.whatsie	Whatsie	WhatsApp с тёмной темой и уведомлениями	com.ktechpit.whatsie	#128c7e
+Общение	flatpak	im.nheko.Nheko	Nheko	Лёгкий клиент Matrix	nheko	#3b8ed0
+Общение	flatpak	org.squidowl.halloy	Halloy	Современный IRC-клиент	org.squidowl.halloy	#4b6584
+Общение	flatpak	org.gnome.Evolution	Evolution	Почта, календарь и контакты	evolution	#3584e4
+Интернет	flatpak	org.gnome.Firmware	Прошивки	Обновить BIOS, SSD и устройства (fwupd)	org.gnome.Firmware	#3d3846
+Интернет	flatpak	io.github.nozwock.Packet	Packet	Обмен файлами с Android по Quick Share	io.github.nozwock.Packet	#1a73e8
+Мультимедиа	flatpak	com.github.KRTirtho.Spotube	Spotube	Музыка Spotify без рекламы	spotube	#1db954
+Мультимедиа	pacman	elisa	Elisa	Музыкальный плеер KDE	elisa	#1d99f3
+Мультимедиа	pacman	audacious	Audacious	Лёгкий плеер как Winamp	audacious	#f37020
+Мультимедиа	pacman	smplayer	SMPlayer	Видеоплеер с запоминанием места	smplayer	#3a7bd5
+Мультимедиа	flatpak	com.github.taiko2k.tauonmb	Tauon	Красивый плеер для своей коллекции	tauonmb	#6b2fbf
+Мультимедиа	flatpak	io.bassi.Amberol	Amberol	Простой плеер: перетащил и слушаешь	io.bassi.Amberol	#e5a50a
+Мультимедиа	flatpak	org.gnome.Lollypop	Lollypop	Плеер для большой музыкальной коллекции	org.gnome.Lollypop	#e66100
+Мультимедиа	flatpak	io.github.seadve.Mousai	Mousai	Узнать песню по звуку (как Shazam)	io.github.seadve.Mousai	#3584e4
+Мультимедиа	flatpak	org.gnome.Podcasts	Подкасты	Слушать подкасты	org.gnome.Podcasts	#9141ac
+Мультимедиа	flatpak	org.pipewire.Helvum	Helvum	Схема звука: что куда идёт	org.pipewire.Helvum	#4a86cf
+Мультимедиа	flatpak	org.synfig.SynfigStudio	Synfig	2D-анимация	org.synfig.SynfigStudio	#e04e39
+Графика	flatpak	com.github.maoschanz.drawing	Рисование	Простой редактор как Paint	com.github.maoschanz.drawing	#e66100
+Графика	flatpak	com.belmoussaoui.Obfuscate	Obfuscate	Замазать личные данные на скриншоте	com.belmoussaoui.Obfuscate	#3d3846
+Графика	flatpak	io.gitlab.theevilskeleton.Upscaler	Upscaler	Увеличить фото без потери качества	io.gitlab.theevilskeleton.Upscaler	#9141ac
+Графика	pacman	gthumb	gThumb	Просмотр и простая правка фото	org.gnome.gThumb	#3584e4
+Графика	flatpak	org.librecad.librecad	LibreCAD	2D-чертежи (как AutoCAD)	librecad	#2b5797
+Графика	flatpak	com.ultimaker.cura	UltiMaker Cura	Подготовка к 3D-печати	cura	#196ef0
+Графика	flatpak	org.tuxpaint.Tuxpaint	Tux Paint	Рисование для детей	tuxpaint	#f6a623
+Графика	flatpak	com.github.tenderowl.frog	Frog	Текст с картинки в один клик	com.github.tenderowl.frog	#33d17a
+Офис	flatpak	com.notesnook.Notesnook	Notesnook	Зашифрованные заметки	com.notesnook.Notesnook	#008837
+Офис	flatpak	io.appflowy.AppFlowy	AppFlowy	Свободная замена Notion	io.appflowy.AppFlowy	#9327ff
+Офис	flatpak	io.github.alainm23.planify	Planify	Задачи и планы (как Todoist)	io.github.alainm23.planify	#e01b24
+Офис	flatpak	org.gnome.Calendar	Календарь	Календарь и встречи	org.gnome.Calendar	#3584e4
+Офис	flatpak	org.gnome.Solanum	Solanum	Помодоро-таймер для учёбы	org.gnome.Solanum	#c01c28
+Офис	flatpak	io.github.mrvladus.List	Errands	Простой список дел	io.github.mrvladus.List	#2ec27e
+Офис	flatpak	com.jgraph.drawio.desktop	draw.io	Схемы, блок-схемы и диаграммы	com.jgraph.drawio.desktop	#f08705
+Учёба	flatpak	org.kde.marble	Marble	Глобус и карты	marble	#2a7bde
+Учёба	flatpak	org.kde.kbruch	KBruch	Тренажёр дробей	kbruch	#1d99f3
+Учёба	flatpak	org.kde.kgeography	KGeography	Учим страны и столицы	kgeography	#27ae60
+Учёба	flatpak	org.kde.ktouch	KTouch	Тренажёр слепой печати	ktouch	#3daee9
+Учёба	flatpak	org.kde.kturtle	KTurtle	Программирование для детей	kturtle	#7cb342
+Учёба	flatpak	org.kde.step	Step	Симулятор физики	step	#e67e22
+Учёба	flatpak	org.kde.labplot	LabPlot	Графики и анализ данных	labplot	#1d99f3
+Учёба	flatpak	edu.mit.Scratch	Scratch	Программирование блоками для детей	edu.mit.Scratch	#ffab19
+Учёба	flatpak	net.mkiol.SpeechNote	Speech Note	Речь в текст и перевод без интернета	net.mkiol.SpeechNote	#8e44ad
+Разработка	flatpak	io.httpie.Httpie	HTTPie	Запросы к API	io.httpie.Httpie	#73dc8c
+Разработка	flatpak	com.axosoft.GitKraken	GitKraken	Удобный Git-клиент	com.axosoft.GitKraken	#179287
+Разработка	flatpak	org.gnome.meld	Meld	Сравнение файлов и папок	org.gnome.meld	#4c9a2a
+Разработка	flatpak	com.mongodb.Compass	MongoDB Compass	Работа с MongoDB	com.mongodb.Compass	#00ed64
+Разработка	flatpak	io.beekeeperstudio.Studio	Beekeeper Studio	SQL-клиент для любых баз	io.beekeeperstudio.Studio	#fad83b
+Разработка	flatpak	com.sublimemerge.App	Sublime Merge	Git-клиент от Sublime	sublime-merge	#ff9800
+Разработка	flatpak	re.sonny.Workbench	Workbench	Песочница для интерфейсов GTK	re.sonny.Workbench	#3584e4
+Разработка	flatpak	dev.zed.Zed	Zed (Flathub)	Быстрый редактор кода — сборка Flathub	dev.zed.Zed	#084ccf
+Игры	flatpak	io.openrct2.OpenRCT2	OpenRCT2	RollerCoaster Tycoon 2 заново	openrct2	#e0532c
+Игры	flatpak	io.github.sharkwouter.Minigalaxy	Minigalaxy	Игры GOG	io.github.sharkwouter.Minigalaxy	#86328a
+Игры	flatpak	com.github.mtkennerly.ludusavi	Ludusavi	Резервные копии сохранений игр	com.github.mtkennerly.ludusavi	#2f6f9f
+Игры	flatpak	org.frozen_bubble.frozen-bubble	Frozen Bubble	Пузыри-головоломка	frozen-bubble	#2ba5e0
+Игры	flatpak	io.github.EndlessSky.endless-sky	Endless Sky	Космическая торговля и бои	endless-sky	#1f2a44
+Игры	flatpak	net.sourceforge.ExtremeTuxRacer	Extreme Tux Racer	Пингвин на санках	etr	#2b84c6
+Игры	flatpak	org.zdoom.GZDoom	GZDoom	Движок для Doom	gzdoom	#a31515
+Игры	flatpak	org.gnome.Sudoku	Судоку	Классические судоку	org.gnome.Sudoku	#3584e4
+Игры	flatpak	org.gnome.Mahjongg	Маджонг	Пасьянс маджонг	org.gnome.Mahjongg	#c64600
+Игры	flatpak	org.gnome.Quadrapassel	Тетрис	Падающие блоки (Quadrapassel)	org.gnome.Quadrapassel	#9141ac
+Игры	flatpak	com.parsecgaming.parsec	Parsec	Игры с другого ПК и игра вместе	parsec	#3a2a66
+Утилиты	flatpak	com.belmoussaoui.Authenticator	Authenticator	Коды двухфакторной защиты (2FA)	com.belmoussaoui.Authenticator	#3584e4
+Утилиты	flatpak	com.github.ADBeveridge.Raider	File Shredder	Удалить файлы без восстановления	com.github.ADBeveridge.Raider	#c01c28
+Утилиты	flatpak	fr.romainvigier.MetadataCleaner	Metadata Cleaner	Убрать скрытые данные из фото и документов	fr.romainvigier.MetadataCleaner	#3d3846
+Утилиты	flatpak	net.nokyan.Resources	Resources	Монитор ресурсов: процессор, память, сеть	net.nokyan.Resources	#2ec27e
+Утилиты	flatpak	io.github.peazip.PeaZip	PeaZip	Архиватор: 200+ форматов	peazip	#2e9c3b
+Утилиты	pacman	ark	Ark	Архиватор KDE	ark	#1d99f3
+Утилиты	flatpak	io.github.flattool.Warehouse	Warehouse	Управление Flatpak-программами	io.github.flattool.Warehouse	#c64600
+Утилиты	flatpak	org.freedesktop.Piper	Piper	Настройка игровых мышей	org.freedesktop.Piper	#5e5c64
+Утилиты	flatpak	org.gnome.Connections	Подключения	Удалённый рабочий стол (RDP, VNC)	org.gnome.Connections	#3584e4
+Утилиты	flatpak	com.github.zocker_160.SyncThingy	SyncThingy	Синхронизация файлов между устройствами	com.github.zocker_160.SyncThingy	#0891d1
+Утилиты	flatpak	com.github.unrud.VideoDownloader	Video Downloader	Скачать видео с сайтов	com.github.unrud.VideoDownloader	#c01c28

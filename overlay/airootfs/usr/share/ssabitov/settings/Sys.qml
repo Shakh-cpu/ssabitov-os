@@ -81,7 +81,7 @@ Singleton {
     function q(script, cb) { query(["sh", "-c", script], cb) }
     // действие с правами администратора через проверенный помощник ssabitov-root
     // действия, ослабляющие защиту, требуют пароль — для них открывается окно терминала
-    readonly property var needPassword: ["firewall off", "ntp off", "settime", "multilib"]
+    readonly property var needPassword: ["firewall off", "ntp off", "settime", "multilib", "guard off", "dns off", "drivers install"]
     function root(args, cb) {
         const k = args.join(" ")
         if (needPassword.some(p => k.indexOf(p) === 0)) {

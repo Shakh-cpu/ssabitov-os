@@ -129,6 +129,8 @@ ShellRoot {
             Os.osd("brightness", Os.brightness)
         }
         function spotlight(): void { Os.toggle("spotlight") }
+        // Store: программа установлена или удалена — сразу обновить Launchpad
+        function appsChanged(): void { Os.refreshApps() }
         function clipboard(): void { Os.toggle("clipboard") }
         // ssabitov-shell gamemode on|off|toggle
         function gamemode(on: string): void { Os.setGameMode(on === "on" || (on === "toggle" && !Os.gameMode)) }

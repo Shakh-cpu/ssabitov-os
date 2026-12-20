@@ -1,0 +1,13 @@
+[Unit]
+Description=Ssabitov: восстановить систему после прерванного обновления
+Wants=network-online.target
+After=network-online.target ssabitov-recover.service
+ConditionPathExists=/var/lib/ssabitov/update-interrupted
+
+[Service]
+Type=oneshot
+Nice=10
+ExecStart=/usr/local/bin/ssabitov-recover repair
+
+[Install]
+WantedBy=multi-user.target

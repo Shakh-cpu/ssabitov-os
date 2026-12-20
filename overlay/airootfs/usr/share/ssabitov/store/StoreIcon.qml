@@ -11,6 +11,7 @@ Item {
     readonly property var srcs: {
         const a = app || {}, out = []
         if (!a.id) return out
+        if (a.src === "web") out.push("file:///usr/share/ssabitov/store/web/" + a.id + ".svg")
         out.push("file:///usr/share/ssabitov/store/icons/" + a.id + ".png")
         const fh = String(a.fh || (a.src === "flatpak" ? a.id : "")).split("|").filter(x => x !== "")
         for (const f of fh) {

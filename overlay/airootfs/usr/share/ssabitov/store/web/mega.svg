@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs><linearGradient id="tile_bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#df4e53"/><stop offset="1" stop-color="#b21f25"/></linearGradient></defs>
+  <rect x="38" y="44" width="436" height="440" rx="104" fill="#000" opacity="0.18"/>
+  <rect x="32" y="32" width="448" height="448" rx="106" fill="url(#tile_bg)"/>
+  <rect x="32.5" y="32.5" width="447" height="447" rx="105.5" fill="none" stroke="#ffffff22"/>
+  <g transform="translate(121.00 121.00) scale(11.2500) translate(-0.000 -0.000)" fill="#ffffff"><path d="M12 0C5.372 0 0 5.372 0 12s5.372 12 12 12 12-5.372 12-12S18.628 0 12 0zm6.23 16.244a.371.371 0 0 1-.373.372H16.29a.371.371 0 0 1-.372-.372v-4.828c0-.04-.046-.06-.08-.033l-3.32 3.32a.742.742 0 0 1-1.043 0l-3.32-3.32c-.027-.027-.08-.007-.08.033v4.828a.371.371 0 0 1-.372.372H6.136a.371.371 0 0 1-.372-.372V7.757c0-.206.166-.372.372-.372h1.076a.75.75 0 0 1 .525.22l4.13 4.13a.18.18 0 0 0 .26 0l4.13-4.13c.14-.14.325-.22.525-.22h1.075c.206 0 .372.166.372.372z"/></g>
+</svg>

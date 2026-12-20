@@ -74,7 +74,7 @@ Item {
             anchors { left: tile.right; leftMargin: 14; right: parent.right; rightMargin: c.app.top ? 66 : 16; top: tile.top; topMargin: 4 }
             spacing: 4
             Text { width: parent.width; elide: Text.ElideRight; text: c.app.name || ""; color: Sk.text; font.family: Sk.body; font.pixelSize: 16; font.weight: Font.ExtraBold }
-            Text { width: parent.width; elide: Text.ElideRight; text: (c.app.cat || "") + "  ·  " + (c.app.src === "flatpak" ? "Flathub" : "Arch Linux"); color: Sk.faint; font.family: Sk.body; font.pixelSize: 11; font.weight: Font.DemiBold }
+            Text { width: parent.width; elide: Text.ElideRight; text: (c.app.cat || "") + "  ·  " + (c.app.src === "flatpak" ? "Flathub" : c.app.src === "web" ? "Веб-приложение" : "Arch Linux"); color: Sk.faint; font.family: Sk.body; font.pixelSize: 11; font.weight: Font.DemiBold }
         }
         Text {
             x: 18; y: tile.y + tile.height + 12; width: parent.width - 36
@@ -89,7 +89,7 @@ Item {
                 h: 34
                 kind: c.busy ? "primary" : c.waiting ? "ghost" : c.inst ? "done" : "primary"
                 icon: c.busy || c.waiting ? "" : c.inst ? "open_in_new" : "download_outline"
-                text: c.busy ? (c.store.jobP + "%") : c.waiting ? "В очереди" : c.inst ? "Открыть" : "Установить"
+                text: c.busy ? (c.store.jobP + "%") : c.waiting ? "В очереди" : c.inst ? "Открыть" : (c.app.src === "web" ? "Добавить" : "Установить")
                 progress: c.busy ? c.store.jobP : -1
                 disabled: c.waiting
                 onClicked: { if (c.busy) return; if (c.inst) c.store.launch(c.app); else c.store.act(c.app, "install") }

@@ -1,0 +1,15 @@
+[Unit]
+Description=Защитник Ssabitov: майнеры и вирусы в загрузках
+After=local-fs.target
+
+[Service]
+ExecStart=/usr/local/bin/ssabitov-guard run
+Restart=always
+RestartSec=5
+Nice=15
+IOSchedulingClass=idle
+CPUWeight=20
+MemoryMax=1800M
+
+[Install]
+WantedBy=multi-user.target

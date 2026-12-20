@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs><linearGradient id="tile_bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbc831"/><stop offset="1" stop-color="#cd9a03"/></linearGradient></defs>
+  <rect x="38" y="44" width="436" height="440" rx="104" fill="#000" opacity="0.18"/>
+  <rect x="32" y="32" width="448" height="448" rx="106" fill="url(#tile_bg)"/>
+  <rect x="32.5" y="32.5" width="447" height="447" rx="105.5" fill="none" stroke="#ffffff22"/>
+  <g transform="translate(121.00 121.00) scale(11.2500) translate(-0.000 -0.000)" fill="#ffffff"><path d="M16.09 15.273H7.91v-4.637h8.18v4.637zm1.728-8.523h2.91v15.614c0 .904-.733 1.636-1.637 1.636H4.909a1.636 1.636 0 0 1-1.636-1.636V1.636C3.273.732 4.005 0 4.909 0h9.068v6.75h3.841zm-.363 2.523H6.545v7.363h10.91V9.273zm-2.728-5.979V6h6.001l-6-6v3.294z"/></g>
+</svg>

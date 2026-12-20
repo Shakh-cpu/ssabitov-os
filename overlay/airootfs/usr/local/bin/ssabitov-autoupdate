@@ -19,7 +19,8 @@ timeout 8 curl -fsI https://archlinux.org >/dev/null 2>&1 || ping -c1 -W3 1.1.1.
   echo "=== $(date '+%F %T') ==="
   OLDK=$(pacman -Q linux 2>/dev/null)
   pacman -Sy --noconfirm --needed archlinux-keyring
-  if pacman -Su --noconfirm; then
+  # пока идёт обновление, компьютер нельзя выключить или усыпить из меню — система не сломается
+  if systemd-inhibit --what=shutdown:sleep:idle --who="Ssabitov" --why="Идёт обновление системы" --mode=block pacman -Su --noconfirm; then
     NEWK=$(pacman -Q linux 2>/dev/null)
     echo "ok $(date +%s)" > $S/autoupdate.status
     [ "$OLDK" != "$NEWK" ] && touch $S/reboot-required

@@ -33,8 +33,8 @@ Rectangle {
                 id: badge
                 anchors.verticalCenter: parent.verticalCenter
                 width: bt.width + 14; height: 19; radius: 10
-                color: r.app.src === "flatpak" ? "#1a1424" : "#14181f"; border.color: Sk.line
-                Text { id: bt; anchors.centerIn: parent; text: r.app.src === "flatpak" ? "Flathub" : "Arch"; color: Sk.dim; font.family: Sk.body; font.pixelSize: 10; font.weight: Font.Bold }
+                color: r.app.src === "flatpak" ? "#1a1424" : r.app.src === "web" ? "#101c24" : "#14181f"; border.color: Sk.line
+                Text { id: bt; anchors.centerIn: parent; text: r.app.src === "flatpak" ? "Flathub" : r.app.src === "web" ? "Веб" : "Arch"; color: Sk.dim; font.family: Sk.body; font.pixelSize: 10; font.weight: Font.Bold }
             }
         }
         Text { width: parent.width; elide: Text.ElideRight; text: r.app.desc || ""; color: Sk.dim; font.family: Sk.body; font.pixelSize: 13 }
@@ -49,7 +49,7 @@ Rectangle {
             h: 34
             kind: r.busy ? "primary" : r.waiting ? "ghost" : r.inst ? "done" : "primary"
             icon: r.busy || r.waiting ? "" : r.inst ? "open_in_new" : "download_outline"
-            text: r.busy ? (r.store.jobP + "%") : r.waiting ? "В очереди" : r.inst ? "Открыть" : "Установить"
+            text: r.busy ? (r.store.jobP + "%") : r.waiting ? "В очереди" : r.inst ? "Открыть" : (r.app.src === "web" ? "Добавить" : "Установить")
             progress: r.busy ? r.store.jobP : -1
             disabled: r.waiting
             onClicked: { if (r.busy) return; if (r.inst) r.store.launch(r.app); else r.store.act(r.app, "install") }

@@ -1,0 +1,11 @@
+[Unit]
+Description=Защитник Ssabitov: обновлять антивирусную базу раз в день
+
+[Timer]
+OnBootSec=6min
+OnUnitActiveSec=1d
+RandomizedDelaySec=20min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

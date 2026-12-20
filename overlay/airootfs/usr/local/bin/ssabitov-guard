@@ -1,0 +1,130 @@
+#!/bin/bash
+# =====================================================================
+#  Защитник Ssabitov (служба root, очень лёгкая: ~2 МБ памяти в покое)
+#
+#  1. Майнеры и известные трояны-майнеры: каждые 15 секунд смотрит
+#     список процессов. Нашёл (xmrig, kinsing, «stratum+tcp://» и т.п.) —
+#     сразу останавливает, файл из домашней/временной папки уносит в
+#     карантин и показывает предупреждение.
+#  2. Загрузки: каждый новый файл .exe, .msi, .bat, .jar, .apk, .sh,
+#     .AppImage, архив и т.п. в «Загрузках» проверяется антивирусом ClamAV
+#     (если его база скачана). Вирус → файл уходит в карантин.
+#     Проверка идёт с самым низким приоритетом и только если свободно
+#     хотя бы 1,5 ГБ памяти — компьютер не тормозит.
+#
+#  ssabitov-guard run            — сама служба (её запускает systemd)
+#  ssabitov-guard scan ФАЙЛ|ПАПКА — проверить вручную
+#  ssabitov-guard status         — состояние (для «Настроек»)
+#  Отключить защиту от майнеров: /etc/ssabitov/guard.off
+#  Разрешить свою программу:     её имя строкой в /etc/ssabitov/guard.allow
+# =====================================================================
+set -u
+PATH=/usr/bin:/usr/sbin:/bin
+S=/var/lib/ssabitov; Q=$S/quarantine; LOG=$S/guard.log; RUN=/run/ssabitov
+mkdir -p "$S" "$RUN"; install -d -m 700 "$Q"
+
+log() { printf '%s %s\n' "$(date '+%F %T')" "$*" >> "$LOG"; tail -n 300 "$LOG" > "$LOG.t" 2>/dev/null && mv "$LOG.t" "$LOG"; }
+notify() {   # предупреждение всем, кто сейчас за компьютером
+  local u uid
+  for uid in $(loginctl list-users --no-legend 2>/dev/null | awk '$1>=1000{print $1}'); do
+    u=$(id -nu "$uid" 2>/dev/null) || continue
+    [ -S "/run/user/$uid/bus" ] || continue
+    runuser -u "$u" -- env DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" \
+      notify-send -u critical -a "Защитник Ssabitov" -i security-high "$1" "$2" >/dev/null 2>&1 &
+  done
+}
+quarantine() {   # $1 — файл
+  local f=$1 dst
+  [ -f "$f" ] || return 1
+  dst="$Q/$(date +%s)-$(basename "$f").blocked"
+  if ! mv -f -- "$f" "$dst" 2>/dev/null; then cp -f -- "$f" "$dst" 2>/dev/null && rm -f -- "$f" 2>/dev/null; fi
+  chmod 000 "$dst" 2>/dev/null; chown root:root "$dst" 2>/dev/null
+  printf '%s\n' "$f" > "$dst.from"
+  log "карантин: $f → $dst"
+}
+
+# ---------- майнеры ----------
+MINER_NAMES='^(xmrig|xmrig-.*|xmr-stak.*|cpuminer.*|minerd|ccminer|nbminer|t-rex|lolminer|phoenixminer|teamredminer|gminer|srbminer.*|nanominer|bminer|ethminer|kawpowminer|cgminer|bfgminer|minergate.*|kdevtmpfsi|kinsing|kthreaddi|sysupdate|networkservice|dbused|xmrminer|moneroocean.*|c3pool.*)$'
+# только сильные признаки (адрес пула stratum, ключи майнеров) — обычные программы так не запускаются
+MINER_ARGS='stratum\+(tcp|ssl|tls)://|--donate-level|--randomx-|--algo[= ](rx/|cn/|kawpow|autolykos)'
+check_miners() {
+  [ -f /etc/ssabitov/guard.off ] && return
+  local p comm cmd exe a
+  for p in /proc/[0-9]*; do
+    # только встроенные команды bash — проверка сотен процессов почти не тратит процессор
+    read -r comm < "$p/comm" 2>/dev/null || continue
+    [ -f /etc/ssabitov/guard.allow ] && grep -qxF -- "$comm" /etc/ssabitov/guard.allow && continue
+    if ! [[ "$comm" =~ $MINER_NAMES ]]; then
+      # оболочки и поиск по тексту не трогаем: в их командной строке эти слова — просто текст
+      case "$comm" in bash|zsh|sh|dash|fish|grep|rg|ag|less|more|cat|nano|vim|nvim|sudo|ssabitov-guard) continue ;; esac
+      mapfile -d '' a < "$p/cmdline" 2>/dev/null || continue
+      cmd="${a[*]}"
+      [[ "$cmd" =~ $MINER_ARGS ]] || continue
+    fi
+    exe=$(readlink "$p/exe" 2>/dev/null)
+    kill -9 "${p#/proc/}" 2>/dev/null
+    log "майнер остановлен: pid=${p#/proc/} name=$comm exe=$exe"
+    case "$exe" in /home/*|/tmp/*|/var/tmp/*|/dev/shm/*|/run/user/*) quarantine "$exe" ;; esac
+    notify "Остановлен скрытый майнер" "Программа «$comm» пыталась тратить ваш процессор на добычу криптовалюты. Она остановлена${exe:+, файл убран в карантин}."
+  done
+}
+
+# ---------- антивирус для загрузок ----------
+RISKY='\.(exe|msi|bat|cmd|com|scr|pif|vbs|vbe|js|jse|wsf|ps1|lnk|hta|jar|apk|xapk|sh|run|bin|appimage|deb|rpm|zip|rar|7z|tar|gz|xz|tgz|iso|img|dmg|docm|xlsm|pptm|doc|xls|pdf)$'
+av_ready() { command -v clamscan >/dev/null && ls /var/lib/clamav/*.c[lv]d >/dev/null 2>&1; }
+mem_ok() { [ "$(awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo)" -ge 1500 ]; }
+scan_file() {   # $1 — файл; вывод: clean | infected ИМЯ | skip
+  local f=$1 out rc
+  av_ready || { echo skip; return; }
+  [ -f "$f" ] || { echo skip; return; }
+  [ "$(stat -c %s -- "$f" 2>/dev/null || echo 0)" -le 400000000 ] || { echo skip; return; }
+  out=$(nice -n 19 ionice -c 3 clamscan --no-summary --infected --max-filesize=400M --max-scansize=400M -- "$f" 2>/dev/null); rc=$?
+  if [ $rc = 1 ]; then echo "infected $(printf '%s' "$out" | sed -n 's/.*: \(.*\) FOUND$/\1/p' | head -n1)"; else echo clean; fi
+}
+on_download() {
+  local f=$1 r
+  [[ "${f,,}" =~ $RISKY ]] || return
+  sleep 2                                   # браузер мог ещё дописывать файл
+  until mem_ok; do sleep 30; done
+  r=$(scan_file "$f")
+  case "$r" in
+    infected*) quarantine "$f"; log "вирус ${r#infected }: $f"
+               notify "Опасный файл удалён" "В «$(basename "$f")» найден вирус (${r#infected }). Файл перемещён в карантин и не сможет навредить." ;;
+    clean) log "чисто: $f" ;;
+  esac
+}
+watch_downloads() {
+  command -v inotifywait >/dev/null || return
+  while true; do
+    dirs=()
+    for d in /home/*/Downloads /home/*/Загрузки /home/*/Desktop /home/*/Рабочий\ стол; do [ -d "$d" ] && dirs+=("$d"); done
+    if [ ${#dirs[@]} -eq 0 ]; then sleep 60; continue; fi
+    inotifywait -q -m -r -e close_write -e moved_to --format '%w%f' "${dirs[@]}" 2>/dev/null \
+      | while IFS= read -r f; do on_download "$f" & done
+    sleep 10
+  done
+}
+
+case "${1:-}" in
+run)
+  echo $$ > "$RUN/guard.pid"
+  watch_downloads &
+  while true; do check_miners; sleep 15; done ;;
+scan)
+  t=${2:-}; [ -e "$t" ] || { echo "нет такого файла"; exit 2; }
+  av_ready || { echo "NODB"; exit 3; }
+  n=0; bad=0
+  while IFS= read -r -d '' f; do
+    n=$((n + 1)); r=$(scan_file "$f")
+    case "$r" in infected*) bad=$((bad + 1)); quarantine "$f"; echo "INFECTED $f ${r#infected }" ;; esac
+  done < <(find "$t" -type f -size -400M -print0 2>/dev/null)
+  echo "DONE $n $bad"
+  [ $bad = 0 ] && log "ручная проверка $t: $n файлов, чисто" || log "ручная проверка $t: $n файлов, вирусов: $bad" ;;
+status)
+  [ -f /etc/ssabitov/guard.off ] && echo "miners off" || echo "miners on"
+  systemctl is-active -q ssabitov-guard && echo "service on" || echo "service off"
+  if av_ready; then echo "av $(date -r "$(ls -t /var/lib/clamav/*.c[lv]d | head -n1)" '+%d.%m.%Y')"; elif command -v clamscan >/dev/null; then echo "av nodb"; else echo "av none"; fi
+  echo "quarantine $(find "$Q" -name '*.blocked' 2>/dev/null | wc -l)"
+  tail -n 1 "$LOG" 2>/dev/null | sed 's/^/last /' ;;
+*) echo "использование: ssabitov-guard run|scan|status"; exit 1 ;;
+esac

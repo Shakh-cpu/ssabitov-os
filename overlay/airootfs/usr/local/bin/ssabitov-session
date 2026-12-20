@@ -5,6 +5,9 @@ export QT_QPA_PLATFORM=wayland MOZ_ENABLE_WAYLAND=1 GDK_BACKEND=wayland,x11 SDL_
 export XCURSOR_THEME=Ssabitov XCURSOR_SIZE=24 QS_ICON_THEME=WhiteSur-dark
 export TZ=Asia/Almaty
 export PATH="/usr/local/bin:$PATH"
+# программы из Flathub: их ярлыки и значки (иначе они не появятся в Launchpad)
+case ":${XDG_DATA_DIRS:-}:" in *flatpak/exports*) ;; *)
+  export XDG_DATA_DIRS="$HOME/.local/share/flatpak/exports/share:/var/lib/flatpak/exports/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}" ;; esac
 # файл обоев должен существовать до запуска оболочки — иначе она не заметит его появления и «Обои» не применяются
 mkdir -p "$HOME/.config/ssabitov" "$HOME/Pictures/Wallpapers" "$HOME/.cache/ssabitov/logs"
 [ -s "$HOME/.config/ssabitov/wallpaper" ] || printf '%s' /usr/share/backgrounds/ssabitov/default.png > "$HOME/.config/ssabitov/wallpaper"

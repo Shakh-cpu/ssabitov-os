@@ -46,9 +46,9 @@ find "$PROFILE" -name "*.cfg" -path "*syslinux*" -exec sed -i 's/^TIMEOUT .*/TIM
 find "$PROFILE" \( -path "*/efiboot/loader/entries/*.conf" -o -path "*/syslinux/*.cfg" -o -path "*/grub/*.cfg" \) -exec sed -i 's/Arch Linux install medium/Ssabitov OS/g' {} \; 2>/dev/null || true
 
 # экран не гасится сам и в консоли (live-режим)
-find "$PROFILE" -path "*/efiboot/loader/entries/*.conf" -exec sed -i -E 's/^(options .*)$/\1 consoleblank=0 nowatchdog/' {} \; 2>/dev/null || true
-find "$PROFILE" -path "*/syslinux/*.cfg" -exec sed -i -E 's/^([[:space:]]*APPEND .*)$/\1 consoleblank=0/' {} \; 2>/dev/null || true
-find "$PROFILE" -path "*/grub/*.cfg" -exec sed -i -E 's/^([[:space:]]*linux[[:space:]].*)$/\1 consoleblank=0/' {} \; 2>/dev/null || true
+find "$PROFILE" -path "*/efiboot/loader/entries/*.conf" -exec sed -i -E 's/^(options .*)$/\1 consoleblank=0 nowatchdog cow_spacesize=1G/' {} \; 2>/dev/null || true
+find "$PROFILE" -path "*/syslinux/*.cfg" -exec sed -i -E 's/^([[:space:]]*APPEND .*)$/\1 consoleblank=0 cow_spacesize=1G/' {} \; 2>/dev/null || true
+find "$PROFILE" -path "*/grub/*.cfg" -exec sed -i -E 's/^([[:space:]]*linux[[:space:]].*)$/\1 consoleblank=0 cow_spacesize=1G/' {} \; 2>/dev/null || true
 # меню флешки: «Live» (по умолчанию) и «Install to disk» (сразу открывается установщик)
 bash src/bootmenu.sh "$PROFILE" || echo "boot: меню не изменено"
 
@@ -148,6 +148,21 @@ ln -sf /usr/lib/systemd/system/systemd-oomd.service   "$W/systemd-oomd.service"
 ln -sf /usr/lib/systemd/system/vmtoolsd.service       "$W/vmtoolsd.service"
 mkdir -p "$ROOT/etc/systemd/system/timers.target.wants"
 ln -sf /etc/systemd/system/ssabitov-autoupdate.timer "$ROOT/etc/systemd/system/timers.target.wants/ssabitov-autoupdate.timer"
+ln -sf /etc/systemd/system/ssabitov-mirrors.timer "$ROOT/etc/systemd/system/timers.target.wants/ssabitov-mirrors.timer"
+# live: место в памяти для программ из Store — 75% ОЗУ вместо стандартных 256 МБ
+ln -sf /etc/systemd/system/ssabitov-livecow.service "$W/ssabitov-livecow.service"
+# защита и самовосстановление
+ln -sf /etc/systemd/system/ssabitov-guard.service   "$W/ssabitov-guard.service"
+ln -sf /etc/systemd/system/ssabitov-recover.service "$W/ssabitov-recover.service"
+ln -sf /etc/systemd/system/ssabitov-repair.service  "$W/ssabitov-repair.service"
+ln -sf /etc/systemd/system/ssabitov-avupdate.timer  "$ROOT/etc/systemd/system/timers.target.wants/ssabitov-avupdate.timer"
+# защитный DNS: systemd-resolved (шифрованные запросы к Quad9) — NetworkManager отдаёт ему DNS сам
+ln -sf /usr/lib/systemd/system/systemd-resolved.service "$W/systemd-resolved.service"
+ln -sf /usr/lib/systemd/system/systemd-resolved.service "$ROOT/etc/systemd/system/dbus-org.freedesktop.resolve1.service"
+ln -sf /run/systemd/resolve/stub-resolv.conf "$ROOT/etc/resolv.conf"
+# pacman: качать до 10 пакетов одновременно (быстрее в разы на хорошем интернете)
+sed -E 's/^#?ParallelDownloads.*/ParallelDownloads = 10/' "$PROFILE/pacman.conf" > "$ROOT/etc/pacman.conf"
+grep -q '^ParallelDownloads' "$ROOT/etc/pacman.conf" || sed -i '/^\[options\]/a ParallelDownloads = 10' "$ROOT/etc/pacman.conf"
 # быстрая загрузка: службы, которые только задерживают старт
 for u in NetworkManager-wait-online.service reflector.service archlinux-keyring-wkd-sync.timer man-db.timer systemd-networkd-wait-online.service; do
   ln -sf /dev/null "$ROOT/etc/systemd/system/$u"

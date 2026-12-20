@@ -25,6 +25,7 @@ Singleton {
     function close() { panel = "" }
     function onOpen(p) {
         if (p === "cc") { ccPage = "main"; refreshVolume(); refreshBrightness(); refreshBt(false) }
+        if (p === "launchpad" || p === "spotlight") refreshApps()
         if (p === "volume") { refreshVolume(); refreshSinks() }
         if (p === "wall") refreshWallpapers()
         if (p === "about") aboutProc.running = true
@@ -328,29 +329,39 @@ Singleton {
     // служебные ярлыки системных пакетов (на случай, если пакет появится в будущей версии Arch)
     readonly property var junk: /^(lftp|stoken|com\.github\.cernekee\.stoken|qphotorec|gvim|vim|nvim|htop|btop|xterm|uxterm|avahi|bssh|bvnc|qv4l2|qvidcap|lstopo|nm-connection-editor|gcr-|org\.gnome\.extensions|cmake-gui|jconsole|jshell|assistant|designer|linguist|qdbusviewer|org\.qt\.|winecfg|wine|electron|satty|com\.gabm\.satty|foot|org\.codeberg\.dnkl\.|ibus|org\.freedesktop\.ibus|yad-|zenity)/
     // программы, поставленные из Store (pacman/Flatpak): берём их ярлыки .desktop
-    readonly property var extApps: {
-        const out = [], seen = {}
-        for (const a of apps) seen[a.name.toLowerCase()] = true
-        const list = (typeof DesktopEntries !== "undefined" && DesktopEntries.applications) ? DesktopEntries.applications.values : []
-        for (const e of list) {
-            if (!e || e.noDisplay) continue
-            // консольные утилиты (lftp, htop, vim…) — не «приложения»: в Launchpad их не показываем
-            if (e.runInTerminal) continue
-            const id = (e.id || "").replace(/\.desktop$/, "")
-            const l = id.toLowerCase()
-            if (l.indexOf("ssabitov") === 0 || l === "light" || l.indexOf("org.ssabitov") === 0) continue
-            if (junk.test(l)) continue
-            const n = (e.name || id).trim()
-            if (n === "" || seen[n.toLowerCase()]) continue
-            seen[n.toLowerCase()] = true
-            out.push({ name: n, icon: e.icon || "", ids: [id, id.toLowerCase(), (e.startupClass || "")].filter(x => x !== ""), entry: e, ext: true,
-                       kw: ((e.genericName || "") + " " + (e.comment || "") + " " + (e.keywords || []).join(" ")).toLowerCase() })
+    // Программы, поставленные из Store (pacman / Flatpak / веб-приложения / Wine).
+    // Список собирает ssabitov-apps: он видит ярлыки сразу после установки и находит
+    // оригинальные значки программ. Обновляется: при старте, после установки из Store,
+    // при открытии Launchpad и раз в 2 минуты (дёшево: доли секунды).
+    property var extList: []
+    function refreshApps() { if (!appsProc.running) appsProc.running = true }
+    Process {
+        id: appsProc
+        command: ["ssabitov-apps"]
+        property var acc: []
+        onRunningChanged: if (running) acc = []
+        stdout: SplitParser { onRead: l => appsProc.acc.push(l) }
+        onExited: {
+            const out = [], seen = {}
+            for (const a of st.apps) seen[a.name.toLowerCase()] = true
+            for (const l of appsProc.acc) {
+                const p = l.split("\t")
+                if (p.length < 4) continue
+                const id = p[0], l0 = id.toLowerCase(), n = (p[1] || id).trim()
+                if (l0.indexOf("ssabitov") === 0 || l0 === "light" || l0.indexOf("org.ssabitov") === 0) continue
+                if (st.junk.test(l0)) continue
+                if (n === "" || seen[n.toLowerCase()]) continue
+                seen[n.toLowerCase()] = true
+                out.push({ name: n, icon: p[2] || "", ids: [id, l0, p[5] || ""].filter(x => x !== ""),
+                           entry: { path: p[3] }, ext: true, kw: (p[4] || "").toLowerCase() })
+            }
+            out.sort((x, y) => x.name.localeCompare(y.name))
+            if (JSON.stringify(out.map(x => x.ids[0] + x.icon)) !== JSON.stringify(st.extList.map(x => x.ids[0] + x.icon))) st.extList = out
         }
-        out.sort((a, b) => a.name.localeCompare(b.name))
-        return out
     }
+    Timer { interval: 120000; running: true; repeat: true; triggeredOnStart: true; onTriggered: st.refreshApps() }
+    readonly property var extApps: extList
     readonly property var allApps: apps.concat(extApps)
-    function entryCommand(e) { return (e.command || []).filter(x => !/^%[a-zA-Z]$/.test(x)) }
     readonly property var dock: ["Light", "Файлы", "Терминал", "Store", "Настройки"]
     property var installed: ({})          // имя команды → true, если установлена
     function app(name) { for (const a of allApps) if (a.name === name) return a; return null }
@@ -378,9 +389,9 @@ Singleton {
         const w = appWindows(a)
         if (w.length > 0) { focusWindow(w.find(x => x.focused) || w[0]); return }
         if (a.entry) {
-            const c = entryCommand(a.entry)
-            if (gameMode && c.length > 0) run(["env", "MANGOHUD=1", "gamemoderun"].concat(a.entry.runInTerminal ? ["foot"].concat(c) : c))
-            else a.entry.execute()
+            // gio запускает ярлык по всем правилам .desktop (Flatpak, веб-приложения, Wine)
+            if (gameMode) run(["env", "MANGOHUD=1", "gamemoderun", "gio", "launch", a.entry.path])
+            else run(["gio", "launch", a.entry.path])
             launched(a.name); return
         }
         if (a.cmd && (installed[a.cmd[0]] || a.cmd[0] === "foot" || a.cmd[0].indexOf("ssabitov") === 0)) { run(a.cmd); launched(a.name); return }

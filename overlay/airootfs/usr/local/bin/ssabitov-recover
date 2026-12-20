@@ -1,0 +1,42 @@
+#!/bin/sh
+# =====================================================================
+#  ssabitov-recover — восстановление после внезапного выключения
+#  (пропал свет, сел аккумулятор, зажали кнопку питания).
+#   boot   — при загрузке: снять «зависшую» блокировку pacman и
+#            запомнить, что обновление было прервано
+#   repair — когда есть сеть: переустановить повреждённые пакеты
+#            (из кэша, а если нет — из интернета) и закончить обновление
+# =====================================================================
+PATH=/usr/bin:/usr/sbin:/bin
+S=/var/lib/ssabitov; mkdir -p "$S"
+LOG=$S/recover.log
+case "${1:-}" in
+boot)
+  [ -d /run/archiso ] && exit 0
+  if [ -e /var/lib/pacman/db.lck ] && ! pgrep -x pacman >/dev/null; then
+    rm -f /var/lib/pacman/db.lck
+    touch "$S/update-interrupted"
+    echo "$(date '+%F %T') обновление было прервано выключением — будет восстановлено" >> "$LOG"
+  fi
+  # настройки рабочего стола: если файл повреждён, вернуть последнюю целую копию
+  for h in /home/*; do
+    f="$h/.config/ssabitov/settings.json"
+    [ -f "$f" ] || continue
+    if jq -e . "$f" >/dev/null 2>&1; then
+      cp -p "$f" "$f.bak" 2>/dev/null
+    elif [ -s "$f.bak" ]; then
+      cp -p "$f.bak" "$f"; echo "$(date '+%F %T') восстановлены настройки $f" >> "$LOG"
+    fi
+  done ;;
+repair)
+  [ -f "$S/update-interrupted" ] || exit 0
+  {
+    echo "=== $(date '+%F %T') восстановление после прерванного обновления ==="
+    # пакеты с пропавшими или «обрезанными» файлами (размер не совпадает) — переустановить
+    broken=$( { pacman -Qkq 2>/dev/null | awk '{print $1}'
+               pacman -Qkk 2>&1 | grep -E 'Size mismatch|No such file' | sed -nE 's/^(warning|error): ([^:]+):.*/\2/p'; } | sort -u)
+    [ -n "$broken" ] && echo "повреждены: $broken" && pacman -S --noconfirm $broken
+    pacman -Syu --noconfirm && mkinitcpio -P && rm -f "$S/update-interrupted"
+  } >> "$LOG" 2>&1 ;;
+esac
+exit 0

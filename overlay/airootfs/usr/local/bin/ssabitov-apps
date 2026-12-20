@@ -1,0 +1,71 @@
+#!/bin/bash
+# =====================================================================
+#  ssabitov-apps — все установленные программы для Launchpad.
+#  Читает ярлыки .desktop из всех мест, где их ставят pacman, Flatpak,
+#  Store (веб-приложения) и Wine, и сразу находит ОРИГИНАЛЬНЫЙ значок
+#  программы (из её собственной папки значков). Работает за доли секунды.
+#  Вывод: id<TAB>имя<TAB>значок<TAB>путь к .desktop<TAB>слова для поиска<TAB>класс окна
+# =====================================================================
+set -u
+dirs=()
+add() { [ -d "$1" ] && dirs+=("$1"); }
+add "${XDG_DATA_HOME:-$HOME/.local/share}/applications"
+add "$HOME/.local/share/flatpak/exports/share/applications"
+add /var/lib/flatpak/exports/share/applications
+IFS=: read -ra xd <<<"${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+for d in "${xd[@]}"; do add "$d/applications"; done
+add /usr/local/share/applications
+add /usr/share/applications
+
+# места оригинальных значков (по убыванию качества)
+icon_roots=("$HOME/.local/share/icons" "$HOME/.local/share/flatpak/exports/share/icons" /var/lib/flatpak/exports/share/icons /usr/share/icons /usr/local/share/icons)
+sizes=(scalable 512x512 256x256 192x192 128x128 96x96 64x64 48x48)
+resolve() {
+  local n=$1 r s e
+  case "$n" in /*) [ -f "$n" ] && { echo "$n"; return; } ;; ""|-) echo ""; return ;; esac
+  for r in "${icon_roots[@]}"; do
+    for s in "${sizes[@]}"; do
+      for e in svg png; do [ -f "$r/hicolor/$s/apps/$n.$e" ] && { echo "$r/hicolor/$s/apps/$n.$e"; return; }; done
+    done
+  done
+  for e in svg png; do [ -f "/usr/share/pixmaps/$n.$e" ] && { echo "/usr/share/pixmaps/$n.$e"; return; }; done
+  echo "$n"     # пусть найдёт тема значков
+}
+
+[ ${#dirs[@]} -gt 0 ] || exit 0
+find "${dirs[@]}" -maxdepth 3 -name '*.desktop' -print0 2>/dev/null \
+| xargs -0 -r awk -v OFS='\t' '
+  function flush() {
+    if (file != "" && type == "Application" && nd != "true" && hid != "true" && term != "true" && exec != "") {
+      name = (nru != "" ? nru : nm); if (name == "") name = id
+      kw = gen " " com " " key
+      print id, name, icon, file, kw, wm
+    }
+  }
+  FNR == 1 {
+    flush()
+    file = FILENAME; id = FILENAME; sub(/^.*\/applications\//, "", id); gsub(/\//, "-", id); sub(/\.desktop$/, "", id)
+    sect = ""; type = ""; nm = ""; nru = ""; icon = ""; nd = ""; hid = ""; term = ""; exec = ""; gen = ""; com = ""; key = ""; wm = ""
+  }
+  /^\[/ { sect = $0; next }
+  sect != "[Desktop Entry]" { next }
+  {
+    k = $0; sub(/=.*/, "", k); v = $0; sub(/^[^=]*=/, "", v); gsub(/\t/, " ", v)
+    if (k == "Type") type = v
+    else if (k == "Name") nm = v
+    else if (k == "Name[ru]") nru = v
+    else if (k == "Icon") icon = v
+    else if (k == "NoDisplay") nd = tolower(v)
+    else if (k == "Hidden") hid = tolower(v)
+    else if (k == "Terminal") term = tolower(v)
+    else if (k == "Exec") exec = v
+    else if (k == "GenericName[ru]" || (k == "GenericName" && gen == "")) gen = v
+    else if (k == "Comment[ru]" || (k == "Comment" && com == "")) com = v
+    else if (k == "Keywords[ru]" || k == "Keywords") key = key " " v
+    else if (k == "StartupWMClass") wm = v
+  }
+  END { flush() }' \
+| awk -F'\t' '!seen[$1]++' \
+| while IFS=$'\t' read -r id name icon file kw wm; do
+    printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$id" "$name" "$(resolve "$icon")" "$file" "$kw" "$wm"
+  done
