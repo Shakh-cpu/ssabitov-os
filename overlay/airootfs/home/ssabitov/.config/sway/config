@@ -69,6 +69,10 @@ exec /usr/bin/foot --server
 exec ssabitov-preload
 # звук входа
 exec ssabitov-sound login
+# Face ID: нейросети держим в памяти — экран блокировки узнаёт лицо сразу, без долгой загрузки камеры
+exec ssabitov-face serve
+# сторонние браузеры (Chrome и др.) — системная рамка окна с рабочими кнопками Ssabitov
+exec ssabitov-appfix
 # история буфера обмена (Win+V): текст и картинки, последние 200 записей
 exec wl-paste --type text --watch cliphist -max-items 200 store
 exec wl-paste --type image --watch cliphist -max-items 200 store

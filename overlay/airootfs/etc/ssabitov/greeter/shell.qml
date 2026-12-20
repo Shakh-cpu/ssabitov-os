@@ -31,7 +31,7 @@ ShellRoot {
     }
     Process {
         id: faceStatus
-        command: ["/usr/local/bin/ssabitov-face", "status", root.user]
+        command: ["/usr/local/bin/ssabitov-face", "status", "--fast", root.user]
         stdout: SplitParser { onRead: l => { if (l.indexOf("enrolled") === 0) root.faceReady = true } }
         onExited: if (root.faceReady) root.startFace()
     }

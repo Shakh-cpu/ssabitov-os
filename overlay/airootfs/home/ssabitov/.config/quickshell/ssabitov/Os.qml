@@ -325,6 +325,8 @@ Singleton {
         { name: "Store",       icon: "system-software-install",  title: "Ssabitov Store",     cmd: ["ssabitov-store"] },
         { name: "Установка",   icon: "system-os-installer",      title: "Установка Ssabitov", cmd: ["ssabitov-installer"], liveOnly: true }
     ]
+    // служебные ярлыки системных пакетов (на случай, если пакет появится в будущей версии Arch)
+    readonly property var junk: /^(lftp|stoken|com\.github\.cernekee\.stoken|qphotorec|gvim|vim|nvim|htop|btop|xterm|uxterm|avahi|bssh|bvnc|qv4l2|qvidcap|lstopo|nm-connection-editor|gcr-|org\.gnome\.extensions|cmake-gui|jconsole|jshell|assistant|designer|linguist|qdbusviewer|org\.qt\.|winecfg|wine|electron|satty|com\.gabm\.satty|foot|org\.codeberg\.dnkl\.|ibus|org\.freedesktop\.ibus|yad-|zenity)/
     // программы, поставленные из Store (pacman/Flatpak): берём их ярлыки .desktop
     readonly property var extApps: {
         const out = [], seen = {}
@@ -332,9 +334,12 @@ Singleton {
         const list = (typeof DesktopEntries !== "undefined" && DesktopEntries.applications) ? DesktopEntries.applications.values : []
         for (const e of list) {
             if (!e || e.noDisplay) continue
+            // консольные утилиты (lftp, htop, vim…) — не «приложения»: в Launchpad их не показываем
+            if (e.runInTerminal) continue
             const id = (e.id || "").replace(/\.desktop$/, "")
             const l = id.toLowerCase()
             if (l.indexOf("ssabitov") === 0 || l === "light" || l.indexOf("org.ssabitov") === 0) continue
+            if (junk.test(l)) continue
             const n = (e.name || id).trim()
             if (n === "" || seen[n.toLowerCase()]) continue
             seen[n.toLowerCase()] = true

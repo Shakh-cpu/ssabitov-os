@@ -65,6 +65,14 @@ restore_new() {   # новые плавающие окна — на прежне
     swaymsg "[con_id=$id] resize set width $3 px height $4 px, move absolute position $1 px $2 px" >/dev/null 2>&1
   done
 }
+# окно, которое не даёт себя поправить (например, браузер сам растягивает себя обратно),
+# после двух попыток оставляем в покое — иначе вечная борьба «съедает» щелчки мыши
+declare -A tries=()
+skip_stubborn() { while read -r id rest; do [ -n "$id" ] || continue; [ "${tries[$id]:-0}" -ge 2 ] && continue; printf '%s %s\n' "$id" "$rest"; done; }
+# браузеры на Chromium: их число на экране (чтобы заметить закрытие)
+browsers_of() { wjson "$1" | jq -r '[.[] | select((.app // "") | test("chrom|brave|edge|vivaldi|opera|yandex"; "i"))] | length' 2>/dev/null | grep -v '^0$'; }
+last_seen=""
+
 fifo=$(mktemp -u); mkfifo "$fifo"
 swaymsg -m -t subscribe '["window","workspace","input"]' >"$fifo" 2>/dev/null &
 exec 3<"$fifo"; rm -f "$fifo"
@@ -77,15 +85,28 @@ while :; do
     printf '%s\n' "$cur"
     if [ -n "$last" ]; then remember "$last" "$cur"; restore_new "$last" "$cur"; fi
     last=$cur
-    bad=$(clamp "$cur")
+    bad=$(clamp "$cur" | skip_stubborn)
     if [ -n "$bad" ]; then   # подождать: возможно, окно ещё тянут; если не сдвинулось — вернуть
-      sleep 0.5; again=$(clamp "$(state)")
+      sleep 0.5; again=$(clamp "$(state)" | skip_stubborn)
       if [ -n "$again" ] && [ "$again" = "$bad" ]; then
-        # окно застряло под панелью: «отпускаем» зажатую кнопку мыши (если растягивание не закончилось) и возвращаем окно
-        swaymsg seat seat0 cursor release left >/dev/null 2>&1
+        while read -r id _; do
+          [ -n "$id" ] || continue
+          n=${tries[$id]:-0}; tries[$id]=$((n + 1))
+          # «отпускаем» зажатую кнопку мыши только в первый раз: если окно спорит (само себя растягивает),
+          # повторные «отпускания» ломали бы любые щелчки и перетаскивание
+          [ "$n" = 0 ] && swaymsg seat seat0 cursor release left >/dev/null 2>&1
+        done <<<"$again"
         printf '%s\n' "$again" | fix_top
       fi
     fi
+    # окна, которые больше не вылезают, снова можно поправлять
+    for id in "${!tries[@]}"; do
+      printf '%s\n' "$(clamp "$cur")" | grep -q "^$id " || unset "tries[$id]"
+    done
+    # закрыли браузер — включаем ему системную рамку с рабочими кнопками (пока он закрыт, это можно)
+    gone=$(browsers_of "$last_seen"); now=$(browsers_of "$cur")
+    if [ "${gone:-0}" -gt "${now:-0}" ]; then ( sleep 4; ssabitov-appfix ) >/dev/null 2>&1 & fi
+    last_seen=$cur
   fi
   # пока видно плавающее окно — опрашиваем часто (окна можно таскать), иначе ждём событий
   # (без плавающих окон опрос по таймеру почти не нужен: sway сам присылает события)

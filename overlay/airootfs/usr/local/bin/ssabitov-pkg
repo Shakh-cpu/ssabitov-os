@@ -7,6 +7,7 @@
 #    installed           → то же для установленных программ (с ярлыком в меню)
 #    updates             → src<TAB>id<TAB>текущая<TAB>новая
 #    state ID...         → src<TAB>id<TAB>0/1 для каждого (pacman-имя или flatpak-id)
+#    avail ID...         → src<TAB>id<TAB>1/0 — есть ли программа в репозиториях
 #  Через sudo (Store спрашивает пароль):
 #    install pacman|flatpak ID     remove pacman|flatpak ID     upgrade
 #  Во время установки печатает PROGRESS <0-100> <текст>, в конце OK или ERROR <текст>
@@ -62,11 +63,26 @@ installed)
   fi ;;
 
 state)
+  # один запрос к pacman и один к Flatpak на все программы сразу (раньше — по запросу на каждую)
+  pq=$(pacman -Qq 2>/dev/null)
+  fq=""; has_fp && fq=$(flatpak list --app --columns=application 2>/dev/null)
   for id in "$@"; do
     if [[ "$id" == *.*.* ]] && valid_fp "$id"; then
-      has_fp && flatpak info "$id" >/dev/null 2>&1 && s=1 || s=0; printf 'flatpak\t%s\t%s\n' "$id" "$s"
+      printf '%s\n' "$fq" | grep -qxF -- "$id" && s=1 || s=0; printf 'flatpak\t%s\t%s\n' "$id" "$s"
     elif valid_pac "$id"; then
-      pacman -Qq "$id" >/dev/null 2>&1 && s=1 || s=0; printf 'pacman\t%s\t%s\n' "$id" "$s"
+      printf '%s\n' "$pq" | grep -qxF -- "$id" && s=1 || s=0; printf 'pacman\t%s\t%s\n' "$id" "$s"
+    fi
+  done ;;
+
+avail)
+  # есть ли программа в репозиториях: src<TAB>id<TAB>1|0 ; если списка ещё нет (нет интернета) — считаем, что есть
+  pl=""; [ -n "$(ls /var/lib/pacman/sync/*.db 2>/dev/null)" ] && pl=$(pacman -Slq 2>/dev/null)
+  fl=""; has_fp && fl=$(flatpak remote-ls --system --cached --app --columns=application flathub 2>/dev/null)
+  for id in "$@"; do
+    if [[ "$id" == *.*.* ]] && valid_fp "$id"; then
+      if [ -z "$fl" ] || printf '%s\n' "$fl" | grep -qxF -- "$id"; then s=1; else s=0; fi; printf 'flatpak\t%s\t%s\n' "$id" "$s"
+    elif valid_pac "$id"; then
+      if [ -z "$pl" ] || printf '%s\n' "$pl" | grep -qxF -- "$id"; then s=1; else s=0; fi; printf 'pacman\t%s\t%s\n' "$id" "$s"
     fi
   done ;;
 
@@ -155,5 +171,5 @@ setup)
   flatpak update --appstream >/dev/null 2>&1 || true
   echo OK ;;
 
-*) echo "использование: ssabitov-pkg search|installed|updates|state|install|remove|upgrade|setup"; exit 2 ;;
+*) echo "использование: ssabitov-pkg search|installed|updates|state|avail|install|remove|upgrade|setup"; exit 2 ;;
 esac

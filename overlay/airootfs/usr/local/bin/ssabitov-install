@@ -129,9 +129,9 @@ step 12 "Копирование системы (это самый долгий �
 rsync -aAXH --info=progress2 --no-inc-recursive \
   --exclude={"/dev/*","/proc/*","/sys/*","/run/*","/tmp/*","/mnt/*","/media/*","/lost+found","/boot/*","/var/cache/pacman/pkg/*","/home/ssabitov"} \
   / "$MNT/" 2>>"$LOG" | tr '\r' '\n' | while read -r line; do
-    p=$(echo "$line" | grep -o '[0-9]*%' | head -1 | tr -d '%')
-    [ -n "$p" ] && step $((12 + p * 60 / 100)) "Копирование системы… $p%"
-  done
+    p=$(echo "$line" | grep -o '[0-9]*%' | head -1 | tr -d '%' || true)
+    if [ -n "$p" ]; then step $((12 + p * 60 / 100)) "Копирование системы… $p%"; fi
+  done || true
 
 step 74 "Установка ядра…"
 cp /run/archiso/bootmnt/arch/boot/x86_64/vmlinuz-linux "$MNT/boot/vmlinuz-linux"

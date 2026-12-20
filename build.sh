@@ -49,6 +49,8 @@ find "$PROFILE" \( -path "*/efiboot/loader/entries/*.conf" -o -path "*/syslinux/
 find "$PROFILE" -path "*/efiboot/loader/entries/*.conf" -exec sed -i -E 's/^(options .*)$/\1 consoleblank=0 nowatchdog/' {} \; 2>/dev/null || true
 find "$PROFILE" -path "*/syslinux/*.cfg" -exec sed -i -E 's/^([[:space:]]*APPEND .*)$/\1 consoleblank=0/' {} \; 2>/dev/null || true
 find "$PROFILE" -path "*/grub/*.cfg" -exec sed -i -E 's/^([[:space:]]*linux[[:space:]].*)$/\1 consoleblank=0/' {} \; 2>/dev/null || true
+# меню флешки: «Live» (по умолчанию) и «Install to disk» (сразу открывается установщик)
+bash src/bootmenu.sh "$PROFILE" || echo "boot: меню не изменено"
 
 # ---------- 3. общие файлы оболочки ----------
 cp "$ROOT/usr/share/ssabitov/qml/LockView.qml" "$ROOT/home/ssabitov/.config/quickshell/ssabitov/LockView.qml"
@@ -67,7 +69,11 @@ for d in Desktop Documents Downloads Pictures Music Videos; do mkdir -p "$ROOT/h
 mkdir -p "$ROOT/usr/local/share/applications"
 for f in foot footclient foot-server org.codeberg.dnkl.foot org.codeberg.dnkl.footclient org.codeberg.dnkl.foot-server wine winecfg wine-winecfg \
          avahi-discover bssh bvnc qv4l2 qvidcap lstopo xgps xgpsspeed vim nvim htop btop lf ranger nm-connection-editor \
-         electron org.gnome.Extensions gcr-prompter gcr-viewer satty com.gabm.satty; do
+         electron org.gnome.Extensions gcr-prompter gcr-viewer satty com.gabm.satty \
+         lftp stoken-gui stoken-gui-small com.github.cernekee.stoken gvim qphotorec \
+         assistant designer linguist qdbusviewer org.qt.assistant org.qt.designer org.qt.linguist org.qt.qdbusviewer \
+         cmake-gui jconsole jshell xterm uxterm org.freedesktop.IBus.Setup ibus-setup \
+         vim-gtk3 org.gnome.FileRoller yad-settings yad-icon-browser zenity flatpak; do
   printf '[Desktop Entry]\nType=Application\nName=%s\nNoDisplay=true\n' "$f" > "$ROOT/usr/local/share/applications/$f.desktop"
 done
 mkdir -p "$ROOT/etc/ssabitov"; printf 'ssabitov\nSsabitov\n' > "$ROOT/etc/ssabitov/user"
@@ -105,6 +111,27 @@ if git clone -q --depth 1 https://github.com/vinceliuice/WhiteSur-icon-theme /tm
 else
   echo "WhiteSur: не скачалась, у приложений останутся стандартные иконки"
 fi
+
+# ---------- 6б. оригинальные значки программ для Store (из каталога Flathub) ----------
+# Каталог Flathub содержит официальные значки программ (их дают сами разработчики).
+# Кладём в образ значки всех программ витрины — Store показывает их сразу, даже без интернета.
+store_icons() {
+  pacman -S --needed --noconfirm flatpak jq >/dev/null 2>&1 || return 1
+  export FLATPAK_USER_DIR=/tmp/ssb-flatpak
+  timeout 300 flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo >/dev/null 2>&1 || return 1
+  timeout 900 flatpak update --user --appstream flathub >/dev/null 2>&1 || return 1
+  local src="$FLATPAK_USER_DIR/appstream/flathub/x86_64/active/icons/128x128" dst="$ROOT/usr/share/ssabitov/store/icons" n=0 id fh f
+  [ -d "$src" ] || return 1
+  mkdir -p "$dst"
+  while IFS=$'\t' read -r id fh; do
+    for f in ${fh//|/ }; do
+      if [ -f "$src/$f.png" ]; then cp "$src/$f.png" "$dst/$id.png"; n=$((n + 1)); break; fi
+    done
+  done < <(sed -n 's/^    \({.*}\),\{0,1\}$/\1/p' "$ROOT/usr/share/ssabitov/store/catalog.js" | jq -r 'select(.fh) | [.id, .fh] | @tsv')
+  echo "Store: оригинальных значков в образе — $n"
+  rm -rf "$FLATPAK_USER_DIR"
+}
+store_icons || echo "Store: значки не скачались — Store возьмёт их из каталога Flathub на компьютере после подключения к интернету"
 
 # ---------- 7. часовой пояс, службы ----------
 ln -sf /usr/share/zoneinfo/Asia/Almaty "$ROOT/etc/localtime"

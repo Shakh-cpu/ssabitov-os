@@ -6,6 +6,7 @@
 import Quickshell
 import Quickshell.Io
 import QtQuick
+import "catalog.js" as Catalog
 
 ShellRoot {
     AppWindow {
@@ -13,7 +14,8 @@ ShellRoot {
         appTitle: "Ssabitov Store"
         w0: 1120; h0: 720
         minimumSize: Qt.size(560, 460)
-        bgColor: Theme.light ? "#f3f3f7" : "#12131a"
+        bgColor: Sk.bg
+        overlayBar: true
         cornerRad: 16
 
         Item {
@@ -41,37 +43,19 @@ ShellRoot {
             readonly property bool narrow: width < 820
 
             // ---------- подборка ----------
-            readonly property var cats: ["Все", "Общение", "Игры", "Разработка", "Мультимедиа", "Графика", "Офис", "Интернет", "Утилиты"]
-            readonly property var featured: [
-                { src: "flatpak", id: "org.telegram.desktop", name: "Telegram", desc: "Быстрый мессенджер с облачной синхронизацией", icon: "telegram", cat: "Общение", c: "#2aabee" },
-                { src: "flatpak", id: "com.discordapp.Discord", name: "Discord", desc: "Голосовой чат и сообщества для игроков", icon: "discord", cat: "Общение", c: "#5865f2" },
-                { src: "flatpak", id: "com.valvesoftware.Steam", name: "Steam", desc: "Тысячи игр, Proton для Windows-игр", icon: "steam", cat: "Игры", c: "#1b2838" },
-                { src: "flatpak", id: "com.visualstudio.code", name: "Visual Studio Code", desc: "Редактор кода от Microsoft", icon: "visual-studio-code", cat: "Разработка", c: "#007acc" },
-                { src: "flatpak", id: "com.obsproject.Studio", name: "OBS Studio", desc: "Запись экрана и стримы", icon: "com.obsproject.Studio", cat: "Мультимедиа", c: "#302e31" },
-                { src: "flatpak", id: "com.spotify.Client", name: "Spotify", desc: "Музыка и подкасты", icon: "spotify", cat: "Мультимедиа", c: "#1db954" },
-                { src: "flatpak", id: "com.google.Chrome", name: "Google Chrome", desc: "Браузер Google", icon: "google-chrome", cat: "Интернет", c: "#4285f4" },
-                { src: "pacman", id: "firefox", name: "Firefox", desc: "Свободный браузер Mozilla", icon: "firefox", cat: "Интернет", c: "#ff7139" },
-                { src: "pacman", id: "vlc", name: "VLC", desc: "Плеер для любых видео и музыки", icon: "vlc", cat: "Мультимедиа", c: "#ff8800" },
-                { src: "pacman", id: "gimp", name: "GIMP", desc: "Редактор фотографий и графики", icon: "gimp", cat: "Графика", c: "#5c5543" },
-                { src: "pacman", id: "krita", name: "Krita", desc: "Цифровое рисование", icon: "krita", cat: "Графика", c: "#3babff" },
-                { src: "pacman", id: "blender", name: "Blender", desc: "3D-моделирование и анимация", icon: "blender", cat: "Графика", c: "#ea7600" },
-                { src: "pacman", id: "libreoffice-fresh", name: "LibreOffice", desc: "Документы, таблицы, презентации", icon: "libreoffice-main", cat: "Офис", c: "#18a303" },
-                { src: "pacman", id: "obsidian", name: "Obsidian", desc: "Заметки и база знаний", icon: "obsidian", cat: "Офис", c: "#7c3aed" },
-                { src: "flatpak", id: "us.zoom.Zoom", name: "Zoom", desc: "Видеозвонки и уроки", icon: "Zoom", cat: "Общение", c: "#2d8cff" },
-                { src: "pacman", id: "kdenlive", name: "Kdenlive", desc: "Монтаж видео", icon: "kdenlive", cat: "Мультимедиа", c: "#527eb2" },
-                { src: "pacman", id: "audacity", name: "Audacity", desc: "Запись и обработка звука", icon: "audacity", cat: "Мультимедиа", c: "#0000cc" },
-                { src: "flatpak", id: "com.heroicgameslauncher.hgl", name: "Heroic", desc: "Игры Epic Games и GOG", icon: "com.heroicgameslauncher.hgl", cat: "Игры", c: "#8a2be2" },
-                { src: "flatpak", id: "org.prismlauncher.PrismLauncher", name: "Prism Launcher", desc: "Minecraft: версии и моды", icon: "org.prismlauncher.PrismLauncher", cat: "Игры", c: "#4a8f3c" },
-                { src: "flatpak", id: "net.lutris.Lutris", name: "Lutris", desc: "Все игры в одном месте", icon: "lutris", cat: "Игры", c: "#ff9900" },
-                { src: "flatpak", id: "io.github.shiftey.Desktop", name: "GitHub Desktop", desc: "Git без командной строки", icon: "github-desktop", cat: "Разработка", c: "#24292f" },
-                { src: "pacman", id: "qbittorrent", name: "qBittorrent", desc: "Загрузка торрентов", icon: "qbittorrent", cat: "Интернет", c: "#3b82c4" },
-                { src: "pacman", id: "thunderbird", name: "Thunderbird", desc: "Почта и календарь", icon: "thunderbird", cat: "Интернет", c: "#0a84ff" },
-                { src: "flatpak", id: "com.anydesk.Anydesk", name: "AnyDesk", desc: "Удалённый доступ к компьютеру", icon: "anydesk", cat: "Утилиты", c: "#ef443b" },
-                { src: "pacman", id: "keepassxc", name: "KeePassXC", desc: "Менеджер паролей", icon: "keepassxc", cat: "Утилиты", c: "#6cac4d" },
-                { src: "pacman", id: "gnome-disk-utility", name: "Диски", desc: "Флешки, разделы, образы", icon: "gnome-disks", cat: "Утилиты", c: "#8e8e93" }
-            ]
-            readonly property var shownFeatured: cat === "Все" ? featured : featured.filter(a => a.cat === cat)
+            readonly property var cats: ["Все", "Общение", "Интернет", "Игры", "Эмуляторы", "Мультимедиа", "Графика", "Офис", "Учёба", "Разработка", "Утилиты"]
+            property var missing: ({})            // "src:id" → true: программы нет в репозиториях — не показываем
+            property bool showAll: false          // «Все»: сначала только популярное, по кнопке — весь каталог
+            readonly property var featured: Catalog.apps.filter(a => !missing[a.src + ":" + a.id])
+            readonly property var shownFeatured: cat !== "Все" ? featured.filter(a => a.cat === cat) : showAll ? featured : featured.filter(a => a.top)
 
+            // данные из каталога (значок, цвет, категория) для результатов поиска и «Установленных»
+            readonly property var byId: { const m = {}; for (const a of Catalog.apps) { m[a.src + ":" + a.id] = a; if (a.fh) for (const f of a.fh.split("|")) m["flatpak:" + f] = a } return m }
+            function enrich(it) {
+                const c = byId[it.src + ":" + it.id]
+                if (c) { it.fh = c.fh; it.c = c.c; it.cat = c.cat; it.icon = c.icon; if (!it.desc) it.desc = c.desc }
+                return it
+            }
             function key(a) { return a.src + ":" + a.id }
             function isInst(a) { return !!inst[key(a)] }
             function busyWith(a) { return job && job.src === a.src && job.id === a.id }
@@ -80,6 +64,7 @@ ShellRoot {
             Component.onCompleted: {
                 App.q("[ -d /run/archiso ] && echo live", o => st.live = o[0] === "live")
                 refreshState()
+                checkAvail()
                 checkFlathub()
                 if (page === "installed") loadInstalled()
                 if (page === "updates") loadUpdates()
@@ -90,12 +75,19 @@ ShellRoot {
                     st.fp = o[0] || "none"
                     if (st.fp === "noremote" || st.fp === "noindex") {
                         st.fp = "loading"
-                        App.query(["sudo", "-n", "/usr/local/bin/ssabitov-pkg", "setup"], (o2, c) => { st.fp = c === 0 ? "ready" : "error"; if (st.query !== "") st.search() })
+                        App.query(["sudo", "-n", "/usr/local/bin/ssabitov-pkg", "setup"], (o2, c) => { st.fp = c === 0 ? "ready" : "error"; st.checkAvail(); if (st.query !== "") st.search() })
                     }
                 })
             }
+            function checkAvail() {
+                App.query(["ssabitov-pkg", "avail"].concat(Catalog.apps.map(a => a.id)), o => {
+                    const m = {}
+                    for (const l of o) { const p = l.split("\t"); if (p.length >= 3 && p[2] === "0") m[p[0] + ":" + p[1]] = true }
+                    st.missing = m
+                })
+            }
             function refreshState() {
-                App.query(["ssabitov-pkg", "state"].concat(featured.map(a => a.id)), o => {
+                App.query(["ssabitov-pkg", "state"].concat(Catalog.apps.map(a => a.id)), o => {
                     const m = Object.assign({}, st.inst)
                     for (const l of o) { const p = l.split("\t"); if (p.length >= 3) m[p[0] + ":" + p[1]] = p[2] === "1" }
                     st.inst = m
@@ -111,7 +103,7 @@ ShellRoot {
                     for (const l of o) {
                         const p = l.split("\t")
                         if (p.length < 6) continue
-                        const it = { src: p[0], id: p[1], name: p[2], ver: p[3], desc: p[5], icon: p[0] === "flatpak" ? p[1] : p[1] }
+                        const it = st.enrich({ src: p[0], id: p[1], name: p[2], ver: p[3], desc: p[5], icon: p[1] })
                         m[p[0] + ":" + p[1]] = p[4] === "1"
                         r.push(it)
                     }
@@ -125,7 +117,7 @@ ShellRoot {
                 loadingInst = true
                 App.query(["ssabitov-pkg", "installed"], o => {
                     const r = [], m = Object.assign({}, st.inst)
-                    for (const l of o) { const p = l.split("\t"); if (p.length >= 6) { r.push({ src: p[0], id: p[1], name: p[2], ver: p[3], desc: p[5], icon: p[1] }); m[p[0] + ":" + p[1]] = true } }
+                    for (const l of o) { const p = l.split("\t"); if (p.length >= 6) { r.push(st.enrich({ src: p[0], id: p[1], name: p[2], ver: p[3], desc: p[5], icon: p[1] })); m[p[0] + ":" + p[1]] = true } }
                     st.installedList = r; st.inst = m; st.loadingInst = false
                 })
             }
@@ -188,6 +180,9 @@ ShellRoot {
                                  j.act === "remove" ? j.name + " удалено" : j.act === "upgrade" ? "Система обновлена" : j.name + " установлено",
                                  j.act === "install" ? "Найдите его в Launchpad или в поиске (Win+Пробел)" : ""])
                         const m = Object.assign({}, st.inst); m[j.src + ":" + j.id] = j.act === "install"; st.inst = m
+                        // браузеры (Chrome и др.): сразу включить им системную рамку с рабочими кнопками окна
+                        if (j.act === "install") App.run(["ssabitov-appfix"])
+                        if (j.act === "install" && j.src === "pacman") st.checkAvail()
                         if (st.page === "installed") st.loadInstalled()
                         if (j.act === "upgrade") st.loadUpdates()
                     } else {
@@ -198,115 +193,213 @@ ShellRoot {
             }
 
             // ================= ВИД =================
-            // фон: мягкое цветное свечение
+            // фон: чёрный с красным свечением
+            Rectangle { anchors.fill: parent; color: Sk.bg }
             Rectangle {
-                anchors.fill: parent
+                width: parent.width * 0.9; height: width * 0.7; radius: width / 2
+                x: parent.width * 0.45; y: -height * 0.55; opacity: 0.55
                 gradient: Gradient {
-                    GradientStop { position: 0; color: Theme.light ? "#eef0ff" : "#171a2c" }
-                    GradientStop { position: 0.45; color: Theme.light ? "#f3f3f7" : "#12131a" }
+                    GradientStop { position: 0; color: "#3a0a10" }
+                    GradientStop { position: 1; color: "transparent" }
                 }
             }
 
             // ---------- левая колонка ----------
+            Rectangle {
+                id: sideBg
+                width: side.width + 28; height: parent.height
+                color: Sk.panel
+                Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Sk.line }
+            }
             Column {
                 id: side
-                x: 14; y: 8; width: st.narrow ? 58 : 210; spacing: 4
-                Repeater {
-                    model: [
-                        { p: "home", t: "Главная", g: "⌂" },
-                        { p: "search", t: "Поиск", g: "⌕" },
-                        { p: "installed", t: "Установленные", g: "▤" },
-                        { p: "updates", t: "Обновления", g: "↻" }
-                    ]
+                x: 14; y: 46; width: st.narrow ? 52 : 214; spacing: 6
+                // логотип
+                Row {
+                    spacing: 12; height: 58
+                    Image {
+                        anchors.verticalCenter: parent.verticalCenter
+                        source: "file:///usr/share/ssabitov/apps/ssabitov-store.svg"
+                        width: st.narrow ? 52 : 46; height: width; sourceSize: Qt.size(96, 96); smooth: true; mipmap: true
+                    }
+                    Column {
+                        visible: !st.narrow
+                        anchors.verticalCenter: parent.verticalCenter; spacing: 1
+                        Text { text: "SSABITOV"; color: Sk.text; font.family: Sk.display; font.pixelSize: 15; font.weight: Font.Bold; font.letterSpacing: 1.5 }
+                        Text { text: "STORE"; color: Sk.red; font.family: Sk.display; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 4 }
+                    }
+                }
+                Item { width: 1; height: 10 }
+                Item {
+                    width: side.width; height: navCol.height
+                    // красная «таблетка» переезжает к выбранному пункту
                     Rectangle {
-                        required property var modelData
-                        readonly property bool cur: st.page === modelData.p
-                        width: side.width; height: 42; radius: 12
-                        color: cur ? Theme.accent : (nm.containsMouse ? Theme.hover : "transparent")
-                        Behavior on color { ColorAnimation { duration: 140 } }
-                        Text { x: st.narrow ? (parent.width - width) / 2 : 14; anchors.verticalCenter: parent.verticalCenter; text: modelData.g; color: cur ? "white" : Theme.dim; font.pixelSize: 18 }
-                        Text { visible: !st.narrow; x: 44; anchors.verticalCenter: parent.verticalCenter; text: modelData.t; color: cur ? "white" : Theme.fg; font.family: Theme.font; font.pixelSize: 14; font.weight: Font.Medium }
-                        Rectangle {
-                            visible: modelData.p === "updates" && st.updatesList.length > 0
-                            anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter
-                            width: 22; height: 20; radius: 10; color: cur ? "white" : Theme.red
-                            Text { anchors.centerIn: parent; text: st.updatesList.length; color: cur ? Theme.accent : "white"; font.family: Theme.font; font.pixelSize: 11; font.weight: Font.Bold }
-                        }
-                        MouseArea {
-                            id: nm; anchors.fill: parent; hoverEnabled: true
-                            onClicked: {
-                                st.page = modelData.p
-                                if (modelData.p === "search") input.forceActiveFocus()
-                                if (modelData.p === "installed") st.loadInstalled()
-                                if (modelData.p === "updates") st.loadUpdates()
+                        id: navInd
+                        readonly property int idx: ["home", "search", "installed", "updates"].indexOf(st.page)
+                        width: parent.width; height: 46; radius: 15
+                        y: idx * 52
+                        Behavior on y { NumberAnimation { duration: Sk.mid; easing.type: Easing.OutBack; easing.overshoot: 1.1 } }
+                        gradient: Gradient { orientation: Gradient.Horizontal
+                            GradientStop { position: 0; color: Sk.red } GradientStop { position: 1; color: Sk.red2 } }
+                        Rectangle { anchors.fill: parent; anchors.margins: -4; radius: parent.radius + 4; color: "transparent"; border.width: 4; border.color: "#24ff2d3a" }
+                    }
+                    Column {
+                        id: navCol
+                        width: parent.width; spacing: 6
+                        Repeater {
+                            model: [
+                                { p: "home", t: "Главная", g: "home_outline" },
+                                { p: "search", t: "Поиск", g: "magnify" },
+                                { p: "installed", t: "Мои программы", g: "application_outline" },
+                                { p: "updates", t: "Обновления", g: "refresh" }
+                            ]
+                            Item {
+                                required property var modelData
+                                readonly property bool cur: st.page === modelData.p
+                                width: side.width; height: 46
+                                Rectangle { anchors.fill: parent; radius: 15; color: !parent.cur && nm.containsMouse ? "#17171c" : "transparent"; Behavior on color { ColorAnimation { duration: Sk.fast } } }
+                                Text {
+                                    x: st.narrow ? (parent.width - width) / 2 : 16; anchors.verticalCenter: parent.verticalCenter
+                                    text: Ic.c(modelData.g); font.family: Ic.family; font.pixelSize: 20
+                                    color: parent.cur ? "white" : Sk.dim
+                                    Behavior on color { ColorAnimation { duration: Sk.fast } }
+                                }
+                                Text {
+                                    visible: !st.narrow; x: 50; anchors.verticalCenter: parent.verticalCenter
+                                    text: modelData.t; color: parent.cur ? "white" : Sk.text
+                                    font.family: Sk.body; font.pixelSize: 14; font.weight: parent.cur ? Font.ExtraBold : Font.DemiBold
+                                }
+                                Rectangle {
+                                    visible: modelData.p === "updates" && st.updatesList.length > 0
+                                    anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter
+                                    width: Math.max(22, uc.width + 12); height: 22; radius: 11; color: parent.cur ? "white" : Sk.red
+                                    Text { id: uc; anchors.centerIn: parent; text: st.updatesList.length; color: parent.parent.cur ? Sk.red : "white"; font.family: Sk.body; font.pixelSize: 11; font.weight: Font.ExtraBold }
+                                }
+                                MouseArea {
+                                    id: nm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        st.page = modelData.p
+                                        if (modelData.p === "search") input.forceActiveFocus()
+                                        if (modelData.p === "installed") st.loadInstalled()
+                                        if (modelData.p === "updates") st.loadUpdates()
+                                    }
+                                }
                             }
                         }
                     }
                 }
             }
-            // источник: Flathub / Arch
+            // источники
             Column {
                 visible: !st.narrow
-                x: 14; anchors.bottom: parent.bottom; anchors.bottomMargin: 16; width: side.width; spacing: 4
-                Text { text: "Источники"; color: Theme.faint; font.family: Theme.font; font.pixelSize: 11; font.weight: Font.DemiBold }
-                Text { text: "● Arch Linux — проверенные пакеты"; color: Theme.dim; font.family: Theme.font; font.pixelSize: 11 }
-                Text {
-                    text: "● Flathub — " + (st.fp === "ready" ? "подключён" : st.fp === "loading" ? "загрузка каталога…" : st.fp === "none" ? "нет Flatpak" : st.fp === "error" ? "нет интернета" : "…")
-                    color: st.fp === "ready" ? Theme.dim : Theme.orange; font.family: Theme.font; font.pixelSize: 11
+                x: 18; anchors.bottom: parent.bottom; anchors.bottomMargin: 18 + jobBar.height; width: side.width - 8; spacing: 6
+                Text { text: "ИСТОЧНИКИ"; color: Sk.faint; font.family: Sk.display; font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 1.6 }
+                Row {
+                    spacing: 8
+                    Rectangle { width: 7; height: 7; radius: 4; color: Sk.ok; anchors.verticalCenter: parent.verticalCenter }
+                    Text { text: "Arch Linux"; color: Sk.dim; font.family: Sk.body; font.pixelSize: 12; font.weight: Font.DemiBold }
+                }
+                Row {
+                    spacing: 8
+                    Rectangle {
+                        width: 7; height: 7; radius: 4; anchors.verticalCenter: parent.verticalCenter
+                        color: st.fp === "ready" ? Sk.ok : st.fp === "loading" ? "#ffb020" : Sk.red
+                        SequentialAnimation on opacity { running: st.fp === "loading"; loops: Animation.Infinite
+                            NumberAnimation { to: 0.3; duration: 500 } NumberAnimation { to: 1; duration: 500 } }
+                    }
+                    Text {
+                        text: "Flathub" + (st.fp === "ready" ? "" : st.fp === "loading" ? " · загрузка…" : st.fp === "none" ? " · нет Flatpak" : st.fp === "error" ? " · нет интернета" : "")
+                        color: Sk.dim; font.family: Sk.body; font.pixelSize: 12; font.weight: Font.DemiBold
+                    }
                 }
             }
 
             // ---------- основная часть ----------
             Item {
                 id: main
-                anchors { left: side.right; leftMargin: 14; right: parent.right; rightMargin: 14; top: parent.top; topMargin: 8; bottom: jobBar.top }
+                anchors { left: sideBg.right; leftMargin: 22; right: parent.right; rightMargin: 22; top: parent.top; topMargin: 44; bottom: jobBar.top }
 
                 // поиск
                 Rectangle {
                     id: sbox
-                    width: parent.width; height: 44; radius: 22
-                    color: Theme.light ? "#ffffff" : "#1f2130"
-                    border.color: input.activeFocus ? Theme.accent : Theme.stroke; border.width: input.activeFocus ? 2 : 1
-                    Text { x: 16; anchors.verticalCenter: parent.verticalCenter; text: "⌕"; color: Theme.dim; font.pixelSize: 20 }
+                    width: parent.width; height: 48; radius: 24
+                    color: input.activeFocus ? "#141418" : "#111115"
+                    border.color: input.activeFocus ? Sk.red : Sk.line; border.width: input.activeFocus ? 1.5 : 1
+                    Behavior on border.color { ColorAnimation { duration: Sk.fast } }
+                    Rectangle { visible: input.activeFocus; anchors.fill: parent; anchors.margins: -4; radius: parent.radius + 4; color: "transparent"; border.width: 4; border.color: "#1fff2d3a" }
+                    Text { x: 18; anchors.verticalCenter: parent.verticalCenter; text: Ic.c("magnify"); font.family: Ic.family; font.pixelSize: 20; color: input.activeFocus ? Sk.red : Sk.faint }
                     TextInput {
                         id: input
-                        x: 44; width: parent.width - 60; anchors.verticalCenter: parent.verticalCenter
-                        color: Theme.fg; font.family: Theme.font; font.pixelSize: 15; clip: true; selectionColor: Theme.accent
+                        x: 50; width: parent.width - 70; anchors.verticalCenter: parent.verticalCenter
+                        color: Sk.text; font.family: Sk.body; font.pixelSize: 15; font.weight: Font.DemiBold; clip: true; selectionColor: Sk.red
                         onTextChanged: { st.query = text; searchT.restart() }
                         Keys.onReturnPressed: { searchT.stop(); st.search() }
                         Keys.onEscapePressed: text = ""
                     }
-                    Text { x: 44; anchors.verticalCenter: parent.verticalCenter; visible: input.text === ""; text: "Поиск программ: Telegram, OBS, Steam…"; color: Theme.faint; font.family: Theme.font; font.pixelSize: 15 }
-                    Timer { id: searchT; interval: 450; onTriggered: st.search() }
+                    Text { x: 50; anchors.verticalCenter: parent.verticalCenter; visible: input.text === ""; text: "Найти программу: Telegram, Steam, Chrome, OBS…"; color: Sk.faint; font.family: Sk.body; font.pixelSize: 15 }
+                    Timer { id: searchT; interval: 400; onTriggered: st.search() }
                 }
 
                 Flickable {
                     id: fl
-                    anchors { top: sbox.bottom; topMargin: 14; left: parent.left; right: parent.right; bottom: parent.bottom }
-                    contentHeight: pageCol.height + 20
+                    anchors { top: sbox.bottom; topMargin: 18; left: parent.left; right: parent.right; bottom: parent.bottom }
+                    contentHeight: pageCol.height + 24
                     clip: true; boundsBehavior: Flickable.StopAtBounds
+                    flickDeceleration: 2600; maximumFlickVelocity: 4200
                     Column {
                         id: pageCol
-                        width: fl.width; spacing: 14
+                        width: fl.width; spacing: 16
+                        // смена страниц — мягкое появление
+                        opacity: 1
+                        Connections { target: st; function onPageChanged() { pageFade.restart(); fl.contentY = 0 } }
+                        NumberAnimation { id: pageFade; target: pageCol; property: "opacity"; from: 0.25; to: 1; duration: Sk.mid; easing.type: Easing.OutCubic }
 
-                        // ===== ГЛАВНАЯ =====
+                        // ===== ГЛАВНАЯ: витрина =====
                         Rectangle {
                             visible: st.page === "home"
-                            width: parent.width; height: 150; radius: 22
+                            width: parent.width; height: 196; radius: 26
+                            clip: true
                             gradient: Gradient {
                                 orientation: Gradient.Horizontal
-                                GradientStop { position: 0; color: "#5e5ce6" }
-                                GradientStop { position: 0.55; color: "#bf5af2" }
-                                GradientStop { position: 1; color: "#ff375f" }
+                                GradientStop { position: 0; color: "#16070a" }
+                                GradientStop { position: 0.6; color: "#2a070d" }
+                                GradientStop { position: 1; color: "#4a0a12" }
                             }
-                            clip: true
-                            Rectangle { x: parent.width - 300; y: 18; width: 190; height: 190; radius: 95; color: "#1fffffff" }
-                            Rectangle { x: parent.width - 150; y: 64; width: 120; height: 120; radius: 60; color: "#1affffff" }
+                            border.color: "#3a1218"
+                            // свечение
+                            Rectangle {
+                                width: 380; height: 380; radius: 190; x: parent.width - 300; y: -110
+                                gradient: Gradient { GradientStop { position: 0; color: "#66ff2d3a" } GradientStop { position: 1; color: "transparent" } }
+                            }
+                            // луч, как на значке Store, медленно «пробегает» по витрине
+                            Rectangle {
+                                id: beam
+                                width: parent.width * 1.5; height: 2; rotation: -14
+                                x: -parent.width * 0.25; y: parent.height * 0.72
+                                gradient: Gradient { orientation: Gradient.Horizontal
+                                    GradientStop { position: 0; color: "transparent" }
+                                    GradientStop { position: 0.5; color: "#ff3a46" }
+                                    GradientStop { position: 1; color: "transparent" } }
+                                SequentialAnimation on opacity { running: !Sk.lite && st.page === "home"; loops: Animation.Infinite
+                                    NumberAnimation { to: 0.35; duration: 1800; easing.type: Easing.InOutSine }
+                                    NumberAnimation { to: 1; duration: 1800; easing.type: Easing.InOutSine } }
+                            }
+                            Image {
+                                visible: !st.narrow
+                                anchors.right: parent.right; anchors.rightMargin: 34; anchors.verticalCenter: parent.verticalCenter
+                                source: "file:///usr/share/ssabitov/apps/ssabitov-store.svg"
+                                width: 150; height: 150; sourceSize: Qt.size(300, 300); smooth: true; mipmap: true
+                                rotation: 8
+                                SequentialAnimation on y { running: !Sk.lite && st.page === "home"; loops: Animation.Infinite
+                                    NumberAnimation { from: 22; to: 14; duration: 2200; easing.type: Easing.InOutSine }
+                                    NumberAnimation { from: 14; to: 22; duration: 2200; easing.type: Easing.InOutSine } }
+                            }
                             Column {
-                                x: 26; anchors.verticalCenter: parent.verticalCenter; spacing: 6; width: parent.width - 60
-                                Text { text: "Ssabitov Store"; color: "white"; font.family: Theme.font; font.pixelSize: 28; font.weight: Font.Black }
-                                Text { width: parent.width; wrapMode: Text.WordWrap; text: "Программы в один клик — без терминала. Тысячи приложений из Arch Linux и Flathub."; color: "#e8ffffff"; font.family: Theme.font; font.pixelSize: 14 }
-                                Text { visible: st.live; width: parent.width; wrapMode: Text.WordWrap; text: "Live-режим: программы живут в памяти до перезагрузки. Установите Ssabitov на диск, чтобы они остались навсегда."; color: "#ffe08a"; font.family: Theme.font; font.pixelSize: 12 }
+                                x: 30; anchors.verticalCenter: parent.verticalCenter; spacing: 10
+                                width: parent.width - (st.narrow ? 60 : 250)
+                                Text { text: "ВСЁ ЛУЧШЕЕ —\nВ ОДИН КЛИК"; color: "white"; font.family: Sk.display; font.pixelSize: st.narrow ? 22 : 28; font.weight: Font.Black; lineHeight: 1.05 }
+                                Text { width: parent.width; wrapMode: Text.WordWrap; text: st.featured.length + " проверенных программ из Arch Linux и Flathub. Без терминала, без вирусов, с обновлениями."; color: "#d9ffffff"; font.family: Sk.body; font.pixelSize: 14; font.weight: Font.Medium }
+                                Text { visible: st.live; width: parent.width; wrapMode: Text.WordWrap; text: "Live-режим: программы живут в памяти до перезагрузки. Установите Ssabitov на диск, чтобы они остались."; color: "#ffb4b9"; font.family: Sk.body; font.pixelSize: 12; font.weight: Font.DemiBold }
                             }
                         }
                         // категории
@@ -318,66 +411,102 @@ ShellRoot {
                                 Rectangle {
                                     required property string modelData
                                     readonly property bool cur: st.cat === modelData
-                                    width: ct.width + 26; height: 32; radius: 16
-                                    color: cur ? Theme.fg : (cm.containsMouse ? Theme.cardHi : Theme.card)
-                                    Text { id: ct; anchors.centerIn: parent; text: modelData; color: cur ? (Theme.light ? "white" : "#12131a") : Theme.fg; font.family: Theme.font; font.pixelSize: 13; font.weight: Font.Medium }
-                                    MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; onClicked: st.cat = modelData }
+                                    width: ct.width + 30; height: 36; radius: 18
+                                    color: cur ? Sk.red : (cm.containsMouse ? "#1c1c22" : Sk.card)
+                                    border.color: cur ? "transparent" : (cm.containsMouse ? Sk.lineHot : Sk.line)
+                                    Behavior on color { ColorAnimation { duration: Sk.fast } }
+                                    scale: cm.pressed ? 0.95 : 1
+                                    Behavior on scale { NumberAnimation { duration: Sk.fast } }
+                                    Text { id: ct; anchors.centerIn: parent; text: modelData; color: parent.cur ? "white" : Sk.text; font.family: Sk.body; font.pixelSize: 13; font.weight: Font.Bold }
+                                    MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { st.cat = modelData; fl.contentY = 0 } }
                                 }
                             }
                         }
-                        Text { visible: st.page === "home"; text: st.cat === "Все" ? "Популярное" : st.cat; color: Theme.fg; font.family: Theme.font; font.pixelSize: 20; font.weight: Font.Bold }
+                        Row {
+                            visible: st.page === "home"
+                            spacing: 12
+                            Rectangle { width: 4; height: 24; radius: 2; color: Sk.red; anchors.verticalCenter: parent.verticalCenter }
+                            Text { id: secT; text: (st.cat === "Все" ? (st.showAll ? "Все программы" : "Популярное") : st.cat).toUpperCase(); color: Sk.text; font.family: Sk.display; font.pixelSize: 18; font.weight: Font.Bold; font.letterSpacing: 0.5 }
+                            Text { anchors.baseline: secT.baseline; text: st.shownFeatured.length; color: Sk.red; font.family: Sk.display; font.pixelSize: 14; font.weight: Font.Bold }
+                        }
                         Grid {
+                            id: grid
                             visible: st.page === "home"
                             width: parent.width
-                            columns: Math.max(1, Math.floor((width + 12) / 300))
-                            spacing: 12
+                            columns: Math.max(1, Math.floor((width + 14) / 290))
+                            spacing: 14
                             Repeater {
                                 model: st.page === "home" ? st.shownFeatured : []
-                                AppCard { width: (pageCol.width - 12 * (parent.columns - 1)) / parent.columns; app: modelData; store: st }
+                                AppCard { required property var modelData; required property int index
+                                    width: (pageCol.width - 14 * (grid.columns - 1)) / grid.columns; app: modelData; store: st; order: index }
                             }
+                        }
+                        SButton {
+                            visible: st.page === "home" && st.cat === "Все"
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            kind: st.showAll ? "ghost" : "primary"; h: 44
+                            icon: st.showAll ? "chevron_up" : "view_grid_outline"
+                            text: st.showAll ? "Только популярное" : "Показать все программы · " + st.featured.length
+                            onClicked: { st.showAll = !st.showAll; if (!st.showAll) fl.contentY = 0 }
                         }
 
                         // ===== ПОИСК =====
                         Text {
                             visible: st.page === "search"
-                            text: st.query.trim() === "" ? "Введите название программы" : st.searching ? "Ищу «" + st.query.trim() + "»…" : "Найдено: " + st.found.length
-                            color: Theme.fg; font.family: Theme.font; font.pixelSize: 20; font.weight: Font.Bold
+                            text: st.query.trim() === "" ? "ЧТО ИЩЕМ?" : st.searching ? "ИЩУ «" + st.query.trim().toUpperCase() + "»…" : "НАЙДЕНО: " + st.found.length
+                            color: Sk.text; font.family: Sk.display; font.pixelSize: 18; font.weight: Font.Bold
+                        }
+                        Text {
+                            visible: st.page === "search" && st.query.trim() === ""
+                            text: "Введите название программы в строку поиска сверху"; color: Sk.dim; font.family: Sk.body; font.pixelSize: 13
                         }
                         Text {
                             visible: st.page === "search" && st.fp === "loading"
                             text: "Каталог Flathub загружается — результаты из него появятся через минуту"
-                            color: Theme.orange; font.family: Theme.font; font.pixelSize: 12
+                            color: "#ffb020"; font.family: Sk.body; font.pixelSize: 12; font.weight: Font.DemiBold
+                        }
+                        // крутилка во время поиска
+                        Item {
+                            visible: st.page === "search" && st.searching
+                            width: parent.width; height: 60
+                            Rectangle {
+                                anchors.centerIn: parent; width: 34; height: 34; radius: 17; color: "transparent"
+                                border.width: 3; border.color: "#2a2a32"
+                                Rectangle { width: 10; height: 10; radius: 5; color: Sk.red; x: parent.width / 2 - 5; y: -3 }
+                                RotationAnimation on rotation { running: st.page === "search" && st.searching; from: 0; to: 360; duration: 800; loops: Animation.Infinite }
+                            }
                         }
                         Repeater {
                             model: st.page === "search" ? st.found : []
                             AppRow { width: pageCol.width; app: modelData; store: st }
                         }
 
-                        // ===== УСТАНОВЛЕННЫЕ =====
-                        Text { visible: st.page === "installed"; text: st.loadingInst ? "Загрузка…" : "Установленные программы: " + st.installedList.length; color: Theme.fg; font.family: Theme.font; font.pixelSize: 20; font.weight: Font.Bold }
+                        // ===== МОИ ПРОГРАММЫ =====
+                        Text { visible: st.page === "installed"; text: st.loadingInst ? "ЗАГРУЗКА…" : "МОИ ПРОГРАММЫ · " + st.installedList.length; color: Sk.text; font.family: Sk.display; font.pixelSize: 18; font.weight: Font.Bold }
+                        Text { visible: st.page === "installed" && !st.loadingInst && st.installedList.length === 0; text: "Здесь появятся программы, которые вы установите из Store"; color: Sk.dim; font.family: Sk.body; font.pixelSize: 13 }
                         Repeater {
                             model: st.page === "installed" ? st.installedList : []
                             AppRow { width: pageCol.width; app: modelData; store: st }
                         }
 
                         // ===== ОБНОВЛЕНИЯ =====
-                        Row {
+                        Item {
                             visible: st.page === "updates"
-                            width: parent.width; spacing: 12
+                            width: parent.width; height: 48
                             Text {
                                 width: parent.width - upAll.width - 12; anchors.verticalCenter: parent.verticalCenter
-                                text: st.live ? "Обновления — после установки на диск" : st.loadingUpd ? "Проверяю обновления…" : st.updatesList.length === 0 ? "Всё обновлено ✓" : "Доступно обновлений: " + st.updatesList.length
-                                color: Theme.fg; font.family: Theme.font; font.pixelSize: 20; font.weight: Font.Bold; elide: Text.ElideRight
+                                text: st.live ? "ОБНОВЛЕНИЯ — ПОСЛЕ УСТАНОВКИ НА ДИСК" : st.loadingUpd ? "ПРОВЕРЯЮ ОБНОВЛЕНИЯ…" : st.updatesList.length === 0 ? "ВСЁ ОБНОВЛЕНО ✓" : "ДОСТУПНО ОБНОВЛЕНИЙ: " + st.updatesList.length
+                                color: Sk.text; font.family: Sk.display; font.pixelSize: 18; font.weight: Font.Bold; elide: Text.ElideRight
                             }
-                            Btn { id: upAll; visible: !st.live && st.updatesList.length > 0; text: "Обновить всё"; primary: true; onClicked: st.act({ src: "system", id: "system", name: "Система" }, "upgrade") }
+                            SButton { id: upAll; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; visible: !st.live && st.updatesList.length > 0; h: 42; icon: "refresh"; text: "Обновить всё"; onClicked: st.act({ src: "system", id: "system", name: "Система" }, "upgrade") }
                         }
                         Repeater {
                             model: st.page === "updates" ? st.updatesList : []
                             Rectangle {
                                 required property var modelData
-                                width: pageCol.width; height: 48; radius: 12; color: Theme.card
-                                Text { x: 16; anchors.verticalCenter: parent.verticalCenter; text: modelData.id; color: Theme.fg; font.family: Theme.font; font.pixelSize: 14; font.weight: Font.DemiBold; width: parent.width * 0.45; elide: Text.ElideRight }
-                                Text { anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter; text: (modelData.from !== "" ? modelData.from + "  →  " : "") + modelData.to; color: Theme.dim; font.family: Theme.mono; font.pixelSize: 12 }
+                                width: pageCol.width; height: 54; radius: 16; color: Sk.card; border.color: Sk.line
+                                Text { x: 18; anchors.verticalCenter: parent.verticalCenter; text: modelData.id; color: Sk.text; font.family: Sk.body; font.pixelSize: 14; font.weight: Font.Bold; width: parent.width * 0.45; elide: Text.ElideRight }
+                                Text { anchors.right: parent.right; anchors.rightMargin: 18; anchors.verticalCenter: parent.verticalCenter; text: (modelData.from !== "" ? modelData.from + "  →  " : "") + modelData.to; color: Sk.dim; font.family: Theme.mono; font.pixelSize: 12 }
                             }
                         }
                     }
@@ -388,47 +517,90 @@ ShellRoot {
             Rectangle {
                 id: jobBar
                 anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-                height: st.job ? 58 : 0
-                Behavior on height { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                height: st.job ? 66 : 0
+                Behavior on height { NumberAnimation { duration: Sk.mid; easing.type: Easing.OutCubic } }
                 clip: true
-                color: Theme.light ? "#ffffff" : "#1b1d29"
-                Rectangle { width: parent.width; height: 1; color: Theme.sep }
+                color: "#0e0e11"
+                Rectangle { width: parent.width; height: 1; color: Sk.lineHot }
+                StoreIcon { id: jobIc; x: 20; anchors.verticalCenter: parent.verticalCenter; size: 36; app: st.job ? st.enrich({ src: st.job.src, id: st.job.id, name: st.job.name }) : ({}) }
                 Column {
-                    x: 20; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 40; spacing: 6
-                    Text {
-                        width: parent.width; elide: Text.ElideRight
-                        text: st.job ? (st.job.act === "remove" ? "Удаление: " : st.job.act === "upgrade" ? "" : "Установка: ") + st.job.name + " — " + st.jobText + (st.queue.length > 0 ? "  (в очереди ещё " + st.queue.length + ")" : "") : ""
-                        color: Theme.fg; font.family: Theme.font; font.pixelSize: 13
+                    anchors { left: jobIc.right; leftMargin: 14; right: parent.right; rightMargin: 24; verticalCenter: parent.verticalCenter }
+                    spacing: 8
+                    Row {
+                        width: parent.width; spacing: 10
+                        Text {
+                            width: parent.width - pc.width - 10; elide: Text.ElideRight
+                            text: st.job ? (st.job.act === "remove" ? "Удаление: " : st.job.act === "upgrade" ? "" : "Установка: ") + st.job.name + " — " + st.jobText + (st.queue.length > 0 ? "  · в очереди ещё " + st.queue.length : "") : ""
+                            color: Sk.text; font.family: Sk.body; font.pixelSize: 13; font.weight: Font.Bold
+                        }
+                        Text { id: pc; text: st.jobP + "%"; color: Sk.red; font.family: Sk.display; font.pixelSize: 13; font.weight: Font.Bold }
                     }
                     Rectangle {
-                        width: parent.width; height: 6; radius: 3; color: Theme.track
-                        Rectangle { width: parent.width * st.jobP / 100; height: parent.height; radius: 3; color: Theme.accent; Behavior on width { NumberAnimation { duration: 300 } } }
+                        width: parent.width; height: 6; radius: 3; color: "#202027"; clip: true
+                        Rectangle {
+                            width: parent.width * st.jobP / 100; height: parent.height; radius: 3
+                            gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: Sk.red2 } GradientStop { position: 1; color: "#ff5a64" } }
+                            Behavior on width { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
+                        }
+                        Rectangle {
+                            width: 80; height: parent.height
+                            gradient: Gradient { orientation: Gradient.Horizontal
+                                GradientStop { position: 0; color: "#00ffffff" } GradientStop { position: 0.5; color: "#55ffffff" } GradientStop { position: 1; color: "#00ffffff" } }
+                            NumberAnimation on x { running: !!st.job; from: -80; to: jobBar.width; duration: 1400; loops: Animation.Infinite }
+                        }
                     }
                 }
             }
 
             // ---------- окно пароля ----------
             Rectangle {
-                anchors.fill: parent; color: "#80000000"
-                visible: st.askFor !== null
+                id: pwDlg
+                anchors.fill: parent; color: "#b0000000"
+                visible: opacity > 0
+                opacity: st.askFor !== null ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: Sk.fast } }
                 MouseArea { anchors.fill: parent }
                 Rectangle {
-                    anchors.centerIn: parent; width: 380; height: 238; radius: 20
-                    color: Theme.light ? "#ffffff" : "#22243a"; border.color: Theme.stroke
+                    anchors.centerIn: parent; width: 400; height: dlgCol.height + 52; radius: 26
+                    color: "#121216"; border.color: Sk.lineHot
+                    scale: st.askFor !== null ? 1 : 0.92
+                    Behavior on scale { NumberAnimation { duration: Sk.mid; easing.type: Easing.OutBack } }
+                    Rectangle {
+                        width: parent.width; height: 120; radius: parent.radius
+                        gradient: Gradient { GradientStop { position: 0; color: "#2a0b10" } GradientStop { position: 1; color: "transparent" } }
+                    }
                     Column {
-                        x: 24; y: 22; width: parent.width - 48; spacing: 12
-                        Text { text: "Нужен пароль"; color: Theme.fg; font.family: Theme.font; font.pixelSize: 19; font.weight: Font.Bold }
+                        id: dlgCol
+                        x: 26; y: 26; width: parent.width - 52; spacing: 14
+                        Rectangle {
+                            width: 52; height: 52; radius: 16
+                            gradient: Gradient { GradientStop { position: 0; color: Sk.red } GradientStop { position: 1; color: Sk.red2 } }
+                            Text { anchors.centerIn: parent; text: Ic.c("lock_outline"); font.family: Ic.family; font.pixelSize: 26; color: "white" }
+                        }
+                        Text { text: "НУЖЕН ПАРОЛЬ"; color: Sk.text; font.family: Sk.display; font.pixelSize: 18; font.weight: Font.Bold }
                         Text {
                             width: parent.width; wrapMode: Text.WordWrap
                             text: st.askFor ? (st.askFor.act === "remove" ? "Чтобы удалить «" + st.askFor.name + "», введите пароль от компьютера." : st.askFor.act === "upgrade" ? "Чтобы обновить систему, введите пароль от компьютера." : "Чтобы установить «" + st.askFor.name + "», введите пароль от компьютера.") : ""
-                            color: Theme.dim; font.family: Theme.font; font.pixelSize: 13
+                            color: Sk.dim; font.family: Sk.body; font.pixelSize: 13; font.weight: Font.Medium
                         }
-                        Field { id: pwField; width: parent.width; password: true; placeholder: "Пароль"; onAccepted: okBtn.clicked() }
-                        Text { visible: st.pwErr !== ""; text: st.pwErr; color: Theme.red; font.family: Theme.font; font.pixelSize: 12 }
+                        Rectangle {
+                            width: parent.width; height: 46; radius: 23
+                            color: "#0c0c0f"; border.color: pwField.activeFocus ? Sk.red : Sk.line; border.width: pwField.activeFocus ? 1.5 : 1
+                            TextInput {
+                                id: pwField
+                                x: 18; width: parent.width - 36; anchors.verticalCenter: parent.verticalCenter
+                                echoMode: TextInput.Password; passwordCharacter: "●"
+                                color: Sk.text; font.family: Sk.body; font.pixelSize: 15; selectionColor: Sk.red; clip: true
+                                onAccepted: okBtn.clicked()
+                                Keys.onEscapePressed: cancelBtn.clicked()
+                            }
+                            Text { x: 18; anchors.verticalCenter: parent.verticalCenter; visible: pwField.text === ""; text: "Пароль"; color: Sk.faint; font.family: Sk.body; font.pixelSize: 15 }
+                        }
+                        Text { visible: st.pwErr !== ""; text: st.pwErr; color: "#ff6b75"; font.family: Sk.body; font.pixelSize: 12; font.weight: Font.Bold }
                         Row {
                             anchors.right: parent.right; spacing: 10
-                            Btn { text: "Отмена"; onClicked: { st.askFor = null; st.queue = []; st.pwErr = "" } }
-                            Btn { id: okBtn; text: "OK"; primary: true; onClicked: { if (pwField.text === "") return; st.pw = pwField.text; pwField.text = ""; const j = st.askFor; st.askFor = null; st.begin(j) } }
+                            SButton { id: cancelBtn; kind: "ghost"; h: 40; text: "Отмена"; onClicked: { st.askFor = null; st.queue = []; st.pwErr = "" } }
+                            SButton { id: okBtn; h: 40; text: "Продолжить"; onClicked: { if (pwField.text === "") return; st.pw = pwField.text; pwField.text = ""; const j = st.askFor; st.askFor = null; st.begin(j) } }
                         }
                     }
                 }

@@ -30,6 +30,7 @@ ShellRoot {
     Toasts {}
     Spotlight {}
     Clipboard {}
+    Welcome {}
 
     LockScreen {
         id: lockScreen

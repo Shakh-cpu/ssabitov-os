@@ -1,0 +1,90 @@
+#!/bin/bash
+# =====================================================================
+#  ssabitov-appfix — настраивает сторонние программы под Ssabitov OS
+#
+#  Chrome, Chromium, Brave, Edge, Opera, Vivaldi, Яндекс.Браузер рисуют
+#  свои кнопки «свернуть / развернуть / закрыть». В Sway эти кнопки
+#  не работают как надо (окно «залипает» развёрнутым, его нельзя
+#  сдвинуть). Поэтому включаем им системную рамку окна — на ней
+#  кнопки Ssabitov, которые работают всегда.
+#  То же для VS Code (window.titleBarStyle = native).
+#
+#  Настройки меняются, только пока программа закрыта (иначе она их
+#  перезапишет). Запускается при входе, после установки из Store и
+#  после закрытия окна браузера.
+# =====================================================================
+set -u
+command -v jq >/dev/null || exit 0
+H=$HOME
+
+# каталог профиля → как узнать, что программа установлена
+browsers=(
+  "$H/.config/google-chrome|google-chrome-stable|"
+  "$H/.config/chromium|chromium|"
+  "$H/.config/BraveSoftware/Brave-Browser|brave|"
+  "$H/.config/microsoft-edge|microsoft-edge-stable|"
+  "$H/.config/vivaldi|vivaldi|"
+  "$H/.config/opera|opera|"
+  "$H/.config/yandex-browser|yandex-browser|"
+  "$H/.var/app/com.google.Chrome/config/google-chrome||com.google.Chrome"
+  "$H/.var/app/org.chromium.Chromium/config/chromium||org.chromium.Chromium"
+  "$H/.var/app/com.brave.Browser/config/BraveSoftware/Brave-Browser||com.brave.Browser"
+  "$H/.var/app/com.microsoft.Edge/config/microsoft-edge||com.microsoft.Edge"
+  "$H/.var/app/com.vivaldi.Vivaldi/config/vivaldi||com.vivaldi.Vivaldi"
+  "$H/.var/app/com.opera.Opera/config/opera||com.opera.Opera"
+  "$H/.var/app/ru.yandex.Browser/config/yandex-browser||ru.yandex.Browser"
+)
+
+fp_list=""
+command -v flatpak >/dev/null && fp_list=$(flatpak list --app --columns=application 2>/dev/null)
+installed() {   # $1 — команда, $2 — flatpak id
+  if [ -n "$1" ]; then command -v "$1" >/dev/null && return 0; fi
+  if [ -n "$2" ]; then printf '%s\n' "$fp_list" | grep -qx -- "$2" && return 0; fi
+  return 1
+}
+running() {     # браузер держит SingletonLock → «хост-номер процесса»
+  local l pid
+  l=$(readlink "$1/SingletonLock" 2>/dev/null) || return 1
+  pid=${l##*-}
+  case "$pid" in ''|*[!0-9]*) return 1 ;; esac
+  kill -0 "$pid" 2>/dev/null
+}
+set_pref() {    # $1 — файл Preferences
+  local f=$1
+  if [ -s "$f" ]; then
+    [ "$(jq -r '.browser.custom_chrome_frame // "unset"' "$f" 2>/dev/null)" = false ] && return 0
+    jq -c '.browser.custom_chrome_frame = false' "$f" > "$f.ssb" 2>/dev/null && mv "$f.ssb" "$f" || rm -f "$f.ssb"
+  else
+    mkdir -p "${f%/*}"
+    printf '{"browser":{"custom_chrome_frame":false}}\n' > "$f"
+  fi
+}
+
+for b in "${browsers[@]}"; do
+  IFS='|' read -r dir cmd fid <<<"$b"
+  installed "$cmd" "$fid" || [ -d "$dir" ] || continue
+  running "$dir" && continue
+  set_pref "$dir/Default/Preferences"
+  for p in "$dir"/Profile\ *; do [ -d "$p" ] && set_pref "$p/Preferences"; done
+done
+
+# VS Code: системная рамка вместо своей
+for c in "$H/.config/Code/User" "$H/.config/Code - OSS/User" "$H/.var/app/com.visualstudio.code/config/Code/User" "$H/.var/app/com.vscodium.codium/config/VSCodium/User"; do
+  base=${c%/User}
+  case "$c" in
+    *com.visualstudio.code*) installed "" com.visualstudio.code || [ -d "$base" ] || continue ;;
+    *com.vscodium.codium*)   installed "" com.vscodium.codium || [ -d "$base" ] || continue ;;
+    *"Code - OSS"*)          installed code "" || [ -d "$base" ] || continue ;;
+    *)                       [ -d "$base" ] || continue ;;
+  esac
+  f="$c/settings.json"
+  if [ -s "$f" ]; then
+    # settings.json может содержать комментарии — тогда jq не справится, и файл не трогаем
+    v=$(jq -r '."window.titleBarStyle" // "unset"' "$f" 2>/dev/null) || continue
+    [ "$v" = unset ] || continue
+    jq '. + {"window.titleBarStyle": "native"}' "$f" > "$f.ssb" 2>/dev/null && mv "$f.ssb" "$f" || rm -f "$f.ssb"
+  else
+    mkdir -p "$c"; printf '{\n  "window.titleBarStyle": "native"\n}\n' > "$f"
+  fi
+done
+exit 0
